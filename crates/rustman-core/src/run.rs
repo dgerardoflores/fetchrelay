@@ -12,7 +12,7 @@ use crate::domain::headers::Headers;
 use crate::domain::model::{Request, Scripts};
 use crate::domain::resolved::ResolvedRequest;
 use crate::domain::response::{HttpResponse, Redirect};
-use crate::script::{ScriptHost, ScriptsOutcome, prepare, run_tests};
+use crate::script::{ScriptHost, ScriptsOutcome, effective_environment, prepare, run_tests_with_locals};
 
 /// How a request is sent.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -165,7 +165,8 @@ impl<T: HttpTransport, C: Clock> Runner<T, C> {
         mut env: Option<&mut AppEnvironment>,
     ) -> Run {
         let pre_request = prepare(host, &global.pre_request, &mut request, env.as_deref_mut());
-        let sent = request.resolve(env.as_deref());
+        let effective = effective_environment(env.as_deref(), &pre_request.locals);
+        let sent = request.resolve(effective.as_ref());
         let url = sent.full_url();
         if pre_request.error.is_some() {
             return Run {
@@ -177,7 +178,7 @@ impl<T: HttpTransport, C: Clock> Runner<T, C> {
             };
         }
         let response = HttpResponse::from(self.execute(sent).await);
-        let tests = run_tests(host, &global.test, &request, &response, env);
+        let tests = run_tests_with_locals(host, &global.test, &request, &response, env, &pre_request.locals);
         Run {
             request,
             url,

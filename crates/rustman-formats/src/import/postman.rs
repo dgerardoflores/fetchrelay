@@ -26,6 +26,44 @@ struct PostmanCollection {
     auth: Option<PostmanAuth>,
     /// The collection's variables, read by [`variables`].
     variable: Option<Value>,
+    #[serde(default)]
+    event: Vec<PostmanEvent>,
+}
+
+#[derive(Deserialize)]
+struct PostmanEvent {
+    listen: String,
+    script: Option<PostmanScript>,
+    #[serde(default)]
+    disabled: bool,
+}
+
+#[derive(Deserialize)]
+struct PostmanScript {
+    exec: Option<Value>,
+}
+
+/// Combine inherited scripts in collection, folder, request order.
+fn event_script(events: &[PostmanEvent], phase: &str) -> String {
+    events.iter().filter(|e| !e.disabled && e.listen == phase)
+        .filter_map(|e| e.script.as_ref()?.exec.as_ref())
+        .filter_map(|v| match v {
+            Value::String(s) => Some(s.clone()),
+            Value::Array(lines) => Some(lines.iter().filter_map(Value::as_str).collect::<Vec<_>>().join("\n")),
+            _ => None,
+        })
+        .filter(|s| !s.trim().is_empty())
+        .map(|s| format!("{{\n{s}\n}}"))
+        .collect::<Vec<_>>().join("\n")
+}
+
+fn inherited_script(parent: &str, events: &[PostmanEvent], phase: &str) -> String {
+    [parent.to_owned(), event_script(events, phase)].into_iter()
+        .filter(|s| !s.is_empty()).collect::<Vec<_>>().join("\n")
+}
+
+fn marked_script(source: &str) -> String {
+    if source.is_empty() { String::new() } else { format!("// @postman-js\n{source}") }
 }
 
 #[derive(Deserialize)]
@@ -56,17 +94,21 @@ struct RawItem {
     request: Option<Value>,
     /// A folder's auth. A request's auth lives inside `request`.
     auth: Option<Value>,
+    #[serde(default)]
+    event: Vec<PostmanEvent>,
 }
 
 struct PostmanFolder {
     name: String,
     item: Vec<PostmanItem>,
     auth: Option<PostmanAuth>,
+    event: Vec<PostmanEvent>,
 }
 
 struct PostmanRequestItem {
     name: String,
     request: PostmanRequest,
+    event: Vec<PostmanEvent>,
 }
 
 /// Why an entry of an `item` list can't be imported. `serde_json` appends the
@@ -109,6 +151,7 @@ impl TryFrom<RawItem> for PostmanItem {
             item,
             request,
             auth,
+            event,
         } = raw;
         if let Some(item) = item {
             let auth = auth
@@ -118,7 +161,7 @@ impl TryFrom<RawItem> for PostmanItem {
                     name: name.clone(),
                     reason,
                 })?;
-            return Ok(Self::Folder(Box::new(PostmanFolder { name, item, auth })));
+            return Ok(Self::Folder(Box::new(PostmanFolder { name, item, auth, event })));
         }
         let request = match request {
             // Both schema versions allow the short form `"request": "<url>"`.
@@ -132,6 +175,7 @@ impl TryFrom<RawItem> for PostmanItem {
         Ok(Self::Request(Box::new(PostmanRequestItem {
             name,
             request,
+            event,
         })))
     }
 }
@@ -395,11 +439,15 @@ fn convert(file: PostmanCollection) -> (ImportedCollection, Vec<String>) {
         warnings: Vec::new(),
     };
     let root_auth = importer.auth(file.auth.as_ref(), &Auth::None, &collection.name);
+    let pre = event_script(&file.event, "prerequest");
+    let post = event_script(&file.event, "test");
     // Folders become groups, so the imported tree matches what the user sees
     // in Postman.
     let root = Parent {
         group_id: None,
         auth: &root_auth,
+        pre: &pre,
+        post: &post,
     };
     let (requests, groups) = importer.items(root, &file.item);
     let converted = ImportedCollection {
@@ -423,6 +471,8 @@ struct Parent<'a> {
     /// The enclosing folder's group id; `None` at the collection root.
     group_id: Option<&'a str>,
     auth: &'a Auth,
+    pre: &'a str,
+    post: &'a str,
 }
 
 impl Importer {
@@ -452,9 +502,13 @@ impl Importer {
     ) -> ImportedGroup {
         let id = uuid::Uuid::new_v4().to_string();
         let auth = self.auth(folder.auth.as_ref(), parent.auth, &folder.name);
+        let pre = inherited_script(parent.pre, &folder.event, "prerequest");
+        let post = inherited_script(parent.post, &folder.event, "test");
         let inside = Parent {
             group_id: Some(&id),
             auth: &auth,
+            pre: &pre,
+            post: &post,
         };
         let (requests, groups) = self.items(inside, &folder.item);
         ImportedGroup {
@@ -483,6 +537,8 @@ impl Importer {
             item.name.clone(),
             sort_order,
         );
+        req.pre_request_script = marked_script(&inherited_script(parent.pre, &item.event, "prerequest"));
+        req.test_script = marked_script(&inherited_script(parent.post, &item.event, "test"));
         req.method = match r.method.as_deref().map(str::parse) {
             None => HttpMethod::Get,
             Some(Ok(method)) => method,
@@ -886,8 +942,14 @@ fn export_request(req: &SavedRequest) -> Value {
         headers.push(json!({ "key": "Cookie", "value": req.cookie_string, "disabled": false }));
     }
 
+    let events: Vec<Value> = [("prerequest", &req.pre_request_script), ("test", &req.test_script)]
+        .into_iter().filter_map(|(phase, source)| {
+            let js = rustman_core::script::postman_source(source)?;
+            Some(json!({"listen": phase, "script": {"type": "text/javascript", "exec": js.lines().collect::<Vec<_>>()}}))
+        }).collect();
     json!({
         "name": req.name,
+        "event": events,
         "request": {
             "auth": export_auth(req),
             "method": req.method.as_str(),

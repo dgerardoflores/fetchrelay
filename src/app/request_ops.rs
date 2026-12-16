@@ -2,7 +2,7 @@ use std::time::Duration;
 
 use iced::Task;
 use rustman_core::run::{Runner, SendOptions};
-use rustman_core::script::prepare;
+use rustman_core::script::{effective_environment, prepare};
 use rustman_core::store::{Change, WorkspaceStore};
 
 use crate::{
@@ -74,7 +74,8 @@ pub(crate) fn send_request(state: &mut AppState) -> Task<Message> {
         fail_before_sending(state, error);
         return Task::none();
     }
-    let active_env = state.active_env().cloned();
+    let locals = scripts.locals;
+    let active_env = effective_environment(state.active_env(), &locals);
     let client = match state.http() {
         Ok(client) => client.clone(),
         Err(e) => {
@@ -100,7 +101,7 @@ pub(crate) fn send_request(state: &mut AppState) -> Task<Message> {
                 biased;
                 _ = cancel.cancelled() => None,
                 execution = runner.execute(model.resolve(active_env.as_ref())) => {
-                    Some(HttpResult { tab_id, env_id, request: model, response: execution.into() })
+                    Some(HttpResult { tab_id, env_id, locals, request: model, response: execution.into() })
                 }
             }
         },

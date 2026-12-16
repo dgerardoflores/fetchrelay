@@ -3,12 +3,17 @@
 use rustman_core::script::{Effect, ScriptError, ScriptHost, ScriptInput};
 use rustman_engine::{HostInput, ResponseInput};
 
+mod postman;
+
 /// Runs scripts in Rustman's scripting language.
 #[derive(Debug, Clone, Copy, Default)]
 pub struct Engine;
 
 impl ScriptHost for Engine {
     fn run(&self, source: &str, input: ScriptInput) -> Result<Vec<Effect>, ScriptError> {
+        if let Some(javascript) = rustman_core::script::postman_source(source) {
+            return postman::run(javascript, input);
+        }
         let input = HostInput {
             env_vars: input.env,
             headers: input.headers,

@@ -17,8 +17,13 @@ use crate::domain::response::HttpResponse;
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct ScriptInput {
     pub env: Vec<(String, String)>,
+    pub env_available: bool,
+    /// Request-local variables, shared across the scripts of a send.
+    pub locals: Vec<(String, String)>,
     /// The request's enabled headers before it is sent; the response's after.
     pub headers: Vec<(String, String)>,
+    /// Request headers, also available when `headers` contains the response.
+    pub request_headers: Vec<(String, String)>,
     pub cookies: Vec<(String, String)>,
     /// The request body, in both phases.
     pub body: String,
@@ -36,6 +41,9 @@ pub struct ScriptResponse {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Effect {
     SetEnv { name: String, value: String },
+    UnsetEnv { name: String },
+    SetLocal { name: String, value: String },
+    UnsetLocal { name: String },
     SetHeader { name: String, value: String },
     SetBody(String),
     Test { name: String, passed: bool },
@@ -63,6 +71,13 @@ impl Error for ScriptError {}
 /// Something that runs a script and reports what it asked for.
 pub trait ScriptHost {
     fn run(&self, source: &str, input: ScriptInput) -> Result<Vec<Effect>, ScriptError>;
+}
+
+/// Recognize imported Postman JavaScript and scripts using the Postman API.
+pub fn postman_source(source: &str) -> Option<&str> {
+    source.strip_prefix("// @postman-js\n").or_else(|| {
+        (source.contains("pm.") || source.contains("console.")).then_some(source)
+    })
 }
 
 /// Which script ran: a phase's global script or the request's own.
@@ -102,6 +117,8 @@ pub struct TestResult {
 /// What a phase's scripts did, together.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct ScriptsOutcome {
+    /// Request-local values. These are never saved to an environment.
+    pub locals: Vec<(String, String)>,
     /// Headers set, in order, to add to the outgoing request.
     pub headers: Vec<(String, String)>,
     /// The body last set, to send instead of the request's.
@@ -114,6 +131,24 @@ pub struct ScriptsOutcome {
     /// `"<script> error: <why>"` for the script that failed. The scripts
     /// after it didn't run, and its own effects were dropped.
     pub error: Option<String>,
+}
+
+/// Overlay request-local values without modifying the selected environment.
+pub fn effective_environment(
+    env: Option<&AppEnvironment>,
+    locals: &[(String, String)],
+) -> Option<AppEnvironment> {
+    if locals.is_empty() {
+        return env.cloned();
+    }
+    let mut effective = env.cloned().unwrap_or(AppEnvironment {
+        id: String::new(),
+        name: String::new(),
+        variables: Default::default(),
+        is_active: false,
+    });
+    effective.variables.extend(locals.iter().cloned());
+    Some(effective)
 }
 
 impl ScriptsOutcome {
@@ -165,7 +200,10 @@ impl ScriptInput {
     pub fn pre_request(request: &Request, env: Option<&AppEnvironment>) -> Self {
         Self {
             env: env_pairs(env),
+            env_available: env.is_some(),
+            locals: Vec::new(),
             headers: enabled_pairs(&request.headers),
+            request_headers: enabled_pairs(&request.headers),
             cookies: cookie_pairs(request),
             body: request.resolve(None).body.sent_text(),
             url: request.url.clone(),
@@ -203,11 +241,14 @@ impl Sent {
     ) -> ScriptInput {
         ScriptInput {
             env: env_pairs(env),
+            env_available: env.is_some(),
+            locals: Vec::new(),
             headers: response
                 .headers
                 .iter()
                 .map(|(k, v)| (k.clone(), v.clone()))
                 .collect(),
+            request_headers: enabled_pairs(&request.headers),
             cookies: cookie_pairs(request),
             body: self.body.clone(),
             url: self.url.clone(),
@@ -269,13 +310,26 @@ pub fn run_tests(
     response: &HttpResponse,
     env: Option<&mut AppEnvironment>,
 ) -> ScriptsOutcome {
+    run_tests_with_locals(host, global, request, response, env, &[])
+}
+
+/// Runs test scripts with the local variables established before the send.
+pub fn run_tests_with_locals(
+    host: &impl ScriptHost,
+    global: &str,
+    request: &Request,
+    response: &HttpResponse,
+    env: Option<&mut AppEnvironment>,
+    locals: &[(String, String)],
+) -> ScriptsOutcome {
     let scripts = [
         (ScriptSource::GlobalTest, global),
         (ScriptSource::Test, request.scripts.test.as_str()),
     ];
     // As sent, before a test script changes a variable it was sent with.
-    let sent = Sent::of(request, env.as_deref());
-    run_scripts(host, &scripts, env, |_, env| {
+    let effective = effective_environment(env.as_deref(), locals);
+    let sent = Sent::of(request, effective.as_ref());
+    run_scripts_with_locals(host, &scripts, env, locals, |_, env| {
         sent.input(request, env, response)
     })
 }
@@ -286,12 +340,24 @@ pub fn run_tests(
 fn run_scripts(
     host: &impl ScriptHost,
     scripts: &[(ScriptSource, &str)],
+    env: Option<&mut AppEnvironment>,
+    input: impl FnMut(&ScriptsOutcome, Option<&AppEnvironment>) -> ScriptInput,
+) -> ScriptsOutcome {
+    run_scripts_with_locals(host, scripts, env, &[], input)
+}
+
+fn run_scripts_with_locals(
+    host: &impl ScriptHost,
+    scripts: &[(ScriptSource, &str)],
     mut env: Option<&mut AppEnvironment>,
+    locals: &[(String, String)],
     mut input: impl FnMut(&ScriptsOutcome, Option<&AppEnvironment>) -> ScriptInput,
 ) -> ScriptsOutcome {
-    let mut outcome = ScriptsOutcome::default();
+    let mut outcome = ScriptsOutcome { locals: locals.to_vec(), ..ScriptsOutcome::default() };
     for &(script, source) in scripts.iter().filter(|(_, s)| !s.trim().is_empty()) {
-        let effects = match host.run(source, input(&outcome, env.as_deref())) {
+        let mut script_input = input(&outcome, env.as_deref());
+        script_input.locals.clone_from(&outcome.locals);
+        let effects = match host.run(source, script_input) {
             Ok(effects) => effects,
             Err(e) => {
                 outcome.error = Some(format!("{} error: {e}", script.label()));
@@ -306,6 +372,16 @@ fn run_scripts(
                         outcome.env_changed = true;
                     }
                 }
+                Effect::UnsetEnv { name } => {
+                    if let Some(env) = env.as_deref_mut() {
+                        outcome.env_changed |= env.variables.remove(&name).is_some();
+                    }
+                }
+                Effect::SetLocal { name, value } => {
+                    outcome.locals.retain(|(key, _)| key != &name);
+                    outcome.locals.push((name, value));
+                }
+                Effect::UnsetLocal { name } => outcome.locals.retain(|(key, _)| key != &name),
                 Effect::SetHeader { name, value } => outcome.headers.push((name, value)),
                 Effect::SetBody(body) => outcome.body = Some(body),
                 Effect::Test { name, passed } => outcome.tests.push(TestResult { name, passed }),

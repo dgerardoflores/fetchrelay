@@ -11,21 +11,32 @@ use crate::domain::environment::AppEnvironment;
 /// `{{` can't swallow the placeholder after it, and `{{{a}}}` is `{`, `a`'s
 /// value, then `}`.
 pub fn substitute(text: &str, env: Option<&AppEnvironment>) -> String {
-    let Some(env) = env else {
-        return text.to_owned();
-    };
     let mut out = String::with_capacity(text.len());
     let mut rest = text;
     while let Some((span, name)) = next_placeholder(rest) {
         out.push_str(&rest[..span.start]);
-        match env.variables.get(name) {
-            Some(value) => out.push_str(value),
+        match env.and_then(|e| e.variables.get(name)).cloned().or_else(|| dynamic(name)) {
+            Some(value) => out.push_str(&value),
             None => out.push_str(&rest[span.clone()]),
         }
         rest = &rest[span.end..];
     }
     out.push_str(rest);
     out
+}
+
+/// Generate the supported Postman dynamic variables for each placeholder.
+fn dynamic(name: &str) -> Option<String> {
+    use std::time::{SystemTime, UNIX_EPOCH};
+    match name {
+        "$guid" | "$randomUUID" => Some(uuid::Uuid::new_v4().to_string()),
+        "$timestamp" => Some(SystemTime::now().duration_since(UNIX_EPOCH).ok()?.as_secs().to_string()),
+        "$randomInt" => {
+            let bytes = uuid::Uuid::new_v4().into_bytes();
+            Some((u32::from_le_bytes([bytes[0], bytes[1], bytes[2], bytes[3]]) % 1001).to_string())
+        }
+        _ => None,
+    }
 }
 
 /// Whether `text` is only `{{name}}` placeholders, at least one, and

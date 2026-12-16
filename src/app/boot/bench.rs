@@ -529,6 +529,7 @@ fn bench_everyday() {
         ..HttpResponse::default()
     };
     let result = crate::services::http::HttpResult {
+        locals: Vec::new(),
         tab_id,
         env_id: None,
         request,

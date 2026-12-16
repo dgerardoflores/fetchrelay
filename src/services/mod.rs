@@ -25,6 +25,7 @@ pub mod http {
         /// The environment active at the send. Its test scripts write there,
         /// whichever is active by the time the response lands.
         pub env_id: Option<String>,
+        pub locals: Vec<(String, String)>,
         /// The request as sent, after the pre-request scripts' changes.
         pub request: Request,
         pub response: HttpResponse,
