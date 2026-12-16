@@ -392,7 +392,8 @@ pub const THEMES: &[ThemeSpec] = &[
         status: LIGHT_STATUS,
         accent_text: Some(Color::from_rgb(0.067, 0.404, 0.659)), // #1167a8
         syntax_theme: Some("InspiredGitHub"),
-    },    ThemeSpec {
+    },
+    ThemeSpec {
         name: "Violet",
         dark: true,
         background: Color::from_rgb(0.047, 0.051, 0.078),
