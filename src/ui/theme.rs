@@ -226,25 +226,25 @@ const LIGHT_STATUS: StatusColors = StatusColors {
 
 pub const THEMES: &[ThemeSpec] = &[
     ThemeSpec {
-        name: "Violet",
+        name: "Postman Dark",
         dark: true,
-        background: Color::from_rgb(0.047, 0.051, 0.078),
-        surface: Color::from_rgb(0.082, 0.090, 0.133),
-        surface_high: Color::from_rgb(0.114, 0.125, 0.180),
-        surface_raised: Color::from_rgb(0.149, 0.161, 0.227),
-        row_odd: Color::from_rgb(0.066, 0.071, 0.106),
-        border: Color::from_rgb(0.243, 0.263, 0.353),
-        border_subtle: Color::from_rgb(0.145, 0.157, 0.227),
-        text: Color::from_rgb(0.953, 0.957, 0.984),
-        text_muted: Color::from_rgb(0.608, 0.635, 0.722),
-        text_subtle: Color::from_rgb(0.408, 0.435, 0.533),
-        accent: Color::from_rgb(0.541, 0.478, 1.000),
-        hover: Color::from_rgb(0.102, 0.110, 0.161),
-        chrome: Color::from_rgb(0.031, 0.035, 0.055),
+        background: Color::from_rgb(0.102, 0.102, 0.102),
+        surface: Color::from_rgb(0.129, 0.129, 0.129),
+        surface_high: Color::from_rgb(0.169, 0.169, 0.169),
+        surface_raised: Color::from_rgb(0.200, 0.200, 0.200),
+        row_odd: Color::from_rgb(0.149, 0.149, 0.149),
+        border: Color::from_rgb(0.282, 0.282, 0.282),
+        border_subtle: Color::from_rgb(0.220, 0.220, 0.220),
+        text: Color::from_rgb(0.910, 0.910, 0.910),
+        text_muted: Color::from_rgb(0.690, 0.690, 0.690),
+        text_subtle: Color::from_rgb(0.533, 0.533, 0.533),
+        accent: Color::from_rgb(0.086, 0.467, 0.784),
+        hover: Color::from_rgb(0.188, 0.188, 0.188),
+        chrome: Color::from_rgb(0.102, 0.102, 0.102),
         methods: DARK_METHODS,
         status: DARK_STATUS,
         accent_text: None,
-        syntax_theme: Some("base16-eighties.dark"),
+        syntax_theme: Some("base16-ocean.dark"),
     },
     ThemeSpec {
         name: "Amber",
@@ -373,26 +373,47 @@ pub const THEMES: &[ThemeSpec] = &[
         syntax_theme: Some("Solarized (dark)"),
     },
     ThemeSpec {
-        name: "Light",
+        name: "Postman Light",
         dark: false,
-        background: Color::from_rgb(0.965, 0.972, 0.984),
-        surface: Color::from_rgb(0.996, 0.997, 1.000),
-        surface_high: Color::from_rgb(0.925, 0.941, 0.965),
-        surface_raised: Color::from_rgb(0.890, 0.914, 0.949),
-        row_odd: Color::from_rgb(0.977, 0.982, 0.991),
-        border: Color::from_rgb(0.737, 0.776, 0.835),
-        border_subtle: Color::from_rgb(0.847, 0.875, 0.918),
-        text: Color::from_rgb(0.105, 0.124, 0.158),
-        text_muted: Color::from_rgb(0.355, 0.400, 0.475),
-        text_subtle: Color::from_rgb(0.460, 0.510, 0.590),
-        accent: Color::from_rgb(0.557, 0.420, 0.965),
-        hover: Color::from_rgb(0.939, 0.950, 0.969),
-        chrome: Color::from_rgb(0.925, 0.940, 0.963),
+        background: Color::from_rgb(0.961, 0.961, 0.961),
+        surface: Color::from_rgb(1.000, 1.000, 1.000),
+        surface_high: Color::from_rgb(0.969, 0.969, 0.969),
+        surface_raised: Color::from_rgb(1.000, 1.000, 1.000),
+        row_odd: Color::from_rgb(0.980, 0.980, 0.980),
+        border: Color::from_rgb(0.816, 0.816, 0.816),
+        border_subtle: Color::from_rgb(0.878, 0.878, 0.878),
+        text: Color::from_rgb(0.129, 0.129, 0.129),
+        text_muted: Color::from_rgb(0.333, 0.333, 0.333),
+        text_subtle: Color::from_rgb(0.439, 0.439, 0.439),
+        accent: Color::from_rgb(0.086, 0.467, 0.784),
+        hover: Color::from_rgb(0.941, 0.941, 0.941),
+        chrome: Color::from_rgb(0.961, 0.961, 0.961),
         methods: LIGHT_METHODS,
         status: LIGHT_STATUS,
-        accent_text: Some(Color::from_rgb(0.427, 0.157, 0.851)), // #6d28d9
+        accent_text: Some(Color::from_rgb(0.067, 0.404, 0.659)), // #1167a8
         syntax_theme: Some("InspiredGitHub"),
+    },    ThemeSpec {
+        name: "Violet",
+        dark: true,
+        background: Color::from_rgb(0.047, 0.051, 0.078),
+        surface: Color::from_rgb(0.082, 0.090, 0.133),
+        surface_high: Color::from_rgb(0.114, 0.125, 0.180),
+        surface_raised: Color::from_rgb(0.149, 0.161, 0.227),
+        row_odd: Color::from_rgb(0.066, 0.071, 0.106),
+        border: Color::from_rgb(0.243, 0.263, 0.353),
+        border_subtle: Color::from_rgb(0.145, 0.157, 0.227),
+        text: Color::from_rgb(0.953, 0.957, 0.984),
+        text_muted: Color::from_rgb(0.608, 0.635, 0.722),
+        text_subtle: Color::from_rgb(0.408, 0.435, 0.533),
+        accent: Color::from_rgb(0.541, 0.478, 1.000),
+        hover: Color::from_rgb(0.102, 0.110, 0.161),
+        chrome: Color::from_rgb(0.031, 0.035, 0.055),
+        methods: DARK_METHODS,
+        status: DARK_STATUS,
+        accent_text: None,
+        syntax_theme: Some("base16-eighties.dark"),
     },
+
 ];
 
 /// The resolved design tokens of one theme: every color a view needs, by role.
@@ -1083,15 +1104,14 @@ mod contrast_tests {
         }
     }
 
-    /// Matches the approved mockup: Violet's Send fill is #6e62cc, and the
-    /// light accents keep their own color with a dark label.
+    /// Postman Dark uses the same blue for the Send button and active controls.
     #[test]
     fn accent_fill_deepens_only_white_label_accents() {
         let hex = |c: Color| {
             let [r, g, b, _] = c.into_rgba8();
             format!("#{r:02x}{g:02x}{b:02x}")
         };
-        assert_eq!(hex(Tokens::for_theme(0).accent_fill), "#6e62cc");
+        assert_eq!(hex(Tokens::for_theme(0).accent_fill), "#1677c8");
         for (i, spec) in THEMES.iter().enumerate() {
             let t = Tokens::for_theme(i);
             if t.on_accent != Color::WHITE {
