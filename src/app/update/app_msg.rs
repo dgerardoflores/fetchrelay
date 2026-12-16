@@ -1,5 +1,7 @@
 use iced::Task;
-use rustman_core::script::{run_tests, run_tests_with_locals};
+#[cfg(test)]
+use rustman_core::script::run_tests;
+use rustman_core::script::run_tests_with_locals;
 use rustman_core::store::HistoryStore;
 
 use crate::app::AppState;
