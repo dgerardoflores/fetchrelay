@@ -239,6 +239,8 @@ pub enum RequestMsg {
     JwtAlgoChanged(String),
     // Form file upload
     FormFieldTypeToggled(String),
+    FormFieldTypeChanged(String, crate::domain::request::FormFieldType),
+    FormFieldEnabledToggled(String),
     FormFieldPickFile(String),
     /// A file read for form field `field_id` of tab `tab_id`, or why it
     /// couldn't be.

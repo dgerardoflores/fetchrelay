@@ -460,6 +460,20 @@ fn apply(state: &mut AppState, msg: RequestMsg) -> Task<Message> {
                 tab.modified = true;
             }
         }
+        RequestMsg::FormFieldTypeChanged(id, kind) => {
+            if let Some(field) = tab.form_fields.iter_mut().find(|f| f.id == id) {
+                if field.field_type != kind {
+                    field.field_type = kind;
+                    tab.modified = true;
+                }
+            }
+        }
+        RequestMsg::FormFieldEnabledToggled(id) => {
+            if let Some(field) = tab.form_fields.iter_mut().find(|f| f.id == id) {
+                field.enabled = !field.enabled;
+                tab.modified = true;
+            }
+        }
         RequestMsg::FormFieldTypeToggled(id) => {
             use crate::domain::request::FormFieldType;
             if let Some(field) = tab.form_fields.iter_mut().find(|f| f.id == id) {
@@ -932,7 +946,8 @@ fn edit_class(tab: &RequestTabState, msg: &RequestMsg) -> EditClass {
             EditClass::BodyText
         }
         M::FormFieldAdded => Discrete(Keeps::Form),
-        M::FormFieldRemoved(id) | M::FormFieldTypeToggled(id) => picked(form(id).is_some(), Keeps::Form),
+        M::FormFieldRemoved(id) | M::FormFieldTypeToggled(id) | M::FormFieldEnabledToggled(id) => picked(form(id).is_some(), Keeps::Form),
+        M::FormFieldTypeChanged(id, kind) => picked(form(id).is_some_and(|f| &f.field_type != kind), Keeps::Form),
         M::FormFieldKeyChanged(id, v) => form(id).map_or(Skip, |f| typed(&f.key, v, K::FormKey(id.clone()), Keeps::Form)),
         M::FormFieldValueChanged(id, v) => form(id).map_or(Skip, |f| typed(&f.value, v, K::FormValue(id.clone()), Keeps::Form)),
         M::FormValueEdited(id, iced_code_editor::Message::Paste(_)) => picked(form(id).is_some(), Keeps::Form),
@@ -2643,6 +2658,25 @@ mod stale_row_tests {
         assert_eq!((tab.headers.len(), tab.params.len()), (1, 1), "the double remove took one row each");
         let untouched = |r: &crate::domain::request::KeyValue| r.enabled && r.key.is_empty() && r.value.is_empty();
         assert!(untouched(&tab.headers[0]) && untouched(&tab.params[0]), "the next row was left alone");
+    }
+
+    #[test]
+    fn form_controls_set_type_and_enabled_independently() {
+        use crate::domain::request::FormFieldType;
+        let dir = TempDir::new("form-controls");
+        let mut state = crate::app::scratch_state(dir.path().to_path_buf());
+        let _ = handle(&mut state, RequestMsg::FormFieldAdded);
+        let id = state.tabs.active_tab().form_fields[0].id.clone();
+        let _ = handle(&mut state, RequestMsg::FormFieldTypeChanged(id.clone(), FormFieldType::File));
+        let _ = handle(&mut state, RequestMsg::FormFieldEnabledToggled(id.clone()));
+        let _ = handle(&mut state, RequestMsg::FormFieldTypeChanged(id.clone(), FormFieldType::File));
+        let field = &state.tabs.active_tab().form_fields[0];
+        assert_eq!(field.field_type, FormFieldType::File);
+        assert!(!field.enabled);
+        let _ = handle(&mut state, RequestMsg::FormFieldTypeChanged(id, FormFieldType::Text));
+        let field = &state.tabs.active_tab().form_fields[0];
+        assert_eq!(field.field_type, FormFieldType::Text);
+        assert!(!field.enabled);
     }
 
     #[test]

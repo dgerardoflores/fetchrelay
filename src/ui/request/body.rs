@@ -208,132 +208,114 @@ fn pane_label(label: &'static str) -> Element<'static, Message> {
         .into()
 }
 
+/// Keep the form grid aligned with the Params and Headers tables.
 fn form_data_view(tab: &RequestTabState) -> Element<'_, Message> {
-    let fields = &tab.form_fields;
-    let mut col = column![].spacing(0);
-    for (i, field) in fields.iter().enumerate() {
+    use iced::widget::{checkbox, pick_list};
+    use crate::ui::{components::hairline, theme::TEXT_SM};
+
+    let t = Palette::tokens();
+    let multipart = tab.body_type != BodyType::UrlEncoded;
+    let heading = |label: &'static str| {
+        container(text(label).size(TEXT_SM).color(t.text_muted))
+            .padding([0, 8])
+            .center_y(Length::Fill)
+    };
+    let lead_width = if multipart { 102.0 } else { 32.0 };
+    let header = form_grid(t,
+        Space::new().width(lead_width).into(),
+        heading("Key").into(),
+        heading("Value").into(),
+        Space::new().width(32).into(),
+    );
+    let mut col = column![header, hairline(t)].spacing(0);
+    for field in &tab.form_fields {
         let id = field.id.as_str();
-        let is_file = field.field_type == FormFieldType::File;
-        let accent = Palette::accent();
-        let muted = Palette::text_muted();
-
-        let type_btn = button(
-            text(if is_file { "File" } else { "Text" })
-                .size(10)
-                .color(if is_file { accent } else { muted }),
-        )
-        .on_press(Message::Request(RequestMsg::FormFieldTypeToggled(id.to_owned())))
-        .style(move |_, _| iced::widget::button::Style {
-            background: if is_file {
-                Some(Background::Color(Palette::accent_soft()))
-            } else {
-                None
-            },
-            text_color: if is_file { accent } else { muted },
-            border: iced::Border {
-                color: if is_file { accent } else { Color::TRANSPARENT },
-                width: 1.0,
-                radius: 6.0.into(),
-            },
-            ..Default::default()
-        })
-        .padding([2, 6]);
-
-        let value_widget: Element<Message> = if is_file {
-            let label = field.file_name.as_deref().unwrap_or("Choose file…");
+        let check = container(
+            checkbox(field.enabled)
+                .on_toggle(move |_| Message::Request(RequestMsg::FormFieldEnabledToggled(id.to_owned())))
+                .size(14)
+                .spacing(0)
+        ).width(32).center(Length::Fill);
+        let lead: Element<Message> = if multipart {
+            let selected = if field.field_type == FormFieldType::File { "File" } else { "Text" };
             row![
-                button(text(label).size(11).color(Palette::text()))
+                check,
+                pick_list(&["Text", "File"][..], Some(selected), move |choice| {
+                    let kind = if choice == "File" { FormFieldType::File } else { FormFieldType::Text };
+                    Message::Request(RequestMsg::FormFieldTypeChanged(id.to_owned(), kind))
+                })
+                .text_size(TEXT_SM)
+                .padding([0, 3])
+                .width(70)
+                .style(|_, _| iced::widget::pick_list::Style {
+                    text_color: Palette::text_muted(),
+                    placeholder_color: Palette::text_subtle(),
+                    handle_color: Palette::text_muted(),
+                    background: Background::Color(Color::TRANSPARENT),
+                    border: Border::default(),
+                }),
+            ].width(102).align_y(iced::Alignment::Center).into()
+        } else {
+            check.into()
+        };
+        let key = crate::ui::request::cell::text_cell(
+            "Key", &field.key, TEXT_SM, [0, 8], Length::Fill,
+            move |s| Message::Request(RequestMsg::FormFieldKeyChanged(id.to_owned(), s)),
+        );
+        let value: Element<Message> = if multipart && field.field_type == FormFieldType::File {
+            let label = field.file_name.as_deref().unwrap_or("Select file");
+            container(
+                button(text(label).size(TEXT_SM).color(Palette::text()))
                     .on_press(Message::Request(RequestMsg::FormFieldPickFile(id.to_owned())))
-                    .style(|_, s| iced::widget::button::Style {
-                        background: Some(Background::Color(
-                            if matches!(s, iced::widget::button::Status::Hovered) {
-                                Palette::surface_raised()
-                            } else {
-                                Palette::surface_high()
-                            }
-                        )),
-                        text_color: Palette::text(),
-                        border: iced::Border {
-                            color: Palette::border_subtle(),
-                            width: 1.0,
-                            radius: 6.0.into()
-                        },
-                        ..Default::default()
-                    })
-                    .padding([4, 10])
-                    .width(Length::Fill),
-            ]
-            .width(Length::Fill)
-            .into()
+                    .style(iced::widget::button::text)
+                    .padding([2, 8])
+            ).width(Length::Fill).into()
         } else {
             crate::ui::request::cell::text_cell(
-                "Value",
-                &field.value,
-                12.0,
-                [4, 6],
-                Length::Fill,
+                "Value", &field.value, TEXT_SM, [0, 8], Length::Fill,
                 move |s| Message::Request(RequestMsg::FormFieldValueChanged(id.to_owned(), s)),
             )
         };
-
-        let row_el = container(
-            row![
-                if tab.body_type == BodyType::UrlEncoded {
-                    Space::new().width(0).into()
-                } else { Element::from(type_btn) },
-                crate::ui::request::cell::text_cell(
-                    "Key",
-                    &field.key,
-                    12.0,
-                    [4, 6],
-                    120,
-                    move |s| Message::Request(RequestMsg::FormFieldKeyChanged(id.to_owned(), s)),
-                ),
-                value_widget,
-                preview_actions(tab, field),
-                button(icons::close().size(10).color(Palette::text_muted()))
-                    .on_press(Message::Request(RequestMsg::FormFieldRemoved(id.to_owned())))
-                    .style(iced::widget::button::text)
-                    .padding([3, 6]),
-            ]
-            .spacing(6)
-            .align_y(iced::Alignment::Center),
-        )
-        .style(move |_| iced::widget::container::Style {
-            background: if i % 2 == 0 {
-                Some(Background::Color(Palette::row_odd()))
-            } else {
-                None
-            },
-            ..Default::default()
-        })
-        .padding(iced::Padding {
-            top: 2.0,
-            right: 8.0,
-            bottom: 2.0,
-            left: 8.0,
-        })
-        .width(Length::Fill);
-        col = col.push(row_el);
+        let end = container(
+            button(icons::close().size(10).color(Palette::text_muted()))
+                .on_press(Message::Request(RequestMsg::FormFieldRemoved(id.to_owned())))
+                .style(iced::widget::button::text)
+                .padding(4)
+        ).width(32).center(Length::Fill);
+        let value = row![value, preview_actions(tab, field)].align_y(iced::Alignment::Center);
+        col = col.push(form_grid(t, lead, key, value.into(), end.into())).push(hairline(t));
         if let Some(expanded) = form_value_viewer(tab, field) {
             col = col.push(expanded);
         }
     }
     col = col.push(
-        container(
-            button(
-                row![
-                    text("+").size(13).color(Palette::accent()),
-                    text(" Add field").size(11).color(Palette::text_muted()),
-                ]
-                .spacing(4)
-                .align_y(iced::Alignment::Center),
-            )
-            .on_press(Message::Request(RequestMsg::FormFieldAdded))
-            .style(iced::widget::button::text)
-            .padding([6, 14]),
+        button(
+            row![
+                text("+").size(14).color(Palette::accent()),
+                text("Add field").size(TEXT_SM).color(Palette::text_muted()),
+            ].spacing(5).align_y(iced::Alignment::Center),
         )
-        .width(Length::Fill),
+        .on_press(Message::Request(RequestMsg::FormFieldAdded))
+        .style(iced::widget::button::text)
+        .padding([6, 12]),
     );
-    crate::ui::components::scroll::vertical(crate::ui::theme::Palette::tokens(), col).height(Length::Fill).into()
+    crate::ui::components::scroll::vertical(t, col).height(Length::Fill).into()
+}
+
+fn form_grid<'a>(
+    t: &'a crate::ui::theme::Tokens,
+    lead: Element<'a, Message>,
+    key: Element<'a, Message>,
+    value: Element<'a, Message>,
+    end: Element<'a, Message>,
+) -> iced::widget::Row<'a, Message> {
+    use crate::ui::{components::vhairline, theme::{HAIRLINE, TABLE_ROW_HEIGHT}};
+    row![
+        row![lead, container(key).width(Length::Fill).center_y(Length::Fill)]
+            .width(Length::FillPortion(40)),
+        row![vhairline(t), container(value).width(Length::Fill).center_y(Length::Fill), end]
+            .width(Length::FillPortion(60)),
+    ]
+    .height(TABLE_ROW_HEIGHT - HAIRLINE)
+    .align_y(iced::Alignment::Center)
 }
