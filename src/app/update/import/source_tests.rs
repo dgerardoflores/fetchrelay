@@ -183,7 +183,7 @@ fn a_refresh_shows_what_changes_then_replaces_in_place() {
     assert_eq!((tab(&clean).title.as_str(), tab(&clean).modified), ("All the pets", false), "a clean tab shows the new version");
     assert_eq!((tab(&dirty).url.as_str(), tab(&dirty).modified), ("https://my.unsaved.edit", true), "unsaved edits stay");
     assert_eq!(state.collections[0].source.as_ref().and_then(|s| s.etag.as_deref()), Some("\"v2\""));
-    assert_eq!(state.status_message.as_deref(), Some("Refreshed “Pets”: 1 added, 2 changed, 1 removed"));
+    assert_eq!(state.status_message.as_deref(), Some("Refreshed “Pets”: 1 added, 2 changed, 1 removed, 1 environment updated"));
     let mut stored: Vec<String> = crate::services::storage::get_requests(&state.db(), &id).unwrap().into_iter().map(|r| r.name).collect();
     stored.sort();
     assert_eq!(stored, ["Add a pet", "All the pets", "New"]);

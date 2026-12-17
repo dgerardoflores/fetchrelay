@@ -149,7 +149,11 @@ fn confirmed(state: &mut AppState) {
     }
     crate::app::tree::insert_collection(state, *merged);
     resync_tabs(state, &collection_id, &before);
-    let extra = if environment_count == 0 { String::new() } else { format!(", {environment_count} environments updated") };
+    let extra = match environment_count {
+        0 => String::new(),
+        1 => ", 1 environment updated".to_owned(),
+        count => format!(", {count} environments updated"),
+    };
     state.status_message = Some(format!("Refreshed “{name}”: {}{extra}", summary.counts()));
 }
 
