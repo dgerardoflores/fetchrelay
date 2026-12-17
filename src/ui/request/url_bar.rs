@@ -4,6 +4,9 @@
 
 use crate::ui::i18n::tr;
 use iced::widget::{Space, column, container, row, text, text_editor};
+use iced::advanced::text::highlighter::{Format, Highlighter};
+use std::collections::BTreeSet;
+use std::ops::Range;
 use iced::{Alignment, Background, Border, Color, Element, Length, Padding};
 
 use crate::domain::environment::AppEnvironment;
@@ -44,7 +47,7 @@ pub fn view<'a>(
     } else {
         method_menu(tab, open_menu == Some(MenuId::Method), t)
     };
-    let mut bar = row![url_field(lead, tab, t)]
+    let mut bar = row![url_field(lead, tab, state, t)]
         .spacing(SPACE_MD)
         .align_y(Alignment::Center)
         .padding([SPACE_MD, SPACE_LG]);
@@ -57,7 +60,7 @@ pub fn view<'a>(
         bar = bar.push(actions_menu(open_menu == Some(MenuId::UrlActions), t));
     }
     let mut outer = column![bar];
-    if let Some(hints) = super::variables::url_hints(state) {
+    if let Some(hints) = super::variables::completion(state, false) {
         outer = outer.push(container(hints).padding([0.0, SPACE_LG]));
     }
     if let Some(preview) = expanded_url(tab, state, ws, t) {
@@ -66,7 +69,7 @@ pub fn view<'a>(
     outer.into()
 }
 
-fn url_field<'a>(lead: Element<'a, Message>, tab: &'a RequestTabState, t: &'a Tokens) -> Element<'a, Message> {
+fn url_field<'a>(lead: Element<'a, Message>, tab: &'a RequestTabState, state: &crate::app::AppState, t: &'a Tokens) -> Element<'a, Message> {
     let editor = text_editor(&tab.url_editor)
         .id(URL_EDITOR_ID)
         .placeholder("Enter a URL, or paste a cURL command")
@@ -76,7 +79,12 @@ fn url_field<'a>(lead: Element<'a, Message>, tab: &'a RequestTabState, t: &'a To
         .height(Length::Shrink)
         .padding([0.0, SPACE_LG])
         .wrapping(iced_core::text::Wrapping::None)
-        .style(move |_, _| editor_style(t));
+        .style(move |_, _| editor_style(t))
+        .highlight_with::<UrlVariables>(UrlColors {
+            keys: crate::state::variables::available(state).into_keys().collect(),
+            resolved: t.accent_text,
+            unresolved: t.status.error,
+        }, |color, _| Format { color: Some(*color), font: None });
     let field = container(
         row![lead, container(editor).center_y(Length::Fill).width(Length::Fill)]
             .align_y(Alignment::Center)
@@ -93,6 +101,62 @@ fn url_field<'a>(lead: Element<'a, Message>, tab: &'a RequestTabState, t: &'a To
         },
         ..Default::default()
     })
+}
+
+/// Colors complete variable references directly in the editable URL.
+#[derive(Clone, PartialEq)]
+struct UrlColors {
+    keys: BTreeSet<String>,
+    resolved: Color,
+    unresolved: Color,
+}
+
+struct UrlVariables {
+    colors: UrlColors,
+    line: usize,
+}
+
+fn variable_ranges(line: &str, colors: &UrlColors) -> Vec<(Range<usize>, Color)> {
+    let mut ranges = Vec::new();
+    let mut offset = 0;
+    while let Some(start) = line[offset..].find("{{") {
+        let start = offset + start;
+        let Some(end) = line[start + 2..].find("}}") else { break };
+        let end = start + 2 + end;
+        let key = line[start + 2..end].trim();
+        if !key.is_empty() && !key.contains(['{', '}']) {
+            let known = colors.keys.contains(key) || crate::state::variables::DYNAMIC_VARIABLES.contains(&key);
+            ranges.push((start..end + 2, if known { colors.resolved } else { colors.unresolved }));
+        }
+        offset = end + 2;
+    }
+    ranges
+}
+
+impl Highlighter for UrlVariables {
+    type Settings = UrlColors;
+    type Highlight = Color;
+    type Iterator<'a> = std::vec::IntoIter<(Range<usize>, Color)>;
+
+    fn new(colors: &UrlColors) -> Self {
+        Self { colors: colors.clone(), line: 0 }
+    }
+
+    fn update(&mut self, colors: &UrlColors) {
+        self.colors = colors.clone();
+        self.line = 0;
+    }
+
+    fn change_line(&mut self, line: usize) {
+        self.line = self.line.min(line);
+    }
+
+    fn highlight_line(&mut self, line: &str) -> Self::Iterator<'_> {
+        self.line += 1;
+        variable_ranges(line, &self.colors).into_iter()
+    }
+
+    fn current_line(&self) -> usize { self.line }
 }
 
 fn editor_style(t: &Tokens) -> text_editor::Style {
@@ -335,6 +399,10 @@ fn expanded_url<'a>(
         }).collect(),
     };
     let mut url = reqflow_core::secrets::redact_url(&reqflow_core::template::resolve_url(&tab.url, Some(&preview_env)));
+    // A preview is useful only when the URL actually resolves completely.
+    if url.contains("{{") || url == tab.url {
+        return None;
+    }
     if url.len() > PREVIEW_MAX_BYTES {
         url = format!("{}…", reqflow_core::text::head_capped(&url, PREVIEW_MAX_BYTES));
     }
@@ -352,6 +420,22 @@ fn expanded_url<'a>(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn url_variables_are_highlighted_in_place() {
+        let colors = UrlColors {
+            keys: ["host".to_owned()].into_iter().collect(),
+            resolved: Color::from_rgb(0.0, 0.5, 0.0),
+            unresolved: Color::from_rgb(1.0, 0.0, 0.0),
+        };
+        let url = "é/{{host}}/{{missing}}/{{$guid}}/{{unfinished";
+        let ranges = variable_ranges(url, &colors);
+        assert_eq!(ranges.len(), 3);
+        assert_eq!(&url[ranges[0].0.clone()], "{{host}}");
+        assert_eq!(ranges[0].1, colors.resolved);
+        assert_eq!(ranges[1].1, colors.unresolved);
+        assert_eq!(ranges[2].1, colors.resolved);
+    }
 
     fn env(id: &str, name: &str) -> AppEnvironment {
         AppEnvironment {

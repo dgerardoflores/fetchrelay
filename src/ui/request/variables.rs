@@ -10,11 +10,6 @@ use crate::ui::components::button::{Size, Variant, button};
 use crate::ui::components::tooltip::tooltip;
 use crate::ui::theme::{SPACE_XS, TEXT_CAPTION};
 
-/// Show the variables in the URL as clickable, masked previews.
-pub fn url_hints<'a>(state: &'a AppState) -> Option<Element<'a, Message>> {
-    hints(state, &state.tabs.active_tab().url, false)
-}
-
 /// Show referenced variables and suggestions for an editor.
 pub fn hints<'a>(state: &'a AppState, value: &str, body: bool) -> Option<Element<'a, Message>> {
     let t = state.tokens();
@@ -83,7 +78,7 @@ pub fn completion<'a>(state: &'a AppState, body: bool) -> Option<Element<'a, Mes
 pub fn shortcut(state: &AppState) -> Option<(Option<iced::widget::Id>, Message, Message, Message, Message)> {
     let tab = state.tabs.active_tab();
     let body = tab.active_request_tab == crate::message::RequestTab::Body
-        && matches!(tab.body_type, crate::domain::request::BodyType::Json | crate::domain::request::BodyType::Text | crate::domain::request::BodyType::GraphQL)
+        && matches!(tab.body_type, crate::domain::request::BodyType::Json | crate::domain::request::BodyType::Text | crate::domain::request::BodyType::Xml | crate::domain::request::BodyType::Html | crate::domain::request::BodyType::JavaScript | crate::domain::request::BodyType::GraphQL)
         && tab.body_editor.has_keyboard_focus();
     let context = variables::visible_context(state, body)?;
     let keys = variables::candidates(state, &context.prefix);
