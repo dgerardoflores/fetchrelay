@@ -1,4 +1,4 @@
-# ReqFlow desktop with Tauri
+# FetchRelay desktop with Tauri
 
 The desktop frontend uses React, plain CSS and Tauri 2. Tauri uses the operating system's WebView, including WKWebView on macOS. The application does not bundle Chromium, Electron or a code-editor framework.
 
@@ -35,12 +35,12 @@ The adjustable request/response divider is adapted from
 Its MIT notice is included in `third-party-notices/ApiArk.txt`. The layout
 can be switched between side-by-side and stacked using the button beside the
 request tabs. Drag the divider to resize the panes or double-click to reset it.
-ApiArk uses its own visual style and a heavier editor stack. ReqFlow keeps its
+ApiArk uses its own visual style and a heavier editor stack. FetchRelay keeps its
 own styling and lightweight text editors.
 
 ## Gostman visual reference
 
 The compact request toolbar and paired-field editor are adapted from
 [Gostman's RequestBar and KeyValueEditor](https://github.com/kunalgoesbyken/gostman/tree/6f5823a/gostman-gui/frontend/src/components/request),
-under the MIT license. See `third-party-notices/Gostman.txt`. ReqFlow keeps its
+under the MIT license. See `third-party-notices/Gostman.txt`. FetchRelay keeps its
 Rust backend and Tauri shell. No Go, Wails or Electron dependencies were added.

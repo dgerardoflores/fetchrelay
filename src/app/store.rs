@@ -8,8 +8,8 @@ use std::sync::{Arc, Mutex, PoisonError};
 
 use iced::Subscription;
 use iced::futures::stream;
-use reqflow_core::store::{Change, StoreError, WorkspaceStore};
-use reqflow_store::{SqliteStore, StoreThread};
+use fetchrelay_core::store::{Change, StoreError, WorkspaceStore};
+use fetchrelay_store::{SqliteStore, StoreThread};
 use tokio::sync::mpsc;
 
 use crate::message::{AppMsg, Message};

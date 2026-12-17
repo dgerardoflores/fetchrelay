@@ -5,7 +5,7 @@ mod history;
 mod tree;
 
 use iced::Task;
-use reqflow_core::store::HistoryStore;
+use fetchrelay_core::store::HistoryStore;
 
 use crate::app::AppState;
 use crate::message::{GitMsg, Message, SidebarMsg, SidebarPanel};

@@ -1,14 +1,14 @@
 #!/usr/bin/env sh
-# Installs ReqFlow's desktop entry and icons for the current user.
+# Installs FetchRelay's desktop entry and icons for the current user.
 #
-# Why this exists: the Linux release ships a bare `reqflow` binary in a
+# Why this exists: the Linux release ships a bare `fetchrelay` binary in a
 # tarball. A binary on its own has no icon anywhere in the desktop environment
 # — Wayland compositors look the icon up by matching the window's app id
 # against an installed `.desktop` file, and X11 desktops need one for the
-# launcher/dock entry. Without these files ReqFlow shows the generic
+# launcher/dock entry. Without these files FetchRelay shows the generic
 # placeholder icon in the dock, task switcher and application menu.
 #
-# Usage (from the extracted tarball, alongside the `reqflow` binary):
+# Usage (from the extracted tarball, alongside the `fetchrelay` binary):
 #   ./install-desktop-entry.sh
 #
 # Removal:
@@ -16,7 +16,7 @@
 
 set -eu
 
-APP_ID="io.reqflow.ReqFlow"
+APP_ID="io.fetchrelay.FetchRelay"
 DATA_HOME="${XDG_DATA_HOME:-$HOME/.local/share}"
 BIN_HOME="$HOME/.local/bin"
 DESKTOP_DIR="$DATA_HOME/applications"
@@ -30,18 +30,18 @@ if [ "${1:-}" = "--uninstall" ]; then
         update-desktop-database "$DESKTOP_DIR" 2>/dev/null || true
     command -v gtk-update-icon-cache >/dev/null 2>&1 &&
         gtk-update-icon-cache -f -t "$DATA_HOME/icons/hicolor" 2>/dev/null || true
-    echo "Removed ReqFlow desktop entry and icons."
+    echo "Removed FetchRelay desktop entry and icons."
     exit 0
 fi
 
 # 1. The binary must be on PATH for Exec=/TryExec= to resolve.
-if [ -f "$SCRIPT_DIR/reqflow" ]; then
+if [ -f "$SCRIPT_DIR/fetchrelay" ]; then
     mkdir -p "$BIN_HOME"
-    install -m 0755 "$SCRIPT_DIR/reqflow" "$BIN_HOME/reqflow"
-    echo "Installed binary  -> $BIN_HOME/reqflow"
+    install -m 0755 "$SCRIPT_DIR/fetchrelay" "$BIN_HOME/fetchrelay"
+    echo "Installed binary  -> $BIN_HOME/fetchrelay"
     case ":$PATH:" in
         *":$BIN_HOME:"*) ;;
-        *) echo "NOTE: $BIN_HOME is not on your PATH; add it to use 'reqflow' from a shell." ;;
+        *) echo "NOTE: $BIN_HOME is not on your PATH; add it to use 'fetchrelay' from a shell." ;;
     esac
 fi
 
@@ -80,11 +80,11 @@ else
     cat > "$DESKTOP_DIR/$APP_ID.desktop" <<DESKTOP
 [Desktop Entry]
 Type=Application
-Name=ReqFlow
+Name=FetchRelay
 GenericName=API Client
 Comment=Native API testing tool built with Rust and iced
-Exec=reqflow %U
-TryExec=reqflow
+Exec=fetchrelay %U
+TryExec=fetchrelay
 Icon=$APP_ID
 Terminal=false
 Categories=Development;
@@ -101,5 +101,5 @@ command -v gtk-update-icon-cache >/dev/null 2>&1 &&
     gtk-update-icon-cache -f -t "$DATA_HOME/icons/hicolor" 2>/dev/null || true
 
 echo
-echo "Done. ReqFlow should now appear in your application menu with its icon."
+echo "Done. FetchRelay should now appear in your application menu with its icon."
 echo "If the icon does not update immediately, log out and back in."

@@ -25,7 +25,7 @@ pub fn view(tab: &RequestTabState) -> Element<'_, Message> {
         BodyType::Binary => {
             let size = tab.body_editor.content().len().saturating_div(4).saturating_mul(3);
             let label = if size == 0 { tr("Select file").to_owned() }
-                else { format!("{} · {}", tr("File"), reqflow_core::text::human_size(size)) };
+                else { format!("{} · {}", tr("File"), fetchrelay_core::text::human_size(size)) };
             container(
                 button(text(label).size(crate::ui::theme::TEXT_MD).color(Palette::text_muted()))
                     .on_press(Message::Request(RequestMsg::BinaryPick))
@@ -154,8 +154,8 @@ fn form_value_viewer<'a>(
                     Space::new().width(Length::Fill),
                     text(format!(
                         "{} of {}",
-                        reqflow_core::text::human_size(end - start),
-                        reqflow_core::text::human_size(field.value.len())
+                        fetchrelay_core::text::human_size(end - start),
+                        fetchrelay_core::text::human_size(field.value.len())
                     ))
                     .size(10)
                     .color(Palette::text_subtle()),

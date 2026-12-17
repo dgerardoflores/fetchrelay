@@ -108,7 +108,7 @@ pub fn prompt<'a>(state: &'a AppState, t: &'static Tokens) -> Element<'a, Messag
             .spacing(SPACE_XS);
             card(
                 t,
-                "Remove this repository from ReqFlow?",
+                "Remove this repository from FetchRelay?",
                 text(note).size(TEXT_SM).color(t.text_muted),
                 actions,
             )
@@ -119,10 +119,10 @@ pub fn prompt<'a>(state: &'a AppState, t: &'static Tokens) -> Element<'a, Messag
 /// What initialising will do to a folder holding `entries` entries.
 fn init_note(entries: usize) -> String {
     match entries {
-        0 => "The folder is empty. ReqFlow adds a .git folder and one file per collection."
+        0 => "The folder is empty. FetchRelay adds a .git folder and one file per collection."
             .to_owned(),
         n => format!(
-            "The folder is not empty: it holds {n} item(s). ReqFlow adds a .git folder and one file per collection next to them, and never changes files it didn't write."
+            "The folder is not empty: it holds {n} item(s). FetchRelay adds a .git folder and one file per collection next to them, and never changes files it didn't write."
         ),
     }
 }

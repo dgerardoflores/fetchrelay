@@ -225,7 +225,7 @@ const LIGHT_STATUS: StatusColors = StatusColors {
 
 pub const THEMES: &[ThemeSpec] = &[
     ThemeSpec {
-        name: "ReqFlow Dark",
+        name: "FetchRelay Dark",
         dark: true,
         background: Color::from_rgb(0.125, 0.165, 0.184),
         surface: Color::from_rgb(0.149, 0.196, 0.216),
@@ -372,7 +372,7 @@ pub const THEMES: &[ThemeSpec] = &[
         syntax_theme: Some("Solarized (dark)"),
     },
     ThemeSpec {
-        name: "ReqFlow Light",
+        name: "FetchRelay Light",
         dark: false,
         background: Color::from_rgb(0.941, 0.949, 0.957),
         surface: Color::from_rgb(0.992, 0.992, 0.996),
@@ -457,7 +457,7 @@ pub struct Tokens {
     pub status: StatusColors,
     /// Fill for accent widgets such as toggles and selected checkboxes.
     pub accent_fill: Color,
-    /// Fill and label colors for primary actions such as Send. ReqFlow keeps
+    /// Fill and label colors for primary actions such as Send. FetchRelay keeps
     /// these Postman blue, separate from its orange brand accent.
     pub primary_action_fill: Color,
     pub primary_action_hover: Color,
@@ -522,13 +522,13 @@ impl Tokens {
         let accent_text = spec
             .accent_text
             .unwrap_or_else(|| readable(spec.accent, canvas, 4.5));
-        let tab_accent = if spec.name.starts_with("ReqFlow ") {
+        let tab_accent = if spec.name.starts_with("FetchRelay ") {
             Color::from_rgb(1.0, 0.424, 0.216)
         } else {
             spec.accent
         };
-        let reqflow_theme = spec.name.starts_with("ReqFlow ");
-        let primary_action_fill = if reqflow_theme {
+        let fetchrelay_theme = spec.name.starts_with("FetchRelay ");
+        let primary_action_fill = if fetchrelay_theme {
             Color::from_rgb(0.086, 0.471, 0.824)
         } else {
             accent_fill(spec)
@@ -547,7 +547,7 @@ impl Tokens {
             text_subtle: spec.text_subtle,
             accent: spec.accent,
             tab_accent,
-            tab_soft: if spec.name.starts_with("ReqFlow ") {
+            tab_soft: if spec.name.starts_with("FetchRelay ") {
                 mix(canvas, tab_accent, if spec.dark { 0.16 } else { 0.10 })
             } else { soft(tab_accent, spec.dark) },
             accent_text,
@@ -557,12 +557,12 @@ impl Tokens {
             status: spec.status,
             accent_fill: accent_fill(spec),
             primary_action_fill,
-            primary_action_hover: if reqflow_theme {
+            primary_action_hover: if fetchrelay_theme {
                 mix(primary_action_fill, Color::BLACK, 0.08)
             } else {
                 spec.accent
             },
-            on_primary_action: if reqflow_theme {
+            on_primary_action: if fetchrelay_theme {
                 Color::WHITE
             } else {
                 on_accent_color(spec.accent)

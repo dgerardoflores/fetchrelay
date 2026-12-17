@@ -1,6 +1,6 @@
 # Postman scripts and variables
 
-This fork runs Postman-style JavaScript in QuickJS. ReqFlow's original
+This fork runs Postman-style JavaScript in QuickJS. FetchRelay's original
 scripting language remains available. Import the original Postman collection
 JSON again to recover events and collection variables from older imports.
 
@@ -70,7 +70,7 @@ values unless the export includes secrets. Review exported scripts for
 embedded secrets.
 
 Chai is distributed under the MIT license in
-`crates/reqflow-script/vendor/chai/LICENSE`.
+`crates/fetchrelay-script/vendor/chai/LICENSE`.
 
 ## References
 

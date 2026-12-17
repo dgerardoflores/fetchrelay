@@ -4,7 +4,7 @@
 
 use std::path::Path;
 
-use reqflow_core::text::human_size;
+use fetchrelay_core::text::human_size;
 use tokio::io::AsyncReadExt as _;
 
 #[derive(Debug)]

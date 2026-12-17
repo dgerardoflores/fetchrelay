@@ -25,7 +25,7 @@ pub(in crate::ui::layout) fn variables_dialog(state: &AppState) -> Element<'_, M
              text(tr("Value")).size(TEXT_SM).width(Length::FillPortion(3))].spacing(SPACE_MD)
     ].spacing(SPACE_XS);
     for (i, (key, value)) in editor.rows.iter().enumerate() {
-        let sensitive = reqflow_core::secrets::is_credential_name(key);
+        let sensitive = fetchrelay_core::secrets::is_credential_name(key);
         rows = rows.push(row![
             text_input(tr("Variable name"), key).font(MONO).size(TEXT_SM)
                 .on_input(move |v| send(V::Key(i, v))).width(Length::FillPortion(2)),

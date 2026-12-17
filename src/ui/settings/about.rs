@@ -10,7 +10,7 @@ use crate::ui::components::Surface;
 use crate::ui::components::button::{Size, Variant, button_on};
 use crate::ui::theme::{CONTROL_LG, SPACE_LG, SPACE_MD, SPACE_XL, SPACE_XS, TEXT_LG, TEXT_SM, Tokens, UI_FONT_MEDIUM};
 
-const LOGO: &[u8] = include_bytes!("../../../public/reqflow-logo.svg");
+const LOGO: &[u8] = include_bytes!("../../../public/fetchrelay-logo.svg");
 
 
 pub fn view<'a>(state: &'a AppState, t: &'static Tokens) -> Element<'a, Message> {
@@ -21,7 +21,7 @@ pub fn view<'a>(state: &'a AppState, t: &'static Tokens) -> Element<'a, Message>
         row![
             svg(svg::Handle::from_memory(LOGO)).width(CONTROL_LG).height(CONTROL_LG),
             column![
-                text(format!("ReqFlow {}", env!("CARGO_PKG_VERSION"))).size(TEXT_LG).font(UI_FONT_MEDIUM).color(t.text),
+                text(format!("FetchRelay {}", env!("CARGO_PKG_VERSION"))).size(TEXT_LG).font(UI_FONT_MEDIUM).color(t.text),
                 text(tr("A native API client. Everything stays on this machine: no account, no telemetry."))
                     .size(TEXT_SM)
                     .color(t.on_raised.text_muted),
@@ -36,7 +36,7 @@ pub fn view<'a>(state: &'a AppState, t: &'static Tokens) -> Element<'a, Message>
         text(tr("Built in Rust with iced")).size(TEXT_SM).color(t.text_subtle),
     ]
     .spacing(SPACE_XL);
-    if let Some(repository) = option_env!("REQFLOW_RELEASE_REPOSITORY").filter(|s| {
+    if let Some(repository) = option_env!("FETCHRELAY_RELEASE_REPOSITORY").filter(|s| {
         let parts: Vec<_> = s.split('/').collect();
         parts.len() == 2 && parts.iter().all(|p| !p.is_empty() && p.bytes().all(|b| b.is_ascii_alphanumeric() || b"-_.".contains(&b)))
     }) {
@@ -75,7 +75,7 @@ fn updates<'a>(state: &'a AppState, t: &'static Tokens) -> Element<'a, Message> 
             super::setting_row(
                 t,
                 "Check on launch",
-                "Off means no network at all when ReqFlow starts.",
+                "Off means no network at all when FetchRelay starts.",
                 super::switch(t, state.auto_check_updates, Message::Settings(SettingsMsg::AutoCheckUpdatesToggled)),
             ),
         ],

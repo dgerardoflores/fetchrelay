@@ -5,7 +5,7 @@
 
 use std::collections::{HashMap, HashSet};
 
-use reqflow_core::store::Change;
+use fetchrelay_core::store::Change;
 
 use crate::app::AppState;
 use crate::domain::collection::{Collection, SavedRequest};

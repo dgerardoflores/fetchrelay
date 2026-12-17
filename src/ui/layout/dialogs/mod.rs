@@ -172,8 +172,8 @@ pub(super) fn export_dialog(state: &AppState) -> Element<'_, Message> {
         option(
             t,
             icons::braces(),
-            "ReqFlow JSON",
-            "Lossless; imports back into ReqFlow",
+            "FetchRelay JSON",
+            "Lossless; imports back into FetchRelay",
             None,
             Message::Import(ImportMsg::ExportCollectionJson(id)),
         ),
@@ -371,8 +371,8 @@ pub(super) fn curl_modal(state: &AppState) -> Element<'_, Message> {
         body = body.push(
             text(format!(
                 "Showing {} of {}; Copy takes the full command.",
-                reqflow_core::text::human_size(head.len()),
-                reqflow_core::text::human_size(command.len()),
+                fetchrelay_core::text::human_size(head.len()),
+                fetchrelay_core::text::human_size(command.len()),
             ))
             .size(TEXT_SM)
             .color(t.on_raised.status.warning),
@@ -437,7 +437,7 @@ pub(super) fn import_dialog(state: &AppState) -> Element<'_, Message> {
                 t,
                 icons::file_input(),
                 "Import a collection…",
-                "Postman, OpenAPI, HTTPie or a ReqFlow export",
+                "Postman, OpenAPI, HTTPie or a FetchRelay export",
                 None,
                 Message::Import(ImportMsg::ImportCollectionFile),
             ),

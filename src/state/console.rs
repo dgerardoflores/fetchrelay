@@ -1,8 +1,8 @@
 //! The script console's text: each printed line under a tag naming the
 //! script that printed it.
 
-use reqflow_core::script::{ScriptLog, ScriptSource};
-use reqflow_core::text::{head_capped, human_size};
+use fetchrelay_core::script::{ScriptLog, ScriptSource};
+use fetchrelay_core::text::{head_capped, human_size};
 
 use crate::consts::CONSOLE_BYTES;
 

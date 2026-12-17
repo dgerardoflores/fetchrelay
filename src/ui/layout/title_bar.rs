@@ -29,7 +29,7 @@ const LOGO: f32 = 20.0;
 #[cfg(target_os = "macos")]
 const TRAFFIC_LIGHTS: f32 = 72.0;
 
-static LOGO_SVG: &[u8] = include_bytes!("../../../public/reqflow-logo.svg");
+static LOGO_SVG: &[u8] = include_bytes!("../../../public/fetchrelay-logo.svg");
 
 pub fn view<'a>(state: &'a AppState, t: &'a Tokens) -> Element<'a, Message> {
     let bar = row![
@@ -57,7 +57,7 @@ fn brand(t: &Tokens) -> Element<'_, Message> {
     row![
         lead,
         Space::new().width(SPACE_LG),
-        text(tr("ReqFlow")).size(TEXT_MD).font(UI_FONT_MEDIUM).color(t.text),
+        text(tr("FetchRelay")).size(TEXT_MD).font(UI_FONT_MEDIUM).color(t.text),
     ]
     .align_y(Alignment::Center)
     .into()

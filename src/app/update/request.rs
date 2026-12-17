@@ -12,7 +12,7 @@ use crate::message::{AppMsg, FormatTarget, Message, PickedFile, RequestMsg};
 use crate::services::curl;
 use crate::services::import::{PastedCommand, classify_pasted_command, httpie};
 use crate::state::tabs::{EditKind, Keeps, RequestTabState, body_syntax, editor_message_edits_content};
-use reqflow_core::text::human_size;
+use fetchrelay_core::text::human_size;
 
 /// Pasted commands above this size parse on the blocking pool, so a huge
 /// paste never adds parsing time to iced's own input shaping.
@@ -93,7 +93,7 @@ fn send(state: &mut AppState) -> Task<Message> {
     let timeout_ms = state.default_timeout_ms;
     let env = state.environments.iter().find(|e| e.is_active);
     let tab = state.tabs.active_tab_mut();
-    let url = reqflow_core::template::resolve_url(&tab.url, env);
+    let url = fetchrelay_core::template::resolve_url(&tab.url, env);
     tab.sent = Some(crate::state::response_view::Sent::new(&tab.method, &url, std::time::Instant::now()));
     if !tab.is_loading
         && let Some(resp) = tab.response.take()
@@ -532,7 +532,7 @@ fn apply(state: &mut AppState, msg: RequestMsg) -> Task<Message> {
         RequestMsg::WsConnect => {
             let env = state.environments.iter().find(|e| e.is_active);
             let tab = state.tabs.active_tab_mut();
-            tab.ws.url = reqflow_core::template::resolve_url(&tab.url, env);
+            tab.ws.url = fetchrelay_core::template::resolve_url(&tab.url, env);
             tab.ws.connecting = true;
             tab.ws.connected = false;
             tab.ws.messages.clear();
@@ -2314,7 +2314,7 @@ fn apply_parsed_command(
         match method.parse() {
             Ok(m) => tab.method = m,
             Err(_) => notes.push(format!(
-                "ReqFlow can't send {method} requests, so this one is {}.",
+                "FetchRelay can't send {method} requests, so this one is {}.",
                 tab.method.as_str()
             )),
         }
@@ -2338,7 +2338,7 @@ fn apply_parsed_command(
     let has_body = body.is_some();
     if let Some(body) = body {
         let is_json = content_type.as_deref().is_some_and(|ct| ct.contains("json"))
-            || reqflow_core::text::is_json_document(&body);
+            || fetchrelay_core::text::is_json_document(&body);
         let (body_type, syntax) = if is_json { (BodyType::Json, "json") } else { (BodyType::Text, "txt") };
         tab.body_type = body_type;
         tab.body_editor = make_code_editor(&body, syntax);

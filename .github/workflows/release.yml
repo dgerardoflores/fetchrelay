@@ -1,7 +1,7 @@
 name: Release
 
 env:
-  REQFLOW_RELEASE_REPOSITORY: ${{ github.repository }}
+  FETCHRELAY_RELEASE_REPOSITORY: ${{ github.repository }}
 
 on:
   push:
@@ -73,9 +73,9 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ steps.ver.outputs.tag }}
-          name: "ReqFlow ${{ steps.ver.outputs.tag }}"
+          name: "FetchRelay ${{ steps.ver.outputs.tag }}"
           body: |
-            **ReqFlow ${{ steps.ver.outputs.tag }}**
+            **FetchRelay ${{ steps.ver.outputs.tag }}**
 
             Built from commit [`${{ github.sha }}`](${{ github.server_url }}/${{ github.repository }}/commit/${{ github.sha }}).
 
@@ -84,9 +84,9 @@ jobs:
           prerelease: false
           generate_release_notes: true
 
-  # ── ReqFlow iced · Linux binary ───────────────────────────────────────────────
+  # ── FetchRelay iced · Linux binary ───────────────────────────────────────────────
   build-linux-iced:
-    name: Build · ReqFlow iced · Linux ${{ matrix.arch }}
+    name: Build · FetchRelay iced · Linux ${{ matrix.arch }}
     needs: prepare
     permissions:
       contents: write
@@ -137,40 +137,40 @@ jobs:
       - name: Build (release)
         run: |
           cargo build --release
-          cargo build --release -p reqflow-cli
+          cargo build --release -p fetchrelay-cli
 
       - name: Package binary
         # Ship the desktop entry, icon and installer alongside the binary. A
         # bare binary has no icon anywhere in a Linux desktop: Wayland
         # compositors resolve a window's icon by matching its app id against an
         # installed .desktop file, and X11 launchers need one too. Users ran
-        # ReqFlow with the generic placeholder icon because the tarball had
+        # FetchRelay with the generic placeholder icon because the tarball had
         # nothing to install.
         run: |
-          mkdir -p dist/reqflow
-          cp target/release/reqflow dist/reqflow/
-          cp public/icon.png dist/reqflow/
-          cp packaging/linux/io.reqflow.ReqFlow.desktop dist/reqflow/
-          cp packaging/linux/install-desktop-entry.sh dist/reqflow/
-          chmod +x dist/reqflow/install-desktop-entry.sh dist/reqflow/reqflow
-          tar czf reqflow-linux-${{ matrix.arch }}.tar.gz -C dist reqflow
+          mkdir -p dist/fetchrelay
+          cp target/release/fetchrelay dist/fetchrelay/
+          cp public/icon.png dist/fetchrelay/
+          cp packaging/linux/io.fetchrelay.FetchRelay.desktop dist/fetchrelay/
+          cp packaging/linux/install-desktop-entry.sh dist/fetchrelay/
+          chmod +x dist/fetchrelay/install-desktop-entry.sh dist/fetchrelay/fetchrelay
+          tar czf fetchrelay-linux-${{ matrix.arch }}.tar.gz -C dist fetchrelay
 
       - name: Package CLI
         # Arch before OS, so the in-app updater (which matches "linux-<arch>")
         # can never pick the CLI archive instead of the app.
-        run: tar czf reqflow-cli-${{ matrix.arch }}-linux.tar.gz -C target/release reqflow-cli
+        run: tar czf fetchrelay-cli-${{ matrix.arch }}-linux.tar.gz -C target/release fetchrelay-cli
 
       - name: Upload to GitHub Release
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ needs.prepare.outputs.tag }}
           files: |
-            reqflow-linux-${{ matrix.arch }}.tar.gz
-            reqflow-cli-${{ matrix.arch }}-linux.tar.gz
+            fetchrelay-linux-${{ matrix.arch }}.tar.gz
+            fetchrelay-cli-${{ matrix.arch }}-linux.tar.gz
 
-  # ── ReqFlow iced · macOS universal binary ────────────────────────────────────
+  # ── FetchRelay iced · macOS universal binary ────────────────────────────────────
   build-macos-iced:
-    name: Build · ReqFlow iced · macOS universal
+    name: Build · FetchRelay iced · macOS universal
     needs: prepare
     permissions:
       contents: write
@@ -197,54 +197,54 @@ jobs:
       - name: Build arm64
         run: |
           cargo build --release --target aarch64-apple-darwin
-          cargo build --release --target aarch64-apple-darwin -p reqflow-cli
+          cargo build --release --target aarch64-apple-darwin -p fetchrelay-cli
 
       - name: Build x86_64
         run: |
           cargo build --release --target x86_64-apple-darwin
-          cargo build --release --target x86_64-apple-darwin -p reqflow-cli
+          cargo build --release --target x86_64-apple-darwin -p fetchrelay-cli
 
       - name: Create universal binary
         run: |
           lipo -create \
-            target/aarch64-apple-darwin/release/reqflow \
-            target/x86_64-apple-darwin/release/reqflow \
-            -output reqflow-universal
+            target/aarch64-apple-darwin/release/fetchrelay \
+            target/x86_64-apple-darwin/release/fetchrelay \
+            -output fetchrelay-universal
 
       - name: Package CLI
         run: |
           lipo -create \
-            target/aarch64-apple-darwin/release/reqflow-cli \
-            target/x86_64-apple-darwin/release/reqflow-cli \
-            -output reqflow-cli
-          tar czf reqflow-cli-universal-macos.tar.gz reqflow-cli
+            target/aarch64-apple-darwin/release/fetchrelay-cli \
+            target/x86_64-apple-darwin/release/fetchrelay-cli \
+            -output fetchrelay-cli
+          tar czf fetchrelay-cli-universal-macos.tar.gz fetchrelay-cli
 
       - name: Package universal binary (for in-app self-update)
         run: |
-          cp reqflow-universal reqflow
-          tar czf ReqFlow-macos-universal.tar.gz reqflow
+          cp fetchrelay-universal fetchrelay
+          tar czf FetchRelay-macos-universal.tar.gz fetchrelay
 
       - name: Build .app bundle
         env:
           VERSION: ${{ needs.prepare.outputs.version }}
         run: |
-          mkdir -p ReqFlow.app/Contents/MacOS
-          mkdir -p ReqFlow.app/Contents/Resources
-          cp reqflow-universal ReqFlow.app/Contents/MacOS/reqflow
+          mkdir -p FetchRelay.app/Contents/MacOS
+          mkdir -p FetchRelay.app/Contents/Resources
+          cp fetchrelay-universal FetchRelay.app/Contents/MacOS/fetchrelay
 
-          cat > ReqFlow.app/Contents/Info.plist << EOF
+          cat > FetchRelay.app/Contents/Info.plist << EOF
           <?xml version="1.0" encoding="UTF-8"?>
           <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
           <plist version="1.0">
           <dict>
             <key>CFBundleExecutable</key>
-            <string>reqflow</string>
+            <string>fetchrelay</string>
             <key>CFBundleIdentifier</key>
-            <string>io.reqflow.ReqFlow</string>
+            <string>io.fetchrelay.FetchRelay</string>
             <key>CFBundleName</key>
-            <string>ReqFlow</string>
+            <string>FetchRelay</string>
             <key>CFBundleDisplayName</key>
-            <string>ReqFlow</string>
+            <string>FetchRelay</string>
             <key>CFBundleVersion</key>
             <string>${VERSION}</string>
             <key>CFBundleShortVersionString</key>
@@ -274,34 +274,34 @@ jobs:
           sips -z 512  512  public/icon.png --out AppIcon.iconset/icon_256x256@2x.png
           sips -z 512  512  public/icon.png --out AppIcon.iconset/icon_512x512.png
           sips -z 1024 1024 public/icon.png --out AppIcon.iconset/icon_512x512@2x.png
-          iconutil -c icns AppIcon.iconset -o ReqFlow.app/Contents/Resources/AppIcon.icns
+          iconutil -c icns AppIcon.iconset -o FetchRelay.app/Contents/Resources/AppIcon.icns
 
       - name: Create DMG
         run: |
           brew install create-dmg
           create-dmg \
-            --volname "ReqFlow" \
-            --volicon "ReqFlow.app/Contents/Resources/AppIcon.icns" \
+            --volname "FetchRelay" \
+            --volicon "FetchRelay.app/Contents/Resources/AppIcon.icns" \
             --window-size 800 400 \
             --icon-size 120 \
-            --icon "ReqFlow.app" 200 185 \
+            --icon "FetchRelay.app" 200 185 \
             --app-drop-link 600 185 \
-            --hide-extension "ReqFlow.app" \
-            "ReqFlow-macos-universal.dmg" \
-            "ReqFlow.app"
+            --hide-extension "FetchRelay.app" \
+            "FetchRelay-macos-universal.dmg" \
+            "FetchRelay.app"
 
       - name: Upload to GitHub Release
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ needs.prepare.outputs.tag }}
           files: |
-            ReqFlow-macos-universal.dmg
-            ReqFlow-macos-universal.tar.gz
-            reqflow-cli-universal-macos.tar.gz
+            FetchRelay-macos-universal.dmg
+            FetchRelay-macos-universal.tar.gz
+            fetchrelay-cli-universal-macos.tar.gz
 
-  # ── ReqFlow iced · Windows ───────────────────────────────────────────────────
+  # ── FetchRelay iced · Windows ───────────────────────────────────────────────────
   build-windows-iced:
-    name: Build · ReqFlow iced · Windows ${{ matrix.arch }}
+    name: Build · FetchRelay iced · Windows ${{ matrix.arch }}
     needs: prepare
     permissions:
       contents: write
@@ -335,21 +335,21 @@ jobs:
       - name: Build (release)
         run: |
           cargo build --release
-          cargo build --release -p reqflow-cli
+          cargo build --release -p fetchrelay-cli
 
       - name: Package binary
         shell: pwsh
         run: |
-          Compress-Archive -Path target\release\reqflow.exe -DestinationPath reqflow-windows-${{ matrix.arch }}.zip
-          Compress-Archive -Path target\release\reqflow-cli.exe -DestinationPath reqflow-cli-${{ matrix.arch }}-windows.zip
+          Compress-Archive -Path target\release\fetchrelay.exe -DestinationPath fetchrelay-windows-${{ matrix.arch }}.zip
+          Compress-Archive -Path target\release\fetchrelay-cli.exe -DestinationPath fetchrelay-cli-${{ matrix.arch }}-windows.zip
 
       - name: Upload to GitHub Release
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ needs.prepare.outputs.tag }}
           files: |
-            reqflow-windows-${{ matrix.arch }}.zip
-            reqflow-cli-${{ matrix.arch }}-windows.zip
+            fetchrelay-windows-${{ matrix.arch }}.zip
+            fetchrelay-cli-${{ matrix.arch }}-windows.zip
 
   # ── Checksums the in-app updater verifies downloads against ──────────────────
   checksums:

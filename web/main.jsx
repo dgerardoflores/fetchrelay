@@ -98,26 +98,26 @@ function Table({rows=[], onChange, form=false, t}) {
   </div>;
 }
 function App(){
-  const [locale,setLocale]=useState(()=>localStorage.getItem('reqflow.locale')==='en'?'en':'es');
+  const [locale,setLocale]=useState(()=>localStorage.getItem('fetchrelay.locale')==='en'?'en':'es');
   const t=key=>translate(locale,key);
-  useEffect(()=>{document.documentElement.lang=locale;localStorage.setItem('reqflow.locale',locale)},[locale]);
+  useEffect(()=>{document.documentElement.lang=locale;localStorage.setItem('fetchrelay.locale',locale)},[locale]);
   const [ws,setWs]=useState({collections:[],groups:[],requests:[],environments:[],globals:[]});
   const [tabs,setTabs]=useState([]), [active,setActive]=useState(''), [section,setSection]=useState('Parámetros');
   const [expanded,setExpanded]=useState({}), [filter,setFilter]=useState(''), [response,setResponse]=useState(null);
   const [error,setError]=useState(''), [busy,setBusy]=useState(false), [modal,setModal]=useState(''), [name,setName]=useState(''), [collection,setCollection]=useState('');
   const [varScope,setVarScope]=useState('globals'), [varRows,setVarRows]=useState([]);
-  const [layout,setLayout]=useState(()=>localStorage.getItem('reqflow.layout')||'side');
-  const [ratio,setRatio]=useState(()=>Number(localStorage.getItem('reqflow.ratio'))||.45);
-  useEffect(()=>{localStorage.setItem('reqflow.layout',layout);localStorage.setItem('reqflow.ratio',String(ratio))},[layout,ratio]);
+  const [layout,setLayout]=useState(()=>localStorage.getItem('fetchrelay.layout')||'side');
+  const [ratio,setRatio]=useState(()=>Number(localStorage.getItem('fetchrelay.ratio'))||.45);
+  useEffect(()=>{localStorage.setItem('fetchrelay.layout',layout);localStorage.setItem('fetchrelay.ratio',String(ratio))},[layout,ratio]);
   const [responses,setResponses]=useState({}), [responseTab,setResponseTab]=useState('Body');
   const tab=tabs.find(t=>t.id===active);
   async function call(cmd,args){try {setError('');return await invoke(cmd,args)}catch(e){setError(translateError(locale,e));throw e}}
   async function refresh(){const data=await call('workspace');setWs(data);return data}
   useEffect(()=>{refresh().then(data=>{
-    const last=data.requests.find(r=>r.id===localStorage.getItem('reqflow.activeRequest'));
+    const last=data.requests.find(r=>r.id===localStorage.getItem('fetchrelay.activeRequest'));
     if(last)open(last);else openNew('');
   }).catch(()=>{});},[]);
-  useEffect(()=>{if(ws.requests.some(r=>r.id===active))localStorage.setItem('reqflow.activeRequest',active)},[active,ws.requests]);
+  useEffect(()=>{if(ws.requests.some(r=>r.id===active))localStorage.setItem('fetchrelay.activeRequest',active)},[active,ws.requests]);
   async function openNew(cid){const t=await call('new_request',{collectionId:cid});setTabs(v=>[...v,t]);setActive(t.id);setSection('Parámetros');}
   function open(t){if(!tabs.some(x=>x.id===t.id))setTabs(v=>[...v,structuredClone(t)]);setActive(t.id);setSection('Parámetros');}
   function update(p){setTabs(v=>v.map(t=>t.id===active?{...t,...p}:t));}
@@ -160,7 +160,7 @@ function App(){
   const sections=[['Parámetros','params'],['Encabezados','headers'],['Cuerpo','body'],['Autorización','auth'],['Scripts','scripts']];
   const requestName=r=>r.name==='New Request'&&!ws.requests.some(x=>x.id===r.id)?t('newRequest'):r.name;
   return <div className="shell">
-    <header><div className="brand"><img src="/reqflow-web-icon.png"/>ReqFlow</div><div className="headerTitle">API Workspace</div></header>
+    <header><div className="brand"><img src="/fetchrelay-web-icon.png"/>FetchRelay</div><div className="headerTitle">API Workspace</div></header>
     <div className="workspace">
       <nav className="rail"><button className="railActive" title={t('collections')}><Glyph name="folder"/></button><button title={t('environments')} onClick={()=>setModal('env')}><Glyph name="layers"/></button><button title={t('globals')} onClick={()=>editVars('globals')}><span>◇</span></button></nav>
       <aside><div className="sideHead"><strong>{t('collections')}</strong><button className="outline" aria-label={t('newCollection')} title={t('newCollection')} onClick={()=>{setModal('collection');setName('')}}><Glyph name="plus"/></button></div>

@@ -47,7 +47,7 @@ pub struct WsMessage {
 impl WsMessage {
     /// A text frame, cut to the preview length.
     pub fn text(text: &str, frame: WsFrame) -> Self {
-        let head = reqflow_core::text::head_capped(text, PREVIEW_BYTES);
+        let head = fetchrelay_core::text::head_capped(text, PREVIEW_BYTES);
         let text = if head.len() < text.len() { format!("{head}…") } else { head.to_owned() };
         WsMessage { text, frame }
     }
@@ -55,7 +55,7 @@ impl WsMessage {
     /// A binary frame: its size and its first bytes in hex.
     pub fn binary(data: &[u8]) -> Self {
         use std::fmt::Write as _;
-        let mut text = format!("binary · {}", reqflow_core::text::human_size(data.len()));
+        let mut text = format!("binary · {}", fetchrelay_core::text::human_size(data.len()));
         for (i, byte) in data.iter().take(HEX_PREVIEW_BYTES).enumerate() {
             let _ = write!(text, "{}{byte:02x}", if i == 0 { " · " } else { " " });
         }
@@ -215,7 +215,7 @@ pub struct RequestTabState {
     pub script_error: Option<String>,
     /// `print(...)` calls from the last pre-request + test script run,
     /// in order, for debugging a script without needing an assertion.
-    pub script_logs: Vec<reqflow_core::script::ScriptLog>,
+    pub script_logs: Vec<fetchrelay_core::script::ScriptLog>,
     /// `script_logs` as one selectable text_editor's content, capped (see
     /// `console::shown_text`) and kept in sync wherever `script_logs` is
     /// set. A plain `text` widget can't be selected or copied in this iced
@@ -362,8 +362,8 @@ pub struct StripLabel {
 impl RequestTabState {
     /// The tab as a request: the one conversion from editor state to the
     /// model. Identity is the tab's own; saving sets the collection.
-    pub fn to_request(&self) -> reqflow_core::domain::model::Request {
-        use reqflow_core::domain::model::{
+    pub fn to_request(&self) -> fetchrelay_core::domain::model::Request {
+        use fetchrelay_core::domain::model::{
             ApiKeyAuth, AuthSettings, BasicAuth, BearerAuth, BodySettings, CookieAuth, JwtAuth,
             Request, Scripts,
         };
@@ -429,7 +429,7 @@ impl RequestTabState {
         if self.jwt_algo != saved.jwt_algo {
             return false;
         }
-        let saved = reqflow_core::domain::model::Request::from(saved);
+        let saved = fetchrelay_core::domain::model::Request::from(saved);
         let mut mine = self.to_request();
         mine.id.clone_from(&saved.id);
         mine.collection_id.clone_from(&saved.collection_id);
@@ -677,14 +677,14 @@ impl RequestTabState {
     }
 
     /// Replaces `script_logs` wholesale and rebuilds `console_editor` to match.
-    pub fn set_script_logs(&mut self, logs: Vec<reqflow_core::script::ScriptLog>) {
+    pub fn set_script_logs(&mut self, logs: Vec<fetchrelay_core::script::ScriptLog>) {
         self.script_logs = logs;
         self.rebuild_console();
     }
 
     /// Appends to `script_logs` (e.g. a test script's logs on top of a
     /// pre-request script's) and rebuilds `console_editor` to match.
-    pub fn extend_script_logs(&mut self, logs: Vec<reqflow_core::script::ScriptLog>) {
+    pub fn extend_script_logs(&mut self, logs: Vec<fetchrelay_core::script::ScriptLog>) {
         self.script_logs.extend(logs);
         self.rebuild_console();
     }

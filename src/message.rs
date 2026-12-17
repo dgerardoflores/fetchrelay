@@ -612,7 +612,7 @@ pub enum ClashChoice {
 
 #[derive(Debug, Clone)]
 pub enum ImportMsg {
-    /// Pick a collection file (Postman, OpenAPI, HTTPie or ReqFlow) to import.
+    /// Pick a collection file (Postman, OpenAPI, HTTPie or FetchRelay) to import.
     ImportCollectionFile,
     OpenExportDialog(String),
     CloseExportDialog,

@@ -1,4 +1,4 @@
-//! Startup, shutdown, everyday-action and idle costs on a copy of a real profile and a synthetic one: `RM_BENCH_DATA=<dir holding reqflow.db> cargo test --bin reqflow app::boot::bench -- --ignored --nocapture --test-threads=1`
+//! Startup, shutdown, everyday-action and idle costs on a copy of a real profile and a synthetic one: `RM_BENCH_DATA=<dir holding fetchrelay.db> cargo test --bin fetchrelay app::boot::bench -- --ignored --nocapture --test-threads=1`
 
 use std::fmt::Write as _;
 use std::path::{Path, PathBuf};
@@ -296,7 +296,7 @@ fn make_synthetic(dir: &Path) -> String {
 }
 
 fn wal_bytes(dir: &Path) -> u64 {
-    std::fs::metadata(dir.join("reqflow.db-wal")).map_or(0, |m| m.len())
+    std::fs::metadata(dir.join("fetchrelay.db-wal")).map_or(0, |m| m.len())
 }
 
 fn body_bytes(snap: &TabSnapshot) -> usize {
@@ -450,7 +450,7 @@ fn bench_shutdown() {
     runtime.spawn(async move {
         let _ = tokio::task::spawn_blocking(move || {
             let value: serde_json::Value = serde_json::from_str(&body).unwrap();
-            reqflow_core::text::pretty_value(&value, false)
+            fetchrelay_core::text::pretty_value(&value, false)
         })
         .await;
     });

@@ -85,7 +85,7 @@ impl ResponseView {
             None => ResponseView {
                 status: status_line(resp),
                 elapsed: duration_label(resp.duration_ms),
-                size: Some(reqflow_core::text::human_size(resp.body_size)),
+                size: Some(fetchrelay_core::text::human_size(resp.body_size)),
                 size_tip: wire_size_tip(resp),
                 redirects: Redirects::of(&resp.redirects),
                 failure: None,
@@ -99,8 +99,8 @@ fn wire_size_tip(resp: &HttpResponse) -> Option<String> {
     (wire != resp.body_size).then(|| {
         format!(
             "{} · {} on the wire",
-            reqflow_core::text::human_size(resp.body_size),
-            reqflow_core::text::human_size(wire)
+            fetchrelay_core::text::human_size(resp.body_size),
+            fetchrelay_core::text::human_size(wire)
         )
     })
 }

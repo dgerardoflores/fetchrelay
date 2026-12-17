@@ -1,5 +1,5 @@
 [package]
-name = "reqflow-desktop"
+name = "fetchrelay-desktop"
 version = "0.4.1"
 edition = "2024"
 
@@ -12,7 +12,7 @@ tauri-build = { version = "2", features = [] }
 tauri = { version = "2", features = [] }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
-reqflow-core = { path = "../crates/reqflow-core" }
-reqflow-store = { path = "../crates/reqflow-store" }
-reqflow-http = { path = "../crates/reqflow-http" }
-reqflow-script = { path = "../crates/reqflow-script" }
+fetchrelay-core = { path = "../crates/fetchrelay-core" }
+fetchrelay-store = { path = "../crates/fetchrelay-store" }
+fetchrelay-http = { path = "../crates/fetchrelay-http" }
+fetchrelay-script = { path = "../crates/fetchrelay-script" }

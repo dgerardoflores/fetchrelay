@@ -394,17 +394,17 @@ fn expanded_url<'a>(
     let preview_env = AppEnvironment {
         id: String::new(), name: String::new(), is_active: false,
         variables: variables.into_iter().map(|(key, (value, _))| {
-            let value = if reqflow_core::secrets::is_credential_name(&key) { "***".to_owned() } else { value };
+            let value = if fetchrelay_core::secrets::is_credential_name(&key) { "***".to_owned() } else { value };
             (key, value)
         }).collect(),
     };
-    let mut url = reqflow_core::secrets::redact_url(&reqflow_core::template::resolve_url(&tab.url, Some(&preview_env)));
+    let mut url = fetchrelay_core::secrets::redact_url(&fetchrelay_core::template::resolve_url(&tab.url, Some(&preview_env)));
     // A preview is useful only when the URL actually resolves completely.
     if url.contains("{{") || url == tab.url {
         return None;
     }
     if url.len() > PREVIEW_MAX_BYTES {
-        url = format!("{}…", reqflow_core::text::head_capped(&url, PREVIEW_MAX_BYTES));
+        url = format!("{}…", fetchrelay_core::text::head_capped(&url, PREVIEW_MAX_BYTES));
     }
     Some(
         container(text(url).size(TEXT_CAPTION).font(MONO).color(t.text_muted))

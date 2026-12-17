@@ -3,14 +3,14 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="ReqFlow es un espacio de trabajo local para explorar y automatizar APIs.">
+  <meta name="description" content="FetchRelay es un espacio de trabajo local para explorar y automatizar APIs.">
   <meta name="theme-color" content="#ff6c37">
-  <meta property="og:title" content="ReqFlow · API workspace">
+  <meta property="og:title" content="FetchRelay · API workspace">
   <meta property="og:description" content="A local desktop workspace and CLI for exploring and automating APIs.">
   <meta property="og:type" content="website">
-  <meta name="reqflow-repository" content="__REQFLOW_REPOSITORY__">
-  <title>ReqFlow · API workspace</title>
-  <link rel="icon" href="reqflow-logo.svg" type="image/svg+xml">
+  <meta name="fetchrelay-repository" content="__FETCHRELAY_REPOSITORY__">
+  <title>FetchRelay · API workspace</title>
+  <link rel="icon" href="fetchrelay-logo.svg" type="image/svg+xml">
   <style>
     :root {
       color-scheme: dark;
@@ -132,14 +132,14 @@
 <body>
   <header>
     <div class="wrap nav">
-      <a class="brand" href="#top"><img src="reqflow-logo.svg" alt="">ReqFlow</a>
+      <a class="brand" href="#top"><img src="fetchrelay-logo.svg" alt="">FetchRelay</a>
       <nav aria-label="Navegación principal" data-label-en="Main navigation">
         <a href="#features" data-en="Features">Funciones</a>
         <a href="#automation" data-en="Automation">Automatización</a>
         <a href="#roadmap" data-en="Roadmap">Hoja de ruta</a>
         <a href="#download" data-en="Download">Descargas</a>
         <a href="#start" data-en="Get started">Empezar</a>
-        <a href="../readme.md" data-repository data-en="ReqFlow source">Código de ReqFlow</a>
+        <a href="../readme.md" data-repository data-en="FetchRelay source">Código de FetchRelay</a>
       </nav>
       <div class="languages" aria-label="Idioma" data-label-en="Language">
         <button type="button" data-lang="es" aria-pressed="true">ES</button>
@@ -153,7 +153,7 @@
       <div>
         <div class="eyebrow" data-en="Native API workspace">Espacio de trabajo nativo</div>
         <h1 data-en-html="Explore APIs. &lt;span&gt;Build flows.&lt;/span&gt;">Explora APIs. <span>Crea flujos.</span></h1>
-        <p class="lead" data-en="ReqFlow brings requests, responses and automation together in a local desktop workspace and a command-line runner. Built with Rust and iced.">ReqFlow reúne solicitudes, respuestas y automatización en un espacio de trabajo local con aplicación de escritorio y CLI. Construido con Rust e iced.</p>
+        <p class="lead" data-en="FetchRelay brings requests, responses and automation together in a local desktop workspace and a command-line runner. Built with Rust and iced.">FetchRelay reúne solicitudes, respuestas y automatización en un espacio de trabajo local con aplicación de escritorio y CLI. Construido con Rust e iced.</p>
         <div class="actions">
           <a class="button primary" href="#download" data-en="Download">Descargar</a>
           <a class="button" href="#features" data-en="Explore features">Explorar funciones</a>
@@ -180,14 +180,14 @@
         <article class="card"><span class="number">03</span><h3 data-en="Version control">Control de versiones</h3><p data-en="Track collection changes, inspect history and manage Git branches from the desktop app.">Registra cambios de colecciones, consulta el historial y gestiona ramas de Git desde la aplicación.</p></article>
         <article class="card"><span class="number">04</span><h3 data-en="Import and exchange">Importación e intercambio</h3><p data-en="Bring in OpenAPI and Postman collections, or work with cURL and HTTPie commands.">Importa especificaciones OpenAPI y colecciones Postman, o trabaja con comandos cURL y HTTPie.</p></article>
         <article class="card"><span class="number">05</span><h3 data-en="Scripts and flows">Scripts y flujos</h3><p data-en="Run scripts around requests, assert responses and pass extracted values to later steps.">Ejecuta scripts antes y después de las solicitudes, comprueba respuestas y pasa valores a los siguientes pasos.</p></article>
-        <article class="card"><span class="number">06</span><h3 data-en="Command line">Terminal</h3><p data-en="Run collections and API flows with reqflow-cli, including JSON output for automation.">Ejecuta colecciones y flujos con reqflow-cli y genera resultados JSON para automatización.</p></article>
+        <article class="card"><span class="number">06</span><h3 data-en="Command line">Terminal</h3><p data-en="Run collections and API flows with fetchrelay-cli, including JSON output for automation.">Ejecuta colecciones y flujos con fetchrelay-cli y genera resultados JSON para automatización.</p></article>
       </div>
     </section>
     <section id="automation" class="band split">
       <div>
         <div class="eyebrow" data-en="Automation">Automatización</div>
         <h2 data-en="Check responses with scripts">Comprueba respuestas con scripts</h2>
-        <p data-en="Use JavaScript to prepare requests and evaluate responses. ReqFlow supports a subset of the pm scripting API for interoperability.">Usa JavaScript para preparar solicitudes y evaluar respuestas. ReqFlow admite un subconjunto de la API de scripts pm para facilitar la interoperabilidad.</p>
+        <p data-en="Use JavaScript to prepare requests and evaluate responses. FetchRelay supports a subset of the pm scripting API for interoperability.">Usa JavaScript para preparar solicitudes y evaluar respuestas. FetchRelay admite un subconjunto de la API de scripts pm para facilitar la interoperabilidad.</p>
         <a href="scripting.html" data-en="Read the scripting guide">Leer la guía de scripts</a>
       </div>
       <pre><code>pm.test("Status is OK", () =&gt; {
@@ -208,19 +208,19 @@
     <section id="download" class="band">
       <div class="download-box">
         <div class="eyebrow" data-en="Downloads">Descargas</div>
-        <h2 data-en="Get ReqFlow">Obtén ReqFlow</h2>
+        <h2 data-en="Get FetchRelay">Obtén FetchRelay</h2>
         <p class="section-lead" data-en="Find the latest published release and installation options for your device.">Consulta la última versión publicada y las opciones de instalación para tu dispositivo.</p>
         <p id="release-status" class="release-status" role="status" aria-live="polite" data-en="Checking published releases…">Consultando versiones publicadas…</p>
         <div class="platforms">
           <article class="platform">
             <h3>Windows</h3>
-            <p data-en="Download the .exe directly, or extract the ZIP and run reqflow.exe.">Descarga el .exe directamente o extrae el ZIP y ejecuta reqflow.exe.</p>
+            <p data-en="Download the .exe directly, or extract the ZIP and run fetchrelay.exe.">Descarga el .exe directamente o extrae el ZIP y ejecuta fetchrelay.exe.</p>
             <div class="actions" id="windows-downloads"></div>
             <p id="windows-status" data-en="A Windows package will appear here when published.">El paquete de Windows aparecerá aquí cuando se publique.</p>
           </article>
           <article class="platform">
             <h3>macOS</h3>
-            <p data-en="Open the DMG and drag ReqFlow into Applications. Check the download label for your processor.">Abre el DMG y arrastra ReqFlow a Aplicaciones. Comprueba la etiqueta de tu procesador.</p>
+            <p data-en="Open the DMG and drag FetchRelay into Applications. Check the download label for your processor.">Abre el DMG y arrastra FetchRelay a Aplicaciones. Comprueba la etiqueta de tu procesador.</p>
             <div class="actions" id="macos-downloads"></div>
             <p id="macos-status" data-en="The macOS package will appear here when published.">El paquete de macOS aparecerá aquí cuando se publique.</p>
           </article>
@@ -240,10 +240,10 @@
     <section id="start" class="band split">
       <div>
         <div class="eyebrow" data-en="Get started">Empezar</div>
-        <h2 data-en="Run ReqFlow locally">Ejecuta ReqFlow en local</h2>
+        <h2 data-en="Run FetchRelay locally">Ejecuta FetchRelay en local</h2>
         <ol class="steps">
           <li data-en-html="Install &lt;strong&gt;Rust 1.88 or newer&lt;/strong&gt;, Cargo, CMake and a C compiler.">Instala <strong>Rust 1.88 o posterior</strong>, Cargo, CMake y un compilador C.</li>
-          <li data-en-html="Clone the repository and open its &lt;strong&gt;reqflow&lt;/strong&gt; directory.">Clona el repositorio y abre su directorio <strong>reqflow</strong>.</li>
+          <li data-en-html="Clone the repository and open its &lt;strong&gt;fetchrelay&lt;/strong&gt; directory.">Clona el repositorio y abre su directorio <strong>fetchrelay</strong>.</li>
           <li data-en-html="Run the desktop app, create a &lt;strong&gt;GET&lt;/strong&gt; request and send it.">Ejecuta la aplicación, crea una solicitud <strong>GET</strong> y envíala.</li>
         </ol>
       </div>
@@ -255,7 +255,7 @@
   </main>
   <footer>
     <div class="wrap foot">
-      <span>ReqFlow · Rust · MIT</span>
+      <span>FetchRelay · Rust · MIT</span>
       <span><a href="POSTMAN_COMPATIBILITY.md" data-en="Compatibility reference">Referencia de compatibilidad</a> · <a href="#top" data-en="Back to top">Volver arriba</a></span>
     </div>
   </footer>
@@ -284,7 +284,7 @@
       document.querySelectorAll("[data-lang]").forEach(button => {
         button.setAttribute("aria-pressed", String(button.dataset.lang === language));
       });
-      try { localStorage.setItem("reqflow-language", language); } catch (_) {}
+      try { localStorage.setItem("fetchrelay-language", language); } catch (_) {}
     }
     document.querySelectorAll("[data-lang]").forEach(button => {
       button.addEventListener("click", () => setLanguage(button.dataset.lang));
@@ -293,14 +293,14 @@
     function setTheme(theme) {
       document.documentElement.dataset.theme = theme;
       themeToggle.setAttribute("aria-pressed", String(theme === "light"));
-      try { localStorage.setItem("reqflow-theme", theme); } catch (_) {}
+      try { localStorage.setItem("fetchrelay-theme", theme); } catch (_) {}
     }
     themeToggle.addEventListener("click", () => {
       setTheme(document.documentElement.dataset.theme === "light" ? "dark" : "light");
     });
     try {
-      if (localStorage.getItem("reqflow-language") === "en") setLanguage("en");
-      if (localStorage.getItem("reqflow-theme") === "light") setTheme("light");
+      if (localStorage.getItem("fetchrelay-language") === "en") setLanguage("en");
+      if (localStorage.getItem("fetchrelay-theme") === "light") setTheme("light");
     } catch (_) {}
   </script>
   <script type="module" src="releases.mjs"></script>

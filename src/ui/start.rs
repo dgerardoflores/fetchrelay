@@ -16,7 +16,7 @@ use crate::ui::theme::{
     LINE_LG, LINE_MD, SPACE_XS, TEXT_MD, TEXT_SM, TEXT_XL, Tokens, UI_FONT_MEDIUM, line,
 };
 
-const LOGO: &[u8] = include_bytes!("../../public/reqflow-logo.svg");
+const LOGO: &[u8] = include_bytes!("../../public/fetchrelay-logo.svg");
 pub const SAMPLE_URL: &str = "https://httpbin.org/json";
 const WIDTH: f32 = 480.0;
 const ROW: f32 = 52.0;
@@ -60,7 +60,7 @@ pub fn view<'a>(t: &'a Tokens) -> Element<'a, Message> {
             t,
             icons::file_input(),
             "Import collection",
-            detail(t, "Postman, OpenAPI or a ReqFlow export"),
+            detail(t, "Postman, OpenAPI or a FetchRelay export"),
             None,
             Message::Import(ImportMsg::ImportCollectionFile),
         ),

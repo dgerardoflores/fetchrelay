@@ -7,7 +7,7 @@ use std::collections::HashSet;
 use std::time::Duration;
 
 use iced::Task;
-use reqflow_core::store::Change;
+use fetchrelay_core::store::Change;
 
 use crate::app::AppState;
 use crate::app::tree as workspace;

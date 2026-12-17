@@ -1,6 +1,6 @@
 use std::time::Duration;
 
-use reqflow_core::store::SessionStore;
+use fetchrelay_core::store::SessionStore;
 
 use crate::message::{AppMsg, Message};
 use crate::services::http::TlsPin;

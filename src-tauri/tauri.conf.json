@@ -1,7 +1,7 @@
 {
-  "productName": "ReqFlow",
+  "productName": "FetchRelay",
   "version": "0.4.1",
-  "identifier": "io.reqflow.desktop",
+  "identifier": "io.fetchrelay.desktop",
   "build": {
     "beforeDevCommand": "npm run dev",
     "devUrl": "http://localhost:1420",
@@ -11,7 +11,7 @@
   "app": {
     "windows": [
       {
-        "title": "ReqFlow",
+        "title": "FetchRelay",
         "width": 1280,
         "height": 820,
         "minWidth": 800,

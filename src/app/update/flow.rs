@@ -1,7 +1,7 @@
 //! Edit and run a collection's API flow in an isolated variable scope.
 
 use iced::{Task, widget::text_editor::Content};
-use reqflow_core::{
+use fetchrelay_core::{
     domain::{
         environment::AppEnvironment,
         model::{Request, Scripts},
@@ -9,7 +9,7 @@ use reqflow_core::{
     flow::{Plan, PlanStep, extract},
     run::{Runner, SendOptions},
 };
-use reqflow_http::ReqwestTransport;
+use fetchrelay_http::ReqwestTransport;
 use tokio_util::sync::CancellationToken;
 
 use crate::{
@@ -244,7 +244,7 @@ fn run(state: &mut AppState) -> Task<Message> {
                 let run = tokio::select! {
                     biased;
                     _ = cancel.cancelled() => break,
-                    run = runner.run_with_scopes_and_locals(&reqflow_script::Engine, &global, Request::from(request.clone()), env.as_mut(), &scopes, &locals) => run,
+                    run = runner.run_with_scopes_and_locals(&fetchrelay_script::Engine, &global, Request::from(request.clone()), env.as_mut(), &scopes, &locals) => run,
                 };
                 let updated = if run.response.is_some() {
                     &run.tests

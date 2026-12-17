@@ -1,6 +1,6 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
-use reqflow_core::{
+use fetchrelay_core::{
     domain::{
         collection::{Collection, SavedRequest},
         environment::AppEnvironment,
@@ -10,8 +10,8 @@ use reqflow_core::{
     script::ScriptScopes,
     store::{Change, WorkspaceStore},
 };
-use reqflow_http::{ReqwestTransport, TlsOptions, try_build_client};
-use reqflow_store::{DataDirLock, SqliteStore};
+use fetchrelay_http::{ReqwestTransport, TlsOptions, try_build_client};
+use fetchrelay_store::{DataDirLock, SqliteStore};
 use serde_json::{Value, json};
 use std::sync::Mutex;
 use tauri::State;
@@ -145,7 +145,7 @@ async fn send_request(request: SavedRequest, state: State<'_, Backend>) -> Resul
     let transport = state.transport.clone();
     let run = Runner::new(transport, SendOptions::default())
         .run_with_scopes(
-            &reqflow_script::Engine,
+            &fetchrelay_script::Engine,
             &Scripts::default(),
             Request::from(request),
             env.as_mut(),
@@ -221,8 +221,8 @@ async fn send_request(request: SavedRequest, state: State<'_, Backend>) -> Resul
 }
 
 fn main() {
-    let data = reqflow_store::open_app_data(&reqflow_store::default_data_dir())
-        .expect("Unable to open ReqFlow workspace");
+    let data = fetchrelay_store::open_app_data(&fetchrelay_store::default_data_dir())
+        .expect("Unable to open FetchRelay workspace");
     let backend = Backend {
         store: Mutex::new(SqliteStore::from_connection(data.conn)),
         _lock: data.lock,
@@ -244,5 +244,5 @@ fn main() {
             send_request
         ])
         .run(tauri::generate_context!())
-        .expect("Unable to start ReqFlow");
+        .expect("Unable to start FetchRelay");
 }

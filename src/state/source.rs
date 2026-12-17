@@ -61,7 +61,7 @@ pub enum RefreshPhase {
         merged: Box<ImportedCollection>,
         summary: RefreshSummary,
         /// New or changed OpenAPI server environments, applied only on confirmation.
-        environments: Vec<reqflow_core::domain::environment::AppEnvironment>,
+        environments: Vec<fetchrelay_core::domain::environment::AppEnvironment>,
     },
 }
 
@@ -88,7 +88,7 @@ impl RefreshSummary {
         [("Added", &self.added), ("Changed", &self.changed), ("Removed", &self.removed)]
             .into_iter()
             .filter(|(_, names)| !names.is_empty())
-            .map(|(kind, names)| format!("{kind}: {}", reqflow_core::text::listed(names, NAMES_LISTED)))
+            .map(|(kind, names)| format!("{kind}: {}", fetchrelay_core::text::listed(names, NAMES_LISTED)))
             .collect()
     }
 }

@@ -3,7 +3,7 @@
     {
       "id": "local",
       "name": "Local",
-      "path": "/data/reqflow/collections",
+      "path": "/data/fetchrelay/collections",
       "remote_url": null,
       "collection_ids": [
         "col-storefront"
@@ -12,7 +12,7 @@
     {
       "id": "team-api",
       "name": "team-api",
-      "path": "/data/reqflow/repos/team-api",
+      "path": "/data/fetchrelay/repos/team-api",
       "remote_url": "https://example.invalid/team/api.git",
       "collection_ids": [
         "col-auth",

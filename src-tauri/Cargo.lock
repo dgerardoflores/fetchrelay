@@ -2762,7 +2762,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "d902046e6a28a1e4c3cab97258a0ce11e994903f01c2d97a9447a0b3df85f4f6"
 
 [[package]]
-name = "reqflow-core"
+name = "fetchrelay-core"
 version = "0.4.1"
 dependencies = [
  "base64 0.23.1",
@@ -2774,13 +2774,13 @@ dependencies = [
 ]
 
 [[package]]
-name = "reqflow-desktop"
+name = "fetchrelay-desktop"
 version = "0.4.1"
 dependencies = [
- "reqflow-core",
- "reqflow-http",
- "reqflow-script",
- "reqflow-store",
+ "fetchrelay-core",
+ "fetchrelay-http",
+ "fetchrelay-script",
+ "fetchrelay-store",
  "serde",
  "serde_json",
  "tauri",
@@ -2788,14 +2788,14 @@ dependencies = [
 ]
 
 [[package]]
-name = "reqflow-http"
+name = "fetchrelay-http"
 version = "0.4.1"
 dependencies = [
  "async-compression",
  "base64 0.23.1",
  "futures-util",
  "log",
- "reqflow-core",
+ "fetchrelay-core",
  "reqwest",
  "rustls",
  "thiserror 2.0.21",
@@ -2805,10 +2805,10 @@ dependencies = [
 ]
 
 [[package]]
-name = "reqflow-script"
+name = "fetchrelay-script"
 version = "0.4.1"
 dependencies = [
- "reqflow-core",
+ "fetchrelay-core",
  "reqwest",
  "rquickjs",
  "rustman-engine",
@@ -2816,12 +2816,12 @@ dependencies = [
 ]
 
 [[package]]
-name = "reqflow-store"
+name = "fetchrelay-store"
 version = "0.4.1"
 dependencies = [
  "dirs 6.0.0",
  "log",
- "reqflow-core",
+ "fetchrelay-core",
  "rusqlite",
  "serde",
  "serde_json",

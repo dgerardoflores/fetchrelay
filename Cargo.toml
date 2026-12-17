@@ -1,11 +1,11 @@
 [package]
-name = "reqflow"
+name = "fetchrelay"
 version = "0.4.1"
 edition = "2024"
-description = "ReqFlow — pure-Rust native API testing tool built with iced"
+description = "FetchRelay — pure-Rust native API testing tool built with iced"
 
 [[bin]]
-name = "reqflow"
+name = "fetchrelay"
 path = "src/main.rs"
 
 [workspace]
@@ -18,14 +18,14 @@ license = "MIT"
 publish = false
 
 [workspace.dependencies]
-reqflow-core = { path = "crates/reqflow-core" }
-reqflow-formats = { path = "crates/reqflow-formats" }
-reqflow-git = { path = "crates/reqflow-git" }
-reqflow-http = { path = "crates/reqflow-http" }
-reqflow-script = { path = "crates/reqflow-script" }
-reqflow-store = { path = "crates/reqflow-store" }
-reqflow-testkit = { path = "crates/reqflow-testkit" }
-reqflow-update = { path = "crates/reqflow-update" }
+fetchrelay-core = { path = "crates/fetchrelay-core" }
+fetchrelay-formats = { path = "crates/fetchrelay-formats" }
+fetchrelay-git = { path = "crates/fetchrelay-git" }
+fetchrelay-http = { path = "crates/fetchrelay-http" }
+fetchrelay-script = { path = "crates/fetchrelay-script" }
+fetchrelay-store = { path = "crates/fetchrelay-store" }
+fetchrelay-testkit = { path = "crates/fetchrelay-testkit" }
+fetchrelay-update = { path = "crates/fetchrelay-update" }
 # The pre-request/test scripting language: its own repo under rust-man-org.
 # Bump the tag to pick up engine changes. For local engine work, point the
 # override at a checkout instead:
@@ -33,7 +33,7 @@ reqflow-update = { path = "crates/reqflow-update" }
 #   rustman-engine = { path = "../rust-man-org/rustman-engine" }
 rustman-engine = { git = "https://github.com/rust-man-org/rustman-engine", tag = "v0.1.1" }
 
-# reqflow-http decodes response bodies itself, so the wire headers and size
+# fetchrelay-http decodes response bodies itself, so the wire headers and size
 # survive and the size cap applies to the decoded body.
 async-compression = { version = "0.4", features = ["tokio", "gzip", "zlib", "brotli", "zstd"] }
 base64 = "0.23"
@@ -109,11 +109,11 @@ unused_self = "warn"
 # check itself is opt-in.
 #
 # Distro packages build with `--no-default-features`. The package manager owns
-# /usr/bin/reqflow and delivers updates, so for those builds the updater, its
+# /usr/bin/fetchrelay and delivers updates, so for those builds the updater, its
 # boot-time check and its archive/swapping dependencies are compiled out
 # entirely — nothing in the binary can overwrite a package-owned file.
 default = ["self-update"]
-self-update = ["dep:reqflow-update"]
+self-update = ["dep:fetchrelay-update"]
 
 [dependencies]
 # GUI
@@ -138,11 +138,11 @@ futures-util.workspace = true
 
 # Domain model and templating, import/export formats, git-backed
 # collections, the HTTP/WebSocket transport and SQLite storage
-reqflow-core.workspace = true
-reqflow-formats.workspace = true
-reqflow-git.workspace = true
-reqflow-http.workspace = true
-reqflow-store.workspace = true
+fetchrelay-core.workspace = true
+fetchrelay-formats.workspace = true
+fetchrelay-git.workspace = true
+fetchrelay-http.workspace = true
+fetchrelay-store.workspace = true
 
 # Serialisation
 serde.workspace = true
@@ -156,7 +156,7 @@ base64.workspace = true
 
 # In-app self-update (feature `self-update`, on by default). Optional so
 # package-manager builds (`--no-default-features`) drop it entirely.
-reqflow-update = { workspace = true, optional = true }
+fetchrelay-update = { workspace = true, optional = true }
 
 # Misc
 uuid.workspace = true
@@ -171,10 +171,10 @@ rfd = "0.17"
 calamine = "0.36"
 
 # Pre-request and test scripts, through rustman-engine.
-reqflow-script.workspace = true
+fetchrelay-script.workspace = true
 
 [dev-dependencies]
-reqflow-testkit.workspace = true
+fetchrelay-testkit.workspace = true
 # Tests drive the app's tasks to completion.
 iced_runtime = "0.14"
 

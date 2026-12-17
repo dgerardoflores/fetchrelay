@@ -34,9 +34,9 @@
 ### UI changes
 
 - Before changing a shared widget, use `rg` to find every caller and inspect the screens it affects. For example, request and response panes reuse tab components; a request-only task should not silently restyle the response pane.
-- Reuse `Tokens`, `Palette`, and the spacing and control-size constants in `src/ui/theme.rs`. Avoid one-off colors and dimensions when the value belongs to the shared design system. Check both light and dark ReqFlow themes when changing shared colors.
+- Reuse `Tokens`, `Palette`, and the spacing and control-size constants in `src/ui/theme.rs`. Avoid one-off colors and dimensions when the value belongs to the shared design system. Check both light and dark FetchRelay themes when changing shared colors.
 - Use the existing `tr(...)`/`src/ui/i18n.rs` path for visible text. Add English and Spanish strings together.
-- For visual parity work, compare the supplied reference and ReqFlow at the same theme, scale, and relevant pane size. Write down the concrete mismatch before editing; do not claim pixel-level parity unless the app was actually inspected at that size.
+- For visual parity work, compare the supplied reference and FetchRelay at the same theme, scale, and relevant pane size. Write down the concrete mismatch before editing; do not claim pixel-level parity unless the app was actually inspected at that size.
 - Keep visual-only changes in presentation code. If an apparent UI defect is caused by response or request data, correct the data/state representation too instead of hiding it with styling.
 
 ### Rust changes and validation

@@ -6,13 +6,14 @@ export function releasePackages(release, repository) {
   for (const asset of release.assets) {
     if (typeof asset.name !== "string" || typeof asset.browser_download_url !== "string" ||
         !asset.browser_download_url.toLowerCase().startsWith(prefix.toLowerCase())) continue;
-    const name = asset.name.toLowerCase();
-    if (name === "reqflow.exe") result.windows.push({ label: "Windows x64 (.exe)", url: asset.browser_download_url });
-    if (name === "reqflow-macos-x86_64.dmg") result.macos.push({ label: "macOS Intel (.dmg)", url: asset.browser_download_url });
-    if (name === "reqflow-macos-universal.dmg") result.macos.push({ label: "macOS universal (.dmg)", url: asset.browser_download_url });
-    const match = /^reqflow-windows-(x86_64|aarch64)\.zip$/.exec(name);
+    // Existing releases retain their original filenames after a rename.
+    const name = asset.name.toLowerCase().replace(/^reqflow(?=[._-])/, "fetchrelay");
+    if (name === "fetchrelay.exe") result.windows.push({ label: "Windows x64 (.exe)", url: asset.browser_download_url });
+    if (name === "fetchrelay-macos-x86_64.dmg") result.macos.push({ label: "macOS Intel (.dmg)", url: asset.browser_download_url });
+    if (name === "fetchrelay-macos-universal.dmg") result.macos.push({ label: "macOS universal (.dmg)", url: asset.browser_download_url });
+    const match = /^fetchrelay-windows-(x86_64|aarch64)\.zip$/.exec(name);
     if (match) result.windows.push({ label: match[1] === "x86_64" ? "Windows x64 (ZIP)" : "Windows ARM64 (ZIP)", url: asset.browser_download_url });
-    if (/^reqflow[-_].*\.apk$/.test(name)) result.android.push({ label: "Android (APK)", url: asset.browser_download_url });
+    if (/^fetchrelay[-_].*\.apk$/.test(name)) result.android.push({ label: "Android (APK)", url: asset.browser_download_url });
   }
   return result;
 }
@@ -27,7 +28,7 @@ function updateTranslations() {
 }
 
 async function initialize() {
-  const configured = document.querySelector('meta[name="reqflow-repository"]').content;
+  const configured = document.querySelector('meta[name="fetchrelay-repository"]').content;
   const inferred = location.hostname.endsWith(".github.io")
     ? `${location.hostname.slice(0, -10)}/${location.pathname.split("/").filter(Boolean)[0] || ""}` : "";
   const repository = /^[\w.-]+\/[\w.-]+$/.test(configured) ? configured : inferred;

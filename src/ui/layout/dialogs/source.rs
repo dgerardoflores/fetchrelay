@@ -118,7 +118,7 @@ mod tests {
         state.url_import.error = Some("The server answered 404 Not Found.".into());
         let _ = super::super::import_dialog(&state);
 
-        let mut collection = reqflow_testkit::sample_collection();
+        let mut collection = fetchrelay_testkit::sample_collection();
         collection.collection.source = Some(CollectionSource {
             url: "https://x.io/openapi.json".into(),
             format: "OpenAPI spec".into(),

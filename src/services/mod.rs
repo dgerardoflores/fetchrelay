@@ -6,14 +6,14 @@ pub mod format;
 pub mod source;
 pub mod spreadsheet;
 
-pub use reqflow_formats::{curl, import};
-pub use reqflow_git::{repos, vcs};
-pub use reqflow_http::websocket;
+pub use fetchrelay_formats::{curl, import};
+pub use fetchrelay_git::{repos, vcs};
+pub use fetchrelay_http::websocket;
 #[cfg(feature = "self-update")]
-pub use reqflow_update as update;
+pub use fetchrelay_update as update;
 
 pub mod http {
-    pub use reqflow_http::*;
+    pub use fetchrelay_http::*;
 
     use crate::domain::model::Request;
     use crate::domain::response::HttpResponse;
@@ -26,7 +26,7 @@ pub mod http {
         /// whichever is active by the time the response lands.
         pub env_id: Option<String>,
         pub locals: Vec<(String, String)>,
-        pub scopes: reqflow_core::script::ScriptScopes,
+        pub scopes: fetchrelay_core::script::ScriptScopes,
         /// The request as sent, after the pre-request scripts' changes.
         pub request: Request,
         pub response: HttpResponse,
@@ -34,11 +34,11 @@ pub mod http {
 }
 
 pub mod storage {
-    pub use reqflow_store::*;
+    pub use fetchrelay_store::*;
 
     use crate::state::session::AppSession;
 
     pub fn load_session(conn: &Connection) -> Result<Option<AppSession>, String> {
-        reqflow_store::load_session(conn)
+        fetchrelay_store::load_session(conn)
     }
 }

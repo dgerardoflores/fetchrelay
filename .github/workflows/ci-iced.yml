@@ -1,4 +1,4 @@
-name: CI — ReqFlow iced
+name: CI — FetchRelay iced
 
 on:
   push:
@@ -69,8 +69,8 @@ jobs:
       - name: Upload binary artefact
         uses: actions/upload-artifact@v4
         with:
-          name: reqflow-linux-${{ matrix.arch }}
-          path: target/release/reqflow
+          name: fetchrelay-linux-${{ matrix.arch }}
+          path: target/release/fetchrelay
           if-no-files-found: error
           retention-days: 7
 
@@ -108,9 +108,9 @@ jobs:
       # pedantic set in [workspace.lints]) now; the app joins once its own
       # cleanup lands.
       LIB_CRATES: >-
-        -p reqflow-cli -p reqflow-core -p reqflow-formats -p reqflow-git
-        -p reqflow-http -p reqflow-script -p reqflow-store -p reqflow-testkit
-        -p reqflow-update
+        -p fetchrelay-cli -p fetchrelay-core -p fetchrelay-formats -p fetchrelay-git
+        -p fetchrelay-http -p fetchrelay-script -p fetchrelay-store -p fetchrelay-testkit
+        -p fetchrelay-update
     steps:
       - uses: actions/checkout@v4
 

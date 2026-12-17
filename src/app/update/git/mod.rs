@@ -17,7 +17,7 @@ use std::path::PathBuf;
 
 use iced::Task;
 
-use reqflow_core::store::Change;
+use fetchrelay_core::store::Change;
 
 use crate::app::AppState;
 use crate::domain::group::ImportedCollection;
@@ -370,7 +370,7 @@ fn remove_repo(state: &mut AppState, id: &str, keep_collections: bool) -> Task<M
     }
     let notes: Vec<String> = save_repos(state).into_iter().collect();
     state.status_message = Some(sync::with_notes(
-        format!("Removed {} from ReqFlow; its folder is untouched", repo.name),
+        format!("Removed {} from FetchRelay; its folder is untouched", repo.name),
         &notes,
     ));
     if state.git_active_repo == id {
