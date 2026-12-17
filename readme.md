@@ -1,236 +1,145 @@
 <p align="center">
-  <img src="public/reqflow-logo.svg" alt="ReqFlow" width="180">
+  <img src="docs/reqflow-logo.svg" alt="ReqFlow" width="96">
 </p>
 
 <h1 align="center">ReqFlow</h1>
 
 <p align="center">
-  Cliente de APIs de escritorio en Rust con interfaz nativa y scripts JavaScript estilo Postman.<br>
-  Desktop API client built with Rust, a native interface and Postman-style JavaScript scripts.
+  <strong>Explora APIs. Comprueba respuestas. Crea flujos.</strong><br>
+  <strong>Explore APIs. Check responses. Build flows.</strong>
 </p>
 
 <p align="center">
-  <img alt="Rust" src="https://img.shields.io/badge/Rust-Edition_2024-CE422B?logo=rust&logoColor=white">
-  <img alt="iced" src="https://img.shields.io/badge/GUI-iced_0.14-44546A">
-  <img alt="SQLite" src="https://img.shields.io/badge/Storage-SQLite-003B57?logo=sqlite&logoColor=white">
-  <img alt="MIT" src="https://img.shields.io/badge/License-MIT-green">
-</p>
-
-<p align="center">
+  <a href="https://dgerardoflores.github.io/rustman/">Sitio web / Website</a> ·
   <a href="#español">Español</a> · <a href="#english">English</a> ·
-  <a href="./">Repositorio</a> ·
-  <a href="docs/POSTMAN_COMPATIBILITY.md">Postman compatibility</a>
+  <a href="LICENSE">MIT</a>
+</p>
+
+<p align="center">
+  <img alt="Rust 2024" src="https://img.shields.io/badge/Rust-2024-CE422B?logo=rust&logoColor=white">
+  <img alt="Native UI with iced" src="https://img.shields.io/badge/UI-iced-44546A">
+  <img alt="SQLite storage" src="https://img.shields.io/badge/Storage-SQLite-003B57?logo=sqlite&logoColor=white">
 </p>
 
 ---
 
 ## Español
 
-### Descripción
+**ReqFlow** es un espacio de trabajo local para desarrollar y probar APIs. Combina una aplicación de escritorio nativa con una CLI para ejecutar colecciones y flujos desde la terminal o CI.
 
-ReqFlow se centra en una experiencia de trabajo familiar para quienes usan Postman. Incluye ajustes visuales, temas claros y oscuros, y compatibilidad con una parte de la API de scripting `pm.*`. La aplicación utiliza Rust e iced para la interfaz y SQLite para guardar el espacio de trabajo local.
+### Del primer request a un flujo repetible
 
-### Características principales
+1. **Explora** una API con solicitudes HTTP o conexiones WebSocket. Inspecciona el cuerpo, los encabezados y el estado de cada respuesta.
+2. **Organiza** solicitudes en colecciones y carpetas. Reutiliza variables de entorno, colección y otros ámbitos.
+3. **Automatiza** con scripts, pruebas y flujos que extraen valores de una respuesta para usarlos en el siguiente paso.
+4. **Comparte** cambios de colecciones mediante Git y ejecuta los mismos escenarios con `reqflow-cli`.
 
-| Área | Funcionalidad |
+### Capacidades
+
+| Área | ReqFlow |
 | --- | --- |
-| Peticiones | HTTP, WebSocket, parámetros, headers, body y autenticación |
-| Colecciones | Carpetas, historial, pestañas y búsqueda de comandos |
-| Importación | Postman, OpenAPI, cURL, HTTPie y formato ReqFlow |
-| Variables | Ámbitos global, colección, entorno, datos de iteración y local |
-| Scripts | Pre-request, post-response, `pm.test`, `pm.expect` y `pm.sendRequest` |
-| Git | Historial, ramas, cambios y sincronización de colecciones |
-| CLI | Ejecución de colecciones desde terminal y CI |
-| Idioma | Interfaz en español e inglés |
+| Solicitudes | HTTP, WebSocket, autenticación, parámetros y cuerpos JSON, formulario, binario y GraphQL. |
+| Espacio de trabajo | Colecciones, carpetas, pestañas, historial y almacenamiento local en SQLite. |
+| Automatización | Scripts antes y después de enviar, pruebas y flujos con extracción mediante punteros JSON. |
+| Terminal | Ejecución de colecciones y flujos, datos de iteración y salida JSON para CI. |
+| Intercambio | Importación de OpenAPI y colecciones Postman, además de comandos cURL y HTTPie. |
+| Interfaz | Español e inglés, temas claro y oscuro. |
 
-### Idioma
+### Primer inicio
 
-En **Ajustes → General → Idioma de la interfaz**, selecciona **Español** o **English**. El cambio se aplica al instante y se conserva al reiniciar. Los nombres de tus colecciones, las solicitudes y el código de los scripts se mantienen sin cambios.
+La rama de desarrollo de ReqFlow está en [`codex/reqflow-pages`](../../tree/codex/reqflow-pages). Mientras se integra en la rama principal, clona el repositorio desde **Code** y cambia a esa rama.
 
-### Requisitos e instalación
+~~~bash
+git switch codex/reqflow-pages
+cargo run --locked
+~~~
 
-- Rust estable 1.88 o superior y Cargo.
-- CMake y un compilador C. En macOS, instala las herramientas de línea de comandos de Xcode.
-- En Linux, consulta las [dependencias del sistema](docs/DEVELOPMENT.md#toolchain).
+Necesitas Rust 1.88 o posterior, Cargo, CMake y un compilador C. En macOS instala las herramientas de Xcode. Consulta las [dependencias de Linux y la guía de desarrollo](../../blob/codex/reqflow-pages/docs/DEVELOPMENT.md#toolchain).
 
-```bash
-git clone <repository-url>
-cd reqflow
-cargo run
-```
+Abre una solicitud **GET**, escribe `https://example.com` y pulsa **Send**. La respuesta aparecerá en el panel correspondiente.
 
-Para compilar la aplicación y la CLI en modo release:
+Para ejecutar una colección guardada como `collection.json`
 
-```bash
-cargo build --release
-cargo build --release -p reqflow-cli
-```
+~~~bash
+cargo run --locked -p reqflow-cli -- run collection.json --var baseUrl=https://example.com
+~~~
 
-Los ejecutables quedan en `target/release/`. Para una instalación gestionada manualmente, `cargo build --release --no-default-features` excluye el actualizador integrado.
+### Variables y flujos
 
-### Actualizaciones y datos existentes
+La prioridad de variables aumenta de **global → colección → entorno → datos de iteración → local**. En **Scripts** puedes usar JavaScript para preparar solicitudes y comprobar respuestas. ReqFlow admite un subconjunto de `pm.*` para interoperabilidad.
 
-ReqFlow reutiliza la base de datos de Rustman si todavía no existe una base de datos de ReqFlow. Conserva el archivo y su bloqueo para evitar escrituras simultáneas. Para publicar actualizaciones propias, compila con `REQFLOW_RELEASE_REPOSITORY=owner/repo`. Sin esa configuración, la comprobación de versiones queda deshabilitada.
-
-### Scripts y variables
-
-En la pestaña **Scripts**, puedes escribir JavaScript compatible con las funciones implementadas de `pm`:
-
-```javascript
-// Pre-request
-pm.environment.set("baseUrl", "https://example.com");
-```
-
-```javascript
-// Post-response
-pm.test("Respuesta correcta", () => {
-  pm.expect(pm.response.code).to.equal(200);
-});
-```
-
-Los valores se resuelven de menor a mayor prioridad en este orden:
-
-`global → collection → environment → iteration data → local`
-
-Las escrituras de entorno requieren un entorno activo. Los datos de iteración se proporcionan mediante la CLI. Los ámbitos persistentes guardan valores como cadenas. La [guía de compatibilidad](docs/POSTMAN_COMPATIBILITY.md) documenta las funciones disponibles y las limitaciones, incluidos Vault, cookies y plugins de Postman.
-
-### Ejecutar colecciones
-
-```bash
-cargo run -p reqflow-cli -- run collection.json --var baseUrl=https://example.com
-cargo run -p reqflow-cli -- run collection.json --env Development --iteration-data rows.csv --json
-```
-
-La CLI devuelve `0` si todo termina correctamente, `1` si falla una petición o prueba y `2` si no puede ejecutar la colección. Usa `cargo run -p reqflow-cli -- --help` para ver las opciones.
-
-### Flujos de pruebas
-
-En una colección, abre el menú y elige «Run API flow…» para editar, guardar y ejecutar un flujo.
-
-La CLI ejecuta pasos en el orden indicado y puede extraer valores JSON para usarlos como variables en pasos posteriores. Guarda este ejemplo como `flow.json`.
-
-```json
-{
-  "stop_on_failure": true,
-  "steps": [
-    {"request": "Login", "expect_status": [200], "extract": {"token": "/token"}},
-    {"request": "Profile", "expect_status": [200]}
-  ]
-}
-```
-
-```sh
-reqflow-cli run collection.json --flow flow.json --json
-```
-
-Usa `{{token}}` en la segunda petición. Los nombres deben ser únicos o puedes usar el ID. La extracción usa punteros JSON. Por defecto se detiene al fallar un paso. Con `stop_on_failure: false` continúa. Los planes se validan antes de enviar peticiones.
-
-### Nix
-
-```sh
-nix build
-nix develop
-```
-
-El paquete incluye `reqflow` y `reqflow-cli`.
-
-### Desarrollo y seguridad
-
-```bash
-cargo test --workspace
-```
-
-El código de la interfaz vive en `src/` y las bibliotecas en `crates/`. Consulta la [guía de desarrollo](docs/DEVELOPMENT.md) para la arquitectura y las pruebas.
-
-Los datos se guardan localmente. Revisa los scripts importados antes de ejecutarlos, ya que pueden enviar peticiones HTTP. Revisa también los valores sensibles antes de exportar o publicar colecciones.
+Consulta los [ejemplos compartidos](#examples--ejemplos) y la [referencia de compatibilidad](../../blob/codex/reqflow-pages/docs/POSTMAN_COMPATIBILITY.md).
 
 ---
 
 ## English
 
-### Language
+**ReqFlow** is a local workspace for developing and testing APIs. It combines a native desktop app with a CLI for running collections and flows from the terminal or CI.
 
-Choose **English** or **Español** under **Settings → General → Interface language**. The change applies immediately and is saved across restarts. Collection names, requests and script code remain unchanged.
+### From a first request to a repeatable flow
 
-### Overview
+1. **Explore** an API with HTTP requests or WebSocket connections. Inspect response bodies, headers and status codes.
+2. **Organize** requests into collections and folders. Reuse variables across environments, collections and other scopes.
+3. **Automate** with scripts, tests and flows that extract values from one response for the next step.
+4. **Share** collection changes through Git and run the same scenarios with `reqflow-cli`.
 
-ReqFlow focuses on a familiar Postman-style workflow. It includes interface adjustments, light and dark themes, and support for a subset of the `pm.*` scripting API. The desktop interface uses Rust and iced, with SQLite for local workspace storage.
+### Capabilities
 
-### Main features
-
-| Area | Functionality |
+| Area | ReqFlow |
 | --- | --- |
-| Requests | HTTP, WebSocket, parameters, headers, bodies and authentication |
-| Collections | Folders, history, tabs and command search |
-| Import | Postman, OpenAPI, cURL, HTTPie and ReqFlow formats |
-| Variables | Global, collection, environment, iteration data and local scopes |
-| Scripts | Pre-request, post-response, `pm.test`, `pm.expect` and `pm.sendRequest` |
-| Git | History, branches, changes and collection synchronization |
-| CLI | Run collections from the terminal and CI |
+| Requests | HTTP, WebSocket, authentication, parameters and JSON, form, binary and GraphQL bodies. |
+| Workspace | Collections, folders, tabs, history and local SQLite storage. |
+| Automation | Pre-request and post-response scripts, tests and flows with JSON pointer extraction. |
+| Terminal | Collection and flow runs, iteration data and JSON output for CI. |
+| Interchange | OpenAPI and Postman collection imports, plus cURL and HTTPie commands. |
+| Interface | Spanish and English, with light and dark themes. |
 
-### Requirements and installation
+### Get started
 
-- Stable Rust 1.88 or newer and Cargo.
-- CMake and a C compiler. On macOS, install the Xcode command line tools.
-- On Linux, see the [system dependencies](docs/DEVELOPMENT.md#toolchain).
+The ReqFlow development branch is [`codex/reqflow-pages`](../../tree/codex/reqflow-pages). While it is being integrated into the default branch, clone the repository from **Code** and switch to that branch.
 
-```bash
-git clone <repository-url>
-cd reqflow
-cargo run
-```
+~~~bash
+git switch codex/reqflow-pages
+cargo run --locked
+~~~
 
-Build the desktop app and CLI in release mode:
+You need Rust 1.88 or newer, Cargo, CMake and a C compiler. On macOS, install the Xcode command line tools. See the [development guide and Linux dependencies](../../blob/codex/reqflow-pages/docs/DEVELOPMENT.md#toolchain).
 
-```bash
-cargo build --release
-cargo build --release -p reqflow-cli
-```
+Open a **GET** request, enter `https://example.com` and press **Send**. The response appears in the response pane.
 
-Executables are written to `target/release/`. For a manually managed installation, `cargo build --release --no-default-features` excludes the built-in updater.
+To run a collection saved as `collection.json`
 
-### Updates and existing data
+~~~bash
+cargo run --locked -p reqflow-cli -- run collection.json --var baseUrl=https://example.com
+~~~
 
-ReqFlow reuses the Rustman database when no ReqFlow database exists yet. It retains the original database and lock to prevent simultaneous writes. Build with `REQFLOW_RELEASE_REPOSITORY=owner/repo` to enable checks for your own releases.
+### Variables and flows
 
-### Scripts and variables
+Variable precedence increases from **global → collection → environment → iteration data → local**. In **Scripts**, use JavaScript to prepare requests and check responses. ReqFlow supports a subset of `pm.*` for interoperability.
 
-Use the **Scripts** tab to write JavaScript with the supported `pm` functions:
+See the [shared examples](#examples--ejemplos) and [compatibility reference](../../blob/codex/reqflow-pages/docs/POSTMAN_COMPATIBILITY.md).
 
-```javascript
-// Pre-request
-pm.environment.set("baseUrl", "https://example.com");
-```
+---
 
-```javascript
-// Post-response
-pm.test("Successful response", () => {
+## Examples / Ejemplos
+
+A pre-request script can set a local value for the request. Un script previo puede definir un valor local para la solicitud.
+
+~~~javascript
+pm.variables.set("baseUrl", "https://example.com");
+~~~
+
+A post-response script can check the status. Un script posterior puede comprobar el estado.
+
+~~~javascript
+pm.test("Status 200", () => {
   pm.expect(pm.response.code).to.equal(200);
 });
-```
+~~~
 
-Values are resolved from lowest to highest priority:
+Save this plan as `flow.json`. The `Login` response must contain a `token` field, and `Profile` can use `{{token}}`. Guarda este plan como `flow.json`. La respuesta de `Login` debe incluir el campo `token`.
 
-`global → collection → environment → iteration data → local`
-
-Environment writes require an active environment. The CLI supplies iteration data. Persistent scopes store values as strings. The [compatibility guide](docs/POSTMAN_COMPATIBILITY.md) describes supported functions and limitations, including Vault, cookies and Postman plugins.
-
-### Run collections
-
-```bash
-cargo run -p reqflow-cli -- run collection.json --var baseUrl=https://example.com
-cargo run -p reqflow-cli -- run collection.json --env Development --iteration-data rows.csv --json
-```
-
-The CLI returns `0` on success, `1` when a request or test fails, and `2` when nothing can be run. Use `cargo run -p reqflow-cli -- --help` for available options.
-
-### API test flows
-
-Open a collection’s menu and choose “Run API flow…” to edit, save and run a flow.
-
-The CLI runs steps in order and can extract JSON values for later requests. Save this example as `flow.json`.
-
-```json
+~~~json
 {
   "stop_on_failure": true,
   "steps": [
@@ -238,37 +147,33 @@ The CLI runs steps in order and can extract JSON values for later requests. Save
     {"request": "Profile", "expect_status": [200]}
   ]
 }
-```
+~~~
 
-```sh
-reqflow-cli run collection.json --flow flow.json --json
-```
+~~~bash
+cargo run --locked -p reqflow-cli -- run collection.json --flow flow.json --json
+~~~
 
-Use `{{token}}` in the second request. Names must be unique, or use request IDs. Extraction uses JSON pointers. A failed step stops the flow by default. Set `stop_on_failure: false` to continue. Plans are validated before any requests are sent.
+## Build and development / Compilación y desarrollo
 
-### Nix
+~~~bash
+cargo build --release --locked
+cargo build --release --locked -p reqflow-cli
+~~~
 
-```sh
-nix build
-nix develop
-```
+Executables are written to `target/release/`. Los ejecutables quedan en `target/release/`. Nix users can run `nix build` or `nix develop`.
 
-The package includes `reqflow` and `reqflow-cli`.
+The desktop app lives in `src/` and reusable libraries in `crates/`. La guía de desarrollo explica la arquitectura y las comprobaciones.
 
-### Development and security
+~~~bash
+cargo test --workspace --locked
+~~~
 
-```bash
-cargo test --workspace
-```
+## Data and security / Datos y seguridad
 
-The interface lives in `src/` and the libraries in `crates/`. See the [development guide](docs/DEVELOPMENT.md) for architecture and testing details.
+Workspace data is stored locally. Review imported scripts and sensitive values before running scripts or sharing collections. Los scripts importados pueden enviar solicitudes HTTP. Revisa también los valores sensibles antes de compartir colecciones.
 
-Data is stored locally. Review imported scripts before running them because they can send HTTP requests. Review sensitive values before exporting or publishing collections.
+## License / Licencia
 
----
+ReqFlow is distributed under the [MIT license](LICENSE). It originated from [Rustman](https://github.com/rust-man-org/rustman), and the original license notices are retained.
 
-## Proyecto original / Upstream
-
-Basado en [Rustman](https://github.com/rust-man-org/rustman). Este fork mantiene la licencia [MIT](LICENSE).
-
-Based on [Rustman](https://github.com/rust-man-org/rustman). This fork retains the [MIT license](LICENSE).
+ReqFlow se distribuye bajo la [licencia MIT](LICENSE). Su origen es [Rustman](https://github.com/rust-man-org/rustman) y conserva los avisos de licencia originales.
