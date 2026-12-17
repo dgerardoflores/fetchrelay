@@ -10,7 +10,7 @@ use crate::state::tabs::RequestTabState;
 use crate::ui::components::button::{Size, Variant, button_with_icon, button_with_trailing_icon};
 use crate::ui::components::Surface;
 use crate::ui::components::kbd::{KeyCap, kbd};
-use crate::ui::components::tab_bar::{Tab, TabBar};
+use crate::ui::components::progress;
 use crate::ui::components::{card, hairline, status_dot};
 use crate::ui::{format, icons};
 use crate::ui::theme::{
@@ -27,22 +27,19 @@ const DETAIL_LABEL_WIDTH: f32 = 96.0;
 /// Extra space under centered content so it sits a little above center.
 const OPTICAL_LIFT: f32 = 64.0;
 
-/// The caption-only bar shown while there are no response tabs.
-const CAPTION: &str = "Response";
-
 pub fn loading<'a>(tab: &'a RequestTabState, t: &'a Tokens) -> Element<'a, Message> {
     let started = tab.sent.as_ref().map_or_else(std::time::Instant::now, |s| s.started);
-    let bar = TabBar::new(t)
-        .tab(Tab::caption(CAPTION))
-        .trailing(text(format::seconds(started.elapsed().as_millis())).size(TEXT_SM).color(t.text_muted))
-        .progress(Some(started));
+    let bar = super::section_header(
+        t,
+        Some(text(format::seconds(started.elapsed().as_millis())).size(TEXT_SM).color(t.text_muted).into()),
+    );
     let waiting = tab.sent.as_ref().map_or("Waiting for a response", |s| s.waiting.as_str());
-    column![bar, centered(prompt(t, waiting, "Press", "Esc", "to cancel"))].into()
+    column![bar, progress::indeterminate(t, started), centered(prompt(t, waiting, "Press", "Esc", "to cancel"))].into()
 }
 
 pub fn empty(t: &Tokens) -> Element<'_, Message> {
     column![
-        TabBar::new(t).tab(Tab::caption(CAPTION)),
+        super::section_header(t, None),
         centered(prompt(t, "No response yet", "Press", SEND_KEYS, "to send it")),
     ]
     .into()
@@ -54,13 +51,17 @@ const SEND_KEYS: &str = "Cmd Enter";
 const SEND_KEYS: &str = "Ctrl Enter";
 
 pub fn failed<'a>(tab: &'a RequestTabState, failure: &'a Failure, status: &'a str, t: &'a Tokens) -> Element<'a, Message> {
-    let bar = TabBar::new(t).tab(Tab::caption(CAPTION)).trailing(
-        row![
-            status_dot::status_text(status, t.status.error),
-            text(failure.elapsed.as_str()).size(TEXT_SM).color(t.text_muted),
-        ]
-        .spacing(SPACE_MD)
-        .align_y(Alignment::Center),
+    let bar = super::section_header(
+        t,
+        Some(
+            row![
+                status_dot::status_text(status, t.status.error),
+                text(failure.elapsed.as_str()).size(TEXT_SM).color(t.text_muted),
+            ]
+            .spacing(SPACE_MD)
+            .align_y(Alignment::Center)
+            .into(),
+        ),
     );
     column![bar, centered(failure_card(tab, failure, t))].into()
 }

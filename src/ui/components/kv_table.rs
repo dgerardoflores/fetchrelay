@@ -69,7 +69,18 @@ pub fn kv_table<'a, M: Clone + 'a>(
     help: Option<&'a str>,
 ) -> Element<'a, M> {
     let empty = rows.is_empty();
-    let mut table = column![];
+    let heading = |label: &'static str| {
+        container(text(label).size(TEXT_SM).color(t.text_muted))
+            .padding([0.0, SPACE_MD])
+            .center_y(Length::Fill)
+    };
+    let header = columns(
+        t,
+        Space::new().width(EDGE_CELL).into(),
+        heading("Key").into(),
+        heading("Value").into(),
+    );
+    let mut table = column![framed(t, header)];
     for r in rows {
         table = table.push(data_row(t, r, actions));
     }

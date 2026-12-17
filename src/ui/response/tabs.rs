@@ -9,7 +9,7 @@ const TABS: [(ResponseTab, &str); 4] = [
     (ResponseTab::Body, "Body"),
     (ResponseTab::Headers, "Headers"),
     (ResponseTab::Cookies, "Cookies"),
-    (ResponseTab::Tests, "Tests"),
+    (ResponseTab::Tests, "Test Results"),
 ];
 
 /// The bar with the pane's tabs; `trailing` goes at its end.

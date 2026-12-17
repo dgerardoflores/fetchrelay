@@ -249,10 +249,19 @@ fn tab_view<'a>(tab: &'a RequestTabState, index: usize, active: bool, t: &'a Tok
         Space::new().width(END_SLOT).into()
     };
     let body = hover(content(rest), content(close_button(&tab.id, t)));
-    let card = container(body)
+    let content = container(body)
         .width(label.width)
         .height(TAB_STRIP_HEIGHT)
         .style(move |_| tab_style(t, active, index == 0));
+    let top = container(Space::new().height(2).width(Length::Fill)).style(move |_| container::Style {
+        background: Some(Background::Color(t.tab_accent)),
+        ..Default::default()
+    });
+    let card: Element<'a, Message> = if active {
+        stack![content, container(top).width(Length::Fill).align_y(Alignment::Start)].into()
+    } else {
+        content.into()
+    };
     let card: Element<'a, Message> = if label.cut || is_named(tab) {
         tooltip(t, card, tab_hover_text(tab), None)
     } else {

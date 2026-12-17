@@ -1,11 +1,13 @@
 //! The response pane.
 
 use iced::Element;
-use iced::widget::column;
+use iced::widget::{Space, column, row, text};
+use iced::{Alignment, Length, Padding};
 
 use crate::message::{Message, ResponseTab};
 use crate::state::tabs::RequestTabState;
-use crate::ui::theme::Tokens;
+use crate::ui::components::hairline;
+use crate::ui::theme::{SPACE_LG, TAB_BAR_HEIGHT, TEXT_MD, Tokens, UI_FONT_MEDIUM};
 
 pub mod body;
 pub mod console;
@@ -29,16 +31,28 @@ pub fn pane<'a>(tab: &'a RequestTabState, t: &'a Tokens) -> Element<'a, Message>
     {
         return states::failed(tab, failure, &view.status, t);
     }
+    let heading = section_header(t, header::trailing(tab, t));
     let bar = tabs::bar(tab, t);
-    let bar = match header::trailing(tab, t) {
-        Some(header) => bar.trailing(header),
-        None => bar,
-    };
     let content = match tab.active_response_tab {
         ResponseTab::Body => body::view(tab),
         ResponseTab::Headers => headers::view(tab),
         ResponseTab::Cookies => cookies::view(tab),
         ResponseTab::Tests => tests::view(tab, t),
     };
-    column![bar, content].into()
+    column![heading, bar, content].into()
+}
+
+/// Response metadata stays visible above the response tabs.
+fn section_header<'a>(t: &'a Tokens, trailing: Option<Element<'a, Message>>) -> Element<'a, Message> {
+    let mut heading = row![
+        text("Response").size(TEXT_MD).font(UI_FONT_MEDIUM).color(t.text),
+        Space::new().width(Length::Fill),
+    ]
+    .align_y(Alignment::Center)
+    .height(TAB_BAR_HEIGHT)
+    .padding(Padding::new(0.0).left(SPACE_LG).right(SPACE_LG));
+    if let Some(trailing) = trailing {
+        heading = heading.push(trailing);
+    }
+    column![heading, hairline(t)].into()
 }

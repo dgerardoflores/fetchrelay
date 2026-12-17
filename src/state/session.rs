@@ -34,6 +34,9 @@ pub struct AppSession {
     /// (Settings → Layout). Not persisted before issue #68.
     #[serde(default)]
     pub horizontal_layout: bool,
+    /// Zero identifies sessions created before the Postman-style layout.
+    #[serde(default)]
+    pub layout_version: u8,
     /// Request panel share of the request/response split (1–99).
     #[serde(default = "default_panel_split")]
     pub panel_split: u16,

@@ -58,6 +58,7 @@ pub(crate) fn session_from_state(state: &AppState) -> AppSession {
         sidebar_collapsed: state.sidebar.collapsed,
         theme_idx: state.theme_idx,
         horizontal_layout: state.horizontal_layout,
+        layout_version: 1,
         panel_split: state.panel_split,
         system_title_bar: state.window_prefs.system_title_bar,
         request_width: state.window_prefs.request_width,
@@ -95,7 +96,7 @@ pub(crate) fn restore_settings(state: &mut AppState, sess: &AppSession) {
     } else {
         crate::state::session::default_sidebar_width()
     };
-    state.horizontal_layout = sess.horizontal_layout;
+    state.horizontal_layout = sess.layout_version >= 1 && sess.horizontal_layout;
     state.window_prefs = window_prefs(sess);
     state.panel_split = if (1..=99).contains(&sess.panel_split) {
         sess.panel_split
@@ -230,7 +231,7 @@ mod round_trip_tests {
         crate::ui::theme::Palette::set_theme_idx(0);
 
         assert_eq!(restored.theme_idx, 2);
-        let fresh_layout = crate::app::WINDOW_SIZE.width >= crate::ui::theme::SIDE_BY_SIDE_MIN_WIDTH;
+        let fresh_layout = false;
         assert_eq!(restored.horizontal_layout, !fresh_layout, "layout direction, toggled once");
         assert_eq!(restored.default_timeout_ms, 4500);
         assert_eq!(restored.default_timeout_text, "4500");
@@ -312,7 +313,7 @@ mod round_trip_tests {
         let dir = TempDir::new("fresh");
         let state = crate::app::boot::load(dir.path().to_path_buf());
         assert_eq!(state.sidebar_width, crate::state::session::default_sidebar_width());
-        assert!(state.horizontal_layout, "side by side in the default 1280 px window");
+        assert!(!state.horizontal_layout, "response below request by default");
         assert_eq!(state.window_prefs, crate::app::WindowPrefs::fresh());
         let saved = session_from_state(&state);
         assert_eq!(window_prefs(&saved), crate::app::WindowPrefs::fresh(), "and keeps it on the next launch");

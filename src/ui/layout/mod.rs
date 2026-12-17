@@ -211,7 +211,7 @@ fn icon_btn(
 ) -> Element<'static, Message> {
     let btn = button(
         container(icon.size(ICON_LG).color(if active {
-            Palette::accent()
+            Palette::tokens().tab_accent
         } else {
             Palette::text_subtle()
         }))

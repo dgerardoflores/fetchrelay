@@ -43,7 +43,7 @@ pub fn view<'a>(state: &'a AppState, t: &'static Tokens) -> Element<'a, Message>
     column![
         section(t, "Theme", "Each theme is a full token set, so method and status colors stay readable in all eight.", themes),
         Space::new().height(SPACE_2XL),
-        section(t, "Layout", "Where the response goes. Side by side is the default from 1280 px wide.", layouts),
+        section(t, "Layout", "Where the response goes. Top / Bottom follows the default Postman layout.", layouts),
         Space::new().height(SPACE_2XL),
         rule(t),
         Space::new().height(SPACE_XL),

@@ -20,7 +20,7 @@ pub fn icon_btn_style(
     let t = Palette::tokens();
     iced::widget::button::Style {
         background: if active {
-            Some(Background::Color(t.accent_soft))
+            Some(Background::Color(t.tab_soft))
         } else if matches!(status, iced::widget::button::Status::Hovered) {
             Some(Background::Color(t.hover))
         } else {

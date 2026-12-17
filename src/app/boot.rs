@@ -212,7 +212,7 @@ pub(crate) fn load(data_dir: PathBuf) -> AppState {
         theme_idx: 0,
         panel_split: crate::state::session::default_panel_split(),
         sidebar_width: crate::state::session::default_sidebar_width(),
-        horizontal_layout: crate::app::WINDOW_SIZE.width >= crate::ui::theme::SIDE_BY_SIDE_MIN_WIDTH,
+        horizontal_layout: false,
         ui_scale: crate::state::session::default_ui_scale(),
         #[cfg(feature = "self-update")]
         update: crate::app::UpdateState::Idle,

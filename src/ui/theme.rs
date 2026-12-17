@@ -63,8 +63,6 @@ pub const TAB_BAR_HEIGHT: f32 = 32.0;
 pub const STATUS_BAR_HEIGHT: f32 = 28.0;
 /// The open-request tab strip.
 pub const TAB_STRIP_HEIGHT: f32 = 36.0;
-/// From this window width a fresh install lays the panes out side by side.
-pub const SIDE_BY_SIDE_MIN_WIDTH: f32 = 1280.0;
 /// Default request pane size: its width side by side, its height stacked.
 pub const REQUEST_PANE: iced::Size = iced::Size::new(520.0, 320.0);
 /// Neither pane can be dragged smaller than this.
@@ -442,6 +440,9 @@ pub struct Tokens {
     pub text_subtle: Color,
     /// Fills and indicators: Send, the active-tab underline, focus rings.
     pub accent: Color,
+    /// Highlight used for active workbench tabs and selected requests.
+    pub tab_accent: Color,
+    pub tab_soft: Color,
     /// The accent when it is used *as text* (3xx status, links, JSON keys):
     /// the raw accent is under 4.5:1 on Light and Solarized.
     pub accent_text: Color,
@@ -514,6 +515,11 @@ impl Tokens {
         let accent_text = spec
             .accent_text
             .unwrap_or_else(|| readable(spec.accent, canvas, 4.5));
+        let tab_accent = if spec.name.starts_with("Postman ") {
+            Color::from_rgb(1.0, 0.424, 0.216)
+        } else {
+            spec.accent
+        };
         Tokens {
             dark: spec.dark,
             canvas,
@@ -526,6 +532,8 @@ impl Tokens {
             text_muted: spec.text_muted,
             text_subtle: spec.text_subtle,
             accent: spec.accent,
+            tab_accent,
+            tab_soft: soft(tab_accent, spec.dark),
             accent_text,
             accent_soft: soft(spec.accent, spec.dark),
             on_accent: if contrast(Color::WHITE, spec.accent) >= 3.0 {

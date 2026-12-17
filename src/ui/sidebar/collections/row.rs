@@ -109,7 +109,7 @@ fn draggable(cx: &Context<'_>, index: usize, line: &Line, selected: bool) -> Ele
     let open = row.is_open();
     let dragged = cx.drag.as_ref().is_some_and(|d| d.index == index);
     let fill = if selected {
-        Some(t.accent_soft)
+        Some(t.tab_soft)
     } else if dragged {
         Some(t.hover)
     } else {
@@ -125,7 +125,7 @@ fn draggable(cx: &Context<'_>, index: usize, line: &Line, selected: bool) -> Ele
     };
     let inner: Element<'static, Message> = if selected {
         let bar = container(Space::new().width(TAB_INDICATOR).height(Length::Fill)).style(move |_| container::Style {
-            background: Some(Background::Color(t.accent)),
+            background: Some(Background::Color(t.tab_accent)),
             ..Default::default()
         });
         row![bar, padded(indent - TAB_INDICATOR)].into()
@@ -148,7 +148,7 @@ fn draggable(cx: &Context<'_>, index: usize, line: &Line, selected: bool) -> Ele
         .on_drag_start(Message::Sidebar(SidebarMsg::ItemDragStarted(id.clone())))
         .on_right_press(Message::Sidebar(SidebarMsg::ContextMenuOpened(id.clone())))
         .hover_background((!selected).then_some(t.hover), 0.0)
-        .indicator_colors(t.accent, t.accent_soft);
+        .indicator_colors(t.tab_accent, t.tab_soft);
     if let (Some(drag), Some(row_kind)) = (&cx.drag, row_kind) {
         gesture = gesture
             .dragging(true)

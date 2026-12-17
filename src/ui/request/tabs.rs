@@ -17,9 +17,9 @@ use crate::ui::theme::{SPACE_XS, TEXT_SM, Tokens};
 
 const TABS: [(RequestTab, &str); 5] = [
     (RequestTab::Params, "Params"),
+    (RequestTab::Auth, "Authorization"),
     (RequestTab::Headers, "Headers"),
     (RequestTab::Body, "Body"),
-    (RequestTab::Auth, "Auth"),
     (RequestTab::Scripts, "Scripts"),
 ];
 
