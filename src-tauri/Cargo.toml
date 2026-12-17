@@ -1,0 +1,18 @@
+[package]
+name = "reqflow-desktop"
+version = "0.4.1"
+edition = "2024"
+
+[workspace]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = [] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+reqflow-core = { path = "../crates/reqflow-core" }
+reqflow-store = { path = "../crates/reqflow-store" }
+reqflow-http = { path = "../crates/reqflow-http" }
+reqflow-script = { path = "../crates/reqflow-script" }
