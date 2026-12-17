@@ -76,6 +76,7 @@ fn request(collection: &Collection, name: &str, path: &str, order: i64) -> Saved
 
 fn collection() -> (Collection, Vec<SavedRequest>) {
     let collection = Collection {
+        variables: Vec::new(),
         id: "col-cli".into(),
         name: "Shop".into(),
         created_at: 0,

@@ -1,7 +1,7 @@
 use iced::Task;
 #[cfg(test)]
 use rustman_core::script::run_tests;
-use rustman_core::script::run_tests_with_locals;
+use rustman_core::script::run_tests_with_scopes;
 use rustman_core::store::HistoryStore;
 
 use crate::app::AppState;
@@ -75,7 +75,7 @@ fn nothing_left_to_write(state: &AppState) -> bool {
 pub(super) fn handle(state: &mut AppState, msg: AppMsg) -> Task<Message> {
     match msg {
         AppMsg::HttpResponse { generation, result } => {
-            let HttpResult { tab_id, env_id, locals, request, response } = *result;
+            let HttpResult { tab_id, env_id, locals, scopes, request, response } = *result;
             let timeout_ms = u64::try_from(state.request_timeout().as_millis()).unwrap_or(u64::MAX);
             let Some(tab) = state.tabs.get_mut(&tab_id) else {
                 return Task::none();
@@ -94,7 +94,8 @@ pub(super) fn handle(state: &mut AppState, msg: AppMsg) -> Task<Message> {
             let Some(response) = state.tabs.tabs.iter().find(|t| t.id == tab_id).and_then(|t| t.response.as_ref()) else {
                 return Task::none();
             };
-            let scripts = run_tests_with_locals(&Engine, &global_test_script, &request, response, env, &locals);
+            let scripts = run_tests_with_scopes(&Engine, &global_test_script, &request, response, env, &locals, &scopes);
+            crate::app::scripting::save_scopes(state, request.collection_id.as_str(), &scopes, &scripts.scopes);
             save_env_changes(state, env_id.as_deref(), &scripts);
 
             // What was sent, under an id of its own: the tab's id would make
@@ -384,6 +385,7 @@ mod response_tests {
 
     fn respond(state: &mut AppState, generation: u64, request: crate::domain::model::Request, env_id: Option<&str>) {
         let result = HttpResult {
+            scopes: Default::default(),
             locals: Vec::new(),
             tab_id: state.tabs.active_tab().id.clone(),
             env_id: env_id.map(str::to_owned),
@@ -461,6 +463,7 @@ mod response_tests {
         state.default_timeout_ms = 500;
         let (generation, request) = send(&mut state);
         let result = HttpResult {
+            scopes: Default::default(),
             locals: Vec::new(),
             tab_id: state.tabs.active_tab().id.clone(),
             env_id: None,

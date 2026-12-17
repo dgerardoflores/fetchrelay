@@ -3,7 +3,7 @@
 
 pub(crate) use rustman_script::Engine;
 
-use rustman_core::script::ScriptsOutcome;
+use rustman_core::script::{ScriptScopes, ScriptsOutcome};
 use rustman_core::store::Change;
 
 use super::AppState;
@@ -217,4 +217,44 @@ mod tests {
         assert_eq!(response.status, 200);
         assert_eq!(response.body, "{\"ok\":true}");
     }
+}
+
+/// Snapshot the variables for the collection containing a request.
+pub(crate) fn scopes(state: &AppState, collection_id: &str) -> ScriptScopes {
+    let collection = state.collections.iter().find(|c| c.id == collection_id);
+    ScriptScopes {
+        globals: state.script_globals.clone(),
+        collection_available: collection.is_some(),
+        collection: collection.map(|c| c.variables.clone()).unwrap_or_default(),
+        data: Vec::new(),
+    }
+}
+
+/// Apply only values changed by the script, preserving other concurrent edits.
+pub(crate) fn save_scopes(state: &mut AppState, collection_id: &str, before: &ScriptScopes, after: &ScriptScopes) {
+    fn merge(current: &mut Vec<(String, String)>, before: &[(String, String)], after: &[(String, String)]) {
+        for (key, _) in before {
+            if !after.iter().any(|(k, _)| k == key) {
+                current.retain(|(k, _)| k != key);
+            }
+        }
+        for (key, value) in after {
+            if before.iter().find(|(k, _)| k == key).map(|(_, v)| v) != Some(value) {
+                current.retain(|(k, _)| k != key);
+                current.push((key.clone(), value.clone()));
+            }
+        }
+    }
+    let mut changes = Vec::new();
+    if before.globals != after.globals {
+        merge(&mut state.script_globals, &before.globals, &after.globals);
+        changes.push(Change::PutGlobals(state.script_globals.clone()));
+    }
+    if before.collection != after.collection {
+        if let Some(collection) = state.collections.iter_mut().find(|c| c.id == collection_id) {
+            merge(&mut collection.variables, &before.collection, &after.collection);
+            changes.push(Change::PutCollection(collection.clone()));
+        }
+    }
+    if !changes.is_empty() { state.write(changes); }
 }

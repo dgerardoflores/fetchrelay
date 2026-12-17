@@ -99,6 +99,7 @@ mod tests {
 
     fn collection(state: &mut AppState, id: &str) {
         state.collections.push(Collection {
+            variables: Vec::new(),
             id: id.into(),
             name: id.into(),
             created_at: 0,

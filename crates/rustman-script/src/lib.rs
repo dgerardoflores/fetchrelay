@@ -3,6 +3,7 @@
 use rustman_core::script::{Effect, ScriptError, ScriptHost, ScriptInput};
 use rustman_engine::{HostInput, ResponseInput};
 
+mod http;
 mod postman;
 
 /// Runs scripts in Rustman's scripting language.

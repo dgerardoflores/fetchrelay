@@ -2,7 +2,40 @@
   const input = JSON.parse(__input);
   const env = new Map(input.env);
   const local = new Map(input.locals);
+  const globals = new Map(input.globals);
+  const collection = new Map(input.collection);
+  const data = new Map(input.data);
   const effects = [];
+  const pending = new Map();
+  let pendingTests = 0;
+  globalThis.__scriptDone = false;
+  globalThis.__scriptError = null;
+  globalThis.__completeRequest = ({id, result}) => {
+    const entry = pending.get(id);
+    if (!entry) return;
+    pending.delete(id);
+    if (result.error) entry.reject(Error(result.error));
+    else entry.resolve(responseObject(result));
+  };
+  globalThis.__pendingCount = () => pending.size + pendingTests;
+  const reportError = e => { globalThis.__scriptError = String(e && (e.stack || e.message) || e); };
+  function responseObject(r) {
+    const h = new Map(Object.entries(r.headers || {}).map(([k,v])=>[k.toLowerCase(),v]));
+    return {
+      code:r.code, status:r.status, responseTime:r.responseTime,
+      text:()=>r.body, json:()=>JSON.parse(r.body),
+      headers:{get:k=>h.get(String(k).toLowerCase()), has:k=>h.has(String(k).toLowerCase()), toObject:()=>Object.fromEntries(h)}
+    };
+  }
+  function sendRequest(config, callback) {
+    const id = __startRequest(JSON.stringify(replace(config)));
+    if (id < 0) return Promise.reject(Error('Script request limit exceeded'));
+    const promise = new Promise((resolve,reject)=>pending.set(id,{resolve,reject}));
+    if (typeof callback === 'function') {
+      promise.then(r=>callback(null,r), e=>callback(e,null)).catch(reportError);
+    }
+    return promise;
+  }
   const headers = new Map(input.headers.map(([k,v]) => [k.toLowerCase(), v]));
   const requestHeaderMap = new Map(input.requestHeaders.map(([k,v]) => [k.toLowerCase(), v]));
   const stringify = v => typeof v === 'string' ? v : JSON.stringify(v) ?? String(v);
@@ -20,7 +53,7 @@
     unset: k => unset(map,unsetKind,k),
     clear: () => { for (const k of [...map.keys()]) unset(map,unsetKind,k); },
     toObject: () => Object.fromEntries(map),
-    replaceIn: s => replace(String(s))
+    replaceIn: s => replace(s, k => map.has(k) ? map.get(k) : dynamic(k))
   });
   const dynamic = k => {
     switch(k) {
@@ -37,17 +70,23 @@
       default: return undefined;
     }
   };
-  const get = k => local.has(k) ? local.get(k) : env.has(k) ? env.get(k) : dynamic(k);
-  function replace(s) {
-    return s.replace(/\{\{([^{}]+)\}\}/g, (all,k) => get(k.trim()) ?? all);
+  const get = k => {
+    for (const map of [local, data, env, collection, globals]) if (map.has(k)) return map.get(k);
+    return dynamic(k);
+  };
+  function replace(s, resolve = get) {
+    if (Array.isArray(s)) return s.map(v => replace(v, resolve));
+    if (s && typeof s === 'object') return Object.fromEntries(Object.entries(s).map(([k,v])=>[k,replace(v,resolve)]));
+    if (typeof s !== 'string') return s;
+    return s.replace(/\{\{([^{}]+)\}\}/g, (all,k) => resolve(k.trim()) ?? all);
   }
   const variables = {
     get: k => get(String(k)),
     has: k => get(String(k)) !== undefined,
     set: (k,v) => set(local,'local_set',k,v),
     unset: k => unset(local,'local_unset',k),
-    toObject: () => Object.fromEntries([...env, ...local]),
-    replaceIn: s => replace(String(s))
+    toObject: () => Object.fromEntries([...globals, ...collection, ...env, ...data, ...local]),
+    replaceIn: s => replace(s)
   };
   const headerApi = {
     get: k => headers.get(String(k).toLowerCase()),
@@ -67,42 +106,17 @@
     add(h) { this.upsert(h); }
   };
   const fail = msg => { throw Error(msg || 'Assertion failed'); };
-  const equal = (a,b) => Object.is(a,b) || (typeof a === 'object' && typeof b === 'object' && JSON.stringify(a) === JSON.stringify(b));
-  function expect(actual, message) {
-    let negate = false, deep = false;
-    const check = (ok, desc) => { if (negate ? ok : !ok) fail(message || ('Expected '+String(actual)+' '+(negate?'not ':'')+desc)); return chain; };
-    const chain = {};
-    for (const key of ['to','be','been','is','that','which','and','has','have','with','at','of','same','but','does','still','also'])
-      Object.defineProperty(chain,key,{get:()=>chain});
-    Object.defineProperty(chain,'not',{get:()=>{negate=!negate;return chain;}});
-    Object.defineProperty(chain,'deep',{get:()=>{deep=true;return chain;}});
-    const predicates = {
-      ok:()=>!!actual, true:()=>actual===true, false:()=>actual===false,
-      null:()=>actual===null, undefined:()=>actual===undefined,
-      exist:()=>actual!==null && actual!==undefined, exists:()=>actual!==null && actual!==undefined,
-      empty:()=>actual != null && (typeof actual.length === 'number' ? actual.length===0 : Object.keys(actual).length===0),
-      finite:()=>Number.isFinite(actual)
-    };
-    for (const [k,f] of Object.entries(predicates))
-      Object.defineProperty(chain,k,{get:()=>check(f(),k)});
-    chain.equal = chain.equals = chain.eq = v => check(deep ? equal(actual,v) : actual===v, 'to equal '+String(v));
-    chain.eql = chain.eqls = v => check(equal(actual,v), 'to deeply equal '+String(v));
-    chain.above = chain.greaterThan = chain.gt = v => check(actual>v,'to be above '+v);
-    chain.below = chain.lessThan = chain.lt = v => check(actual<v,'to be below '+v);
-    chain.least = chain.gte = v => check(actual>=v,'to be at least '+v);
-    chain.most = chain.lte = v => check(actual<=v,'to be at most '+v);
-    chain.include = chain.includes = chain.contain = v => check(actual != null && (typeof actual.includes === 'function' ? actual.includes(v) : v && typeof v === 'object' && Object.keys(v).every(k=>equal(actual[k],v[k]))),'to include '+String(v));
-    chain.match = chain.matches = r => check(r.test(actual),'to match '+r);
-    chain.a = chain.an = t => check(t==='array' ? Array.isArray(actual) : t==='null' ? actual===null : typeof actual===t,'to be a '+t);
-    chain.property = function(k,v) {
-      const ok = actual != null && k in Object(actual) && (arguments.length < 2 || equal(actual[k],v));
-      return check(ok,'to have property '+k);
-    };
-    chain.lengthOf = chain.length = n => check(actual != null && actual.length===n,'to have length '+n);
-    chain.oneOf = a => check(a.includes(actual),'to be one of '+a);
-    return chain;
-  }
+  const expect = globalThis.chai.expect;
   const pm = {
+    sendRequest,
+    globals: scope(globals,'global_set','global_unset'),
+    collectionVariables: {
+      ...scope(collection,'collection_set','collection_unset'),
+      set(k,v) {
+        if (!input.collectionAvailable) throw Error('No collection is associated with this request');
+        set(collection,'collection_set',k,v);
+      }
+    },
     environment: {
       ...scope(env,'env_set','env_unset'),
       set(k,v) {
@@ -111,15 +125,18 @@
       }
     },
     variables,
-    iterationData: {get:()=>undefined, has:()=>false, toObject:()=>({})},
+    iterationData: {get:k=>data.get(String(k)), has:k=>data.has(String(k)), toObject:()=>Object.fromEntries(data)},
     expect,
     test(name, fn) {
+      const pass = () => effects.push({kind:'test',name:String(name),passed:true});
+      const failTest = e => effects.push({kind:'test',name:String(name)+': '+String(e && e.message || e),passed:false});
       try {
-        const result = fn();
-        if (result && typeof result.then === 'function') fail('Async tests are not supported');
-        effects.push({kind:'test',name:String(name),passed:true});
-      }
-      catch (e) { effects.push({kind:'test',name:String(name)+': '+String(e.message || e),passed:false}); }
+        const result = fn.length ? new Promise((resolve,reject)=>fn(err=>err ? reject(err) : resolve())) : fn();
+        if (result && typeof result.then === 'function') {
+          pendingTests++;
+          Promise.resolve(result).then(pass,failTest).finally(()=>pendingTests--);
+        } else pass();
+      } catch (e) { failTest(e); }
     },
     request: {url:input.url, headers:requestHeaders, body:{raw:input.body, update(v) {
       const body = typeof v === 'string' ? v : v && v.raw;

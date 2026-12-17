@@ -15,6 +15,7 @@ Options:
   --request <NAME>   Send only the requests with this name or id
   --env <NAME>       Expand {{variables}} from this saved environment (name or id)
   --var <KEY=VALUE>  Set a variable, over --env; repeatable
+  --iteration-data <FILE>  Run once per JSON array or CSV row
   --timeout <MS>     Timeout per request, in milliseconds [default: 30000]
   --insecure         Accept invalid TLS certificates
   --no-scripts       Don't run pre-request and test scripts
@@ -41,6 +42,7 @@ pub(crate) struct RunOptions {
     pub(crate) request: Option<String>,
     pub(crate) env: Option<String>,
     pub(crate) vars: Vec<(String, String)>,
+    pub(crate) iteration_data: Option<PathBuf>,
     pub(crate) timeout: Duration,
     pub(crate) insecure: bool,
     pub(crate) scripts: bool,
@@ -76,6 +78,7 @@ fn parse_run(mut args: impl Iterator<Item = String>) -> Result<RunOptions, Strin
         request: None,
         env: None,
         vars: Vec::new(),
+        iteration_data: None,
         timeout: Duration::from_secs(30),
         insecure: false,
         scripts: true,
@@ -105,6 +108,7 @@ fn parse_run(mut args: impl Iterator<Item = String>) -> Result<RunOptions, Strin
                     .ok_or_else(|| format!("--var takes KEY=VALUE, not '{var}'"))?;
                 options.vars.push((key.to_owned(), value.to_owned()));
             }
+            "--iteration-data" => options.iteration_data = Some(PathBuf::from(value()?)),
             "--timeout" => {
                 let ms = value()?;
                 let ms: u64 = ms

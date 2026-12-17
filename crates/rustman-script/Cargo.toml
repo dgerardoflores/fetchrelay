@@ -12,6 +12,7 @@ rustman-core.workspace = true
 rustman-engine.workspace = true
 serde_json.workspace = true
 rquickjs = "0.9"
+reqwest = { workspace = true, features = ["blocking"] }
 
 [lints]
 workspace = true

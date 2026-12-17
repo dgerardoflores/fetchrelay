@@ -7,11 +7,12 @@ use crate::rows::decode;
 
 pub(crate) fn all(conn: &Connection) -> Result<Vec<Collection>, DbError> {
     let mut stmt = conn
-        .prepare("SELECT id, name, created_at, source FROM collections ORDER BY created_at ASC")?;
+        .prepare("SELECT id, name, created_at, source, variables FROM collections ORDER BY created_at ASC")?;
     let rows = stmt.query_map([], |r| {
         let id: String = r.get(0)?;
         let source: Option<String> = r.get(3)?;
         Ok(Collection {
+            variables: r.get::<_, Option<String>>(4)?.and_then(|json| decode(&json, "variables of collection", &id)).unwrap_or_default(),
             source: source.and_then(|json| decode(&json, "source of collection", &id)),
             id,
             name: r.get(1)?,
@@ -23,8 +24,8 @@ pub(crate) fn all(conn: &Connection) -> Result<Vec<Collection>, DbError> {
 
 pub(crate) fn insert(conn: &Connection, c: &Collection) -> Result<(), DbError> {
     conn.execute(
-        "INSERT INTO collections (id, name, created_at, source) VALUES (?1, ?2, ?3, ?4)",
-        params![c.id, c.name, c.created_at, source_json(c.source.as_ref())?],
+        "INSERT INTO collections (id, name, created_at, source, variables) VALUES (?1, ?2, ?3, ?4, ?5)",
+        params![c.id, c.name, c.created_at, source_json(c.source.as_ref())?, serde_json::to_string(&c.variables)?],
     )?;
     Ok(())
 }
@@ -32,9 +33,9 @@ pub(crate) fn insert(conn: &Connection, c: &Collection) -> Result<(), DbError> {
 /// Inserts `c`, or renames the collection with its id and sets its source.
 pub(crate) fn upsert(conn: &Connection, c: &Collection) -> Result<(), DbError> {
     conn.execute(
-        "INSERT INTO collections (id, name, created_at, source) VALUES (?1, ?2, ?3, ?4) \
-         ON CONFLICT(id) DO UPDATE SET name = excluded.name, source = excluded.source",
-        params![c.id, c.name, c.created_at, source_json(c.source.as_ref())?],
+        "INSERT INTO collections (id, name, created_at, source, variables) VALUES (?1, ?2, ?3, ?4, ?5) \
+         ON CONFLICT(id) DO UPDATE SET name = excluded.name, source = excluded.source, variables = excluded.variables",
+        params![c.id, c.name, c.created_at, source_json(c.source.as_ref())?, serde_json::to_string(&c.variables)?],
     )?;
     Ok(())
 }

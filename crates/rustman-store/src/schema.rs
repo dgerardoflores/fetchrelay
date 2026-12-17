@@ -15,6 +15,7 @@ const MIGRATIONS: &[Migration] = &[
     request_placement,
     history_by_time,
     collection_source,
+    script_variables,
 ];
 
 /// Opens (creating if needed) `rustman.db` in `data_dir` and brings its
@@ -129,6 +130,11 @@ fn history_by_time(tx: &Transaction<'_>) -> rusqlite::Result<()> {
 /// Where a collection was imported from, as JSON; `NULL` for the rest.
 fn collection_source(tx: &Transaction<'_>) -> rusqlite::Result<()> {
     add_column(tx, "collections", "source", "TEXT")
+}
+
+fn script_variables(tx: &Transaction<'_>) -> rusqlite::Result<()> {
+    add_column(tx, "collections", "variables", "TEXT")?;
+    tx.execute_batch("CREATE TABLE IF NOT EXISTS script_globals (id INTEGER PRIMARY KEY CHECK (id = 1), data TEXT NOT NULL)")
 }
 
 /// Adds a column unless it is already there, which it is in databases that

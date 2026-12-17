@@ -421,6 +421,7 @@ pub fn sample_collection() -> ImportedCollection {
 
     ImportedCollection {
         collection: Collection {
+            variables: Vec::new(),
             id: COLLECTION_ID.into(),
             name: "Storefront API".into(),
             created_at: 1_785_000_000_000,
@@ -464,6 +465,7 @@ pub fn second_collection() -> ImportedCollection {
     req.collection_id = "col-auth".into();
     ImportedCollection {
         collection: Collection {
+            variables: Vec::new(),
             id: "col-auth".into(),
             name: "Auth service".into(),
             created_at: 1_785_000_100_000,

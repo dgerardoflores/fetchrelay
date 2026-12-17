@@ -14,6 +14,7 @@ use crate::domain::history::HistoryEntry;
 /// Everything a workspace holds.
 #[derive(Debug, Clone, Default)]
 pub struct Workspace {
+    pub globals: Vec<(String, String)>,
     /// Oldest first.
     pub collections: Vec<Collection>,
     /// By manual order.
@@ -27,6 +28,7 @@ pub struct Workspace {
 /// One write to a workspace.
 #[derive(Debug, Clone)]
 pub enum Change {
+    PutGlobals(Vec<(String, String)>),
     /// Adds a collection, or renames the one with its id and sets its
     /// source.
     PutCollection(Collection),

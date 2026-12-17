@@ -133,6 +133,7 @@ pub fn strip_source_secrets(source: &mut CollectionSource) {
 /// [`strip_secrets`] for every request in `collection`, folders included,
 /// and [`strip_source_secrets`] for its source.
 pub fn strip_collection_secrets(collection: &mut ImportedCollection) {
+    for (_, value) in &mut collection.collection.variables { value.clear(); }
     if let Some(source) = &mut collection.collection.source {
         strip_source_secrets(source);
     }

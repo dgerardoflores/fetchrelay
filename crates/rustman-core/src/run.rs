@@ -12,7 +12,7 @@ use crate::domain::headers::Headers;
 use crate::domain::model::{Request, Scripts};
 use crate::domain::resolved::ResolvedRequest;
 use crate::domain::response::{HttpResponse, Redirect};
-use crate::script::{ScriptHost, ScriptsOutcome, effective_environment, prepare, run_tests_with_locals};
+use crate::script::{ScriptHost, ScriptScopes, ScriptsOutcome, scoped_environment, prepare_with_scopes_and_locals, run_tests_with_scopes};
 
 /// How a request is sent.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -161,11 +161,27 @@ impl<T: HttpTransport, C: Clock> Runner<T, C> {
         &self,
         host: &impl ScriptHost,
         global: &Scripts,
-        mut request: Request,
-        mut env: Option<&mut AppEnvironment>,
+        request: Request,
+        env: Option<&mut AppEnvironment>,
     ) -> Run {
-        let pre_request = prepare(host, &global.pre_request, &mut request, env.as_deref_mut());
-        let effective = effective_environment(env.as_deref(), &pre_request.locals);
+        self.run_with_scopes(host, global, request, env, &ScriptScopes::default()).await
+    }
+
+    /// Run with the workspace and collection scopes supplied by the caller.
+    pub async fn run_with_scopes(
+        &self, host: &impl ScriptHost, global: &Scripts, request: Request,
+        env: Option<&mut AppEnvironment>, scopes: &ScriptScopes,
+    ) -> Run {
+        self.run_with_scopes_and_locals(host, global, request, env, scopes, &[]).await
+    }
+
+    /// Run with values carried through a collection run.
+    pub async fn run_with_scopes_and_locals(
+        &self, host: &impl ScriptHost, global: &Scripts, mut request: Request,
+        mut env: Option<&mut AppEnvironment>, scopes: &ScriptScopes, locals: &[(String, String)],
+    ) -> Run {
+        let pre_request = prepare_with_scopes_and_locals(host, &global.pre_request, &mut request, env.as_deref_mut(), scopes, locals);
+        let effective = scoped_environment(env.as_deref(), &pre_request.scopes, &pre_request.locals);
         let sent = request.resolve(effective.as_ref());
         let url = sent.full_url();
         if pre_request.error.is_some() {
@@ -178,7 +194,7 @@ impl<T: HttpTransport, C: Clock> Runner<T, C> {
             };
         }
         let response = HttpResponse::from(self.execute(sent).await);
-        let tests = run_tests_with_locals(host, &global.test, &request, &response, env, &pre_request.locals);
+        let tests = run_tests_with_scopes(host, &global.test, &request, &response, env, &pre_request.locals, &pre_request.scopes);
         Run {
             request,
             url,

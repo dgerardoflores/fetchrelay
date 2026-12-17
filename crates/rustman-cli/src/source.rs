@@ -12,6 +12,7 @@ use crate::args::RunOptions;
 
 /// The collections to run and the environment to run them with.
 pub(crate) struct Loaded {
+    pub(crate) script_globals: Vec<(String, String)>,
     pub(crate) collections: Vec<ImportedCollection>,
     /// The app's global scripts, for a collection saved in the app.
     pub(crate) global: Scripts,
@@ -51,7 +52,9 @@ pub(crate) fn load(options: &RunOptions) -> Result<Loaded, String> {
         env.variables.entry(key).or_insert(value);
     }
     env.variables.extend(options.vars.iter().cloned());
+    let script_globals = workspace.map(|ws| ws.globals.clone()).unwrap_or_default();
     Ok(Loaded {
+        script_globals,
         collections: outcome.collections,
         global,
         env,

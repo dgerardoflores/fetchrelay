@@ -2,6 +2,7 @@
 //! command line, for scripts and CI.
 
 mod args;
+mod iteration;
 mod report;
 mod source;
 
@@ -12,7 +13,7 @@ use rustman_core::domain::collection::SavedRequest;
 use rustman_core::domain::group::ImportedCollection;
 use rustman_core::domain::model::Request;
 use rustman_core::run::{Runner, SendOptions};
-use rustman_core::script::{Effect, ScriptError, ScriptHost, ScriptInput};
+use rustman_core::script::{Effect, ScriptError, ScriptHost, ScriptInput, ScriptScopes};
 use rustman_http::{ReqwestTransport, TlsOptions, try_build_client};
 use rustman_script::Engine;
 
@@ -123,16 +124,36 @@ fn run(options: &RunOptions) -> Result<usize, String> {
         enabled: options.scripts,
     };
     let mut env = loaded.env;
+    let mut globals = loaded.script_globals;
+    let mut collections: std::collections::HashMap<_, _> = loaded.collections.iter()
+        .map(|c| (c.collection.id.clone(), c.collection.variables.clone())).collect();
+    let rows = match &options.iteration_data {
+        Some(path) => iteration::load(path)?,
+        None => vec![Vec::new()],
+    };
+    let mut locals = Vec::new();
     let mut out = io::stdout().lock();
-    let mut outcomes = Vec::with_capacity(requests.len());
-    for saved in requests {
-        let request = Request::from(saved.clone());
-        let run = runtime.block_on(runner.run(&host, &loaded.global, request, Some(&mut env)));
-        let outcome = Outcome::new(&saved.name, run);
-        if !options.json {
-            report::line(&mut out, &outcome).map_err(output_error)?;
+    let mut outcomes = Vec::new();
+    for data in rows {
+        for saved in &requests {
+            let request = Request::from((*saved).clone());
+            let scopes = ScriptScopes {
+                globals: globals.clone(),
+                collection_available: true,
+                collection: collections.get(&saved.collection_id).cloned().unwrap_or_default(),
+                data: data.clone(),
+            };
+            let run = runtime.block_on(runner.run_with_scopes_and_locals(&host, &loaded.global, request, Some(&mut env), &scopes, &locals));
+            let updated = if run.response.is_some() { &run.tests } else { &run.pre_request };
+            globals.clone_from(&updated.scopes.globals);
+            collections.insert(saved.collection_id.clone(), updated.scopes.collection.clone());
+            locals.clone_from(&updated.locals);
+            let outcome = Outcome::new(&saved.name, run);
+            if !options.json {
+                report::line(&mut out, &outcome).map_err(output_error)?;
+            }
+            outcomes.push(outcome);
         }
-        outcomes.push(outcome);
     }
     if options.json {
         report::json(&mut out, &outcomes)

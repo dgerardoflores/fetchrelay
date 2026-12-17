@@ -2,7 +2,7 @@ use std::time::Duration;
 
 use iced::Task;
 use rustman_core::run::{Runner, SendOptions};
-use rustman_core::script::{effective_environment, prepare};
+use rustman_core::script::{scoped_environment, prepare_with_scopes};
 use rustman_core::store::{Change, WorkspaceStore};
 
 use crate::{
@@ -62,9 +62,11 @@ fn fail_before_sending(state: &mut AppState, error: String) {
 pub(crate) fn send_request(state: &mut AppState) -> Task<Message> {
     let global_script = state.global_pre_request_editor.text();
     let mut model = state.tabs.active_tab().to_request();
+    let scopes = scripting::scopes(state, model.collection_id.as_str());
     let env = state.environments.iter_mut().find(|e| e.is_active);
     let env_id = env.as_ref().map(|e| e.id.clone());
-    let scripts = prepare(&Engine, &global_script, &mut model, env);
+    let scripts = prepare_with_scopes(&Engine, &global_script, &mut model, env, &scopes);
+    scripting::save_scopes(state, model.collection_id.as_str(), &scopes, &scripts.scopes);
     scripting::save_env_changes(state, env_id.as_deref(), &scripts);
     let tab = state.tabs.active_tab_mut();
     tab.set_script_logs(scripts.logs);
@@ -75,7 +77,8 @@ pub(crate) fn send_request(state: &mut AppState) -> Task<Message> {
         return Task::none();
     }
     let locals = scripts.locals;
-    let active_env = effective_environment(state.active_env(), &locals);
+    let scopes = scripts.scopes;
+    let active_env = scoped_environment(state.active_env(), &scopes, &locals);
     let client = match state.http() {
         Ok(client) => client.clone(),
         Err(e) => {
@@ -101,7 +104,7 @@ pub(crate) fn send_request(state: &mut AppState) -> Task<Message> {
                 biased;
                 _ = cancel.cancelled() => None,
                 execution = runner.execute(model.resolve(active_env.as_ref())) => {
-                    Some(HttpResult { tab_id, env_id, locals, request: model, response: execution.into() })
+                    Some(HttpResult { tab_id, env_id, locals, scopes, request: model, response: execution.into() })
                 }
             }
         },

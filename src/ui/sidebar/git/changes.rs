@@ -216,6 +216,7 @@ mod tests {
     #[test]
     fn changed_files_are_named_by_their_collection() {
         let collections = vec![Collection {
+            variables: Vec::new(),
             id: "c1".into(),
             name: "Acme API".into(),
             created_at: 0,

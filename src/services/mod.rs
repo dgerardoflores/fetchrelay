@@ -26,6 +26,7 @@ pub mod http {
         /// whichever is active by the time the response lands.
         pub env_id: Option<String>,
         pub locals: Vec<(String, String)>,
+        pub scopes: rustman_core::script::ScriptScopes,
         /// The request as sent, after the pre-request scripts' changes.
         pub request: Request,
         pub response: HttpResponse,

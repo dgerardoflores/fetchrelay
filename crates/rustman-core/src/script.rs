@@ -13,11 +13,21 @@ use crate::domain::model::{BodyKind, Request};
 use crate::domain::request::KeyValue;
 use crate::domain::response::HttpResponse;
 
+/// Variables outside the selected environment, in increasing precedence.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct ScriptScopes {
+    pub globals: Vec<(String, String)>,
+    pub collection_available: bool,
+    pub collection: Vec<(String, String)>,
+    pub data: Vec<(String, serde_json::Value)>,
+}
+
 /// What a script can read.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct ScriptInput {
     pub env: Vec<(String, String)>,
     pub env_available: bool,
+    pub scopes: ScriptScopes,
     /// Request-local variables, shared across the scripts of a send.
     pub locals: Vec<(String, String)>,
     /// The request's enabled headers before it is sent; the response's after.
@@ -42,6 +52,10 @@ pub struct ScriptResponse {
 pub enum Effect {
     SetEnv { name: String, value: String },
     UnsetEnv { name: String },
+    SetGlobal { name: String, value: String },
+    UnsetGlobal { name: String },
+    SetCollection { name: String, value: String },
+    UnsetCollection { name: String },
     SetLocal { name: String, value: String },
     UnsetLocal { name: String },
     SetHeader { name: String, value: String },
@@ -119,6 +133,7 @@ pub struct TestResult {
 pub struct ScriptsOutcome {
     /// Request-local values. These are never saved to an environment.
     pub locals: Vec<(String, String)>,
+    pub scopes: ScriptScopes,
     /// Headers set, in order, to add to the outgoing request.
     pub headers: Vec<(String, String)>,
     /// The body last set, to send instead of the request's.
@@ -149,6 +164,27 @@ pub fn effective_environment(
     });
     effective.variables.extend(locals.iter().cloned());
     Some(effective)
+}
+
+/// Resolve all scopes in Postman precedence order.
+pub fn scoped_environment(
+    env: Option<&AppEnvironment>,
+    scopes: &ScriptScopes,
+    locals: &[(String, String)],
+) -> Option<AppEnvironment> {
+    let mut effective = effective_environment(None, &scopes.globals);
+    if let Some(out) = &mut effective {
+        out.variables.extend(scopes.collection.iter().cloned());
+    } else {
+        effective = effective_environment(None, &scopes.collection);
+    }
+    if let Some(env) = env {
+        effective.get_or_insert_with(|| env.clone()).variables.extend(env.variables.clone());
+    }
+    let values: Vec<_> = scopes.data.iter().map(|(key, value)| {
+        (key.clone(), value.as_str().map_or_else(|| value.to_string(), str::to_owned))
+    }).chain(locals.iter().cloned()).collect();
+    effective_environment(effective.as_ref(), &values)
 }
 
 impl ScriptsOutcome {
@@ -201,6 +237,7 @@ impl ScriptInput {
         Self {
             env: env_pairs(env),
             env_available: env.is_some(),
+            scopes: ScriptScopes::default(),
             locals: Vec::new(),
             headers: enabled_pairs(&request.headers),
             request_headers: enabled_pairs(&request.headers),
@@ -242,6 +279,7 @@ impl Sent {
         ScriptInput {
             env: env_pairs(env),
             env_available: env.is_some(),
+            scopes: ScriptScopes::default(),
             locals: Vec::new(),
             headers: response
                 .headers
@@ -269,7 +307,23 @@ pub fn prepare(
     request: &mut Request,
     env: Option<&mut AppEnvironment>,
 ) -> ScriptsOutcome {
-    let outcome = run_pre_request(host, global, request, env);
+    prepare_with_scopes(host, global, request, env, &ScriptScopes::default())
+}
+
+/// Prepare a request with its workspace and collection variables.
+pub fn prepare_with_scopes(
+    host: &impl ScriptHost, global: &str, request: &mut Request,
+    env: Option<&mut AppEnvironment>, scopes: &ScriptScopes,
+) -> ScriptsOutcome {
+    prepare_with_scopes_and_locals(host, global, request, env, scopes, &[])
+}
+
+/// Prepare with local values carried from an earlier request in a collection run.
+pub fn prepare_with_scopes_and_locals(
+    host: &impl ScriptHost, global: &str, request: &mut Request,
+    env: Option<&mut AppEnvironment>, scopes: &ScriptScopes, locals: &[(String, String)],
+) -> ScriptsOutcome {
+    let outcome = run_pre_request_with_scopes(host, global, request, env, scopes, locals);
     if outcome.error.is_none() {
         outcome.apply_to(request);
     }
@@ -278,11 +332,19 @@ pub fn prepare(
 
 /// The pre-request scripts in order; the second sees the headers and body
 /// the first set.
+#[cfg(test)]
 fn run_pre_request(
     host: &impl ScriptHost,
     global: &str,
     request: &Request,
     env: Option<&mut AppEnvironment>,
+) -> ScriptsOutcome {
+    run_pre_request_with_scopes(host, global, request, env, &ScriptScopes::default(), &[])
+}
+
+fn run_pre_request_with_scopes(
+    host: &impl ScriptHost, global: &str, request: &Request,
+    env: Option<&mut AppEnvironment>, scopes: &ScriptScopes, locals: &[(String, String)],
 ) -> ScriptsOutcome {
     let scripts = [
         (ScriptSource::GlobalPreRequest, global),
@@ -291,7 +353,7 @@ fn run_pre_request(
             request.scripts.pre_request.as_str(),
         ),
     ];
-    run_scripts(host, &scripts, env, |done, env| {
+    run_scripts_with_scopes(host, &scripts, env, locals, scopes, |done, env| {
         if done.headers.is_empty() && done.body.is_none() {
             return ScriptInput::pre_request(request, env);
         }
@@ -322,41 +384,44 @@ pub fn run_tests_with_locals(
     env: Option<&mut AppEnvironment>,
     locals: &[(String, String)],
 ) -> ScriptsOutcome {
+    run_tests_with_scopes(host, global, request, response, env, locals, &ScriptScopes::default())
+}
+
+/// Run response scripts with the scopes established by the pre-request phase.
+pub fn run_tests_with_scopes(
+    host: &impl ScriptHost, global: &str, request: &Request, response: &HttpResponse,
+    env: Option<&mut AppEnvironment>, locals: &[(String, String)], scopes: &ScriptScopes,
+) -> ScriptsOutcome {
     let scripts = [
         (ScriptSource::GlobalTest, global),
         (ScriptSource::Test, request.scripts.test.as_str()),
     ];
     // As sent, before a test script changes a variable it was sent with.
-    let effective = effective_environment(env.as_deref(), locals);
+    let effective = scoped_environment(env.as_deref(), scopes, locals);
     let sent = Sent::of(request, effective.as_ref());
-    run_scripts_with_locals(host, &scripts, env, locals, |_, env| {
+    run_scripts_with_scopes(host, &scripts, env, locals, scopes, |_, env| {
         sent.input(request, env, response)
     })
 }
 
-/// Runs the non-blank `scripts` in order until one fails, each with the
-/// input `input` builds from what ran before it and the environment as it
-/// left it.
-fn run_scripts(
-    host: &impl ScriptHost,
-    scripts: &[(ScriptSource, &str)],
-    env: Option<&mut AppEnvironment>,
-    input: impl FnMut(&ScriptsOutcome, Option<&AppEnvironment>) -> ScriptInput,
-) -> ScriptsOutcome {
-    run_scripts_with_locals(host, scripts, env, &[], input)
+fn set_pair(pairs: &mut Vec<(String, String)>, name: String, value: String) {
+    pairs.retain(|(key, _)| key != &name);
+    pairs.push((name, value));
 }
 
-fn run_scripts_with_locals(
+fn run_scripts_with_scopes(
     host: &impl ScriptHost,
     scripts: &[(ScriptSource, &str)],
     mut env: Option<&mut AppEnvironment>,
     locals: &[(String, String)],
+    scopes: &ScriptScopes,
     mut input: impl FnMut(&ScriptsOutcome, Option<&AppEnvironment>) -> ScriptInput,
 ) -> ScriptsOutcome {
-    let mut outcome = ScriptsOutcome { locals: locals.to_vec(), ..ScriptsOutcome::default() };
+    let mut outcome = ScriptsOutcome { locals: locals.to_vec(), scopes: scopes.clone(), ..ScriptsOutcome::default() };
     for &(script, source) in scripts.iter().filter(|(_, s)| !s.trim().is_empty()) {
         let mut script_input = input(&outcome, env.as_deref());
         script_input.locals.clone_from(&outcome.locals);
+        script_input.scopes.clone_from(&outcome.scopes);
         let effects = match host.run(source, script_input) {
             Ok(effects) => effects,
             Err(e) => {
@@ -372,6 +437,10 @@ fn run_scripts_with_locals(
                         outcome.env_changed = true;
                     }
                 }
+                Effect::SetGlobal { name, value } => set_pair(&mut outcome.scopes.globals, name, value),
+                Effect::UnsetGlobal { name } => outcome.scopes.globals.retain(|(key, _)| key != &name),
+                Effect::SetCollection { name, value } => set_pair(&mut outcome.scopes.collection, name, value),
+                Effect::UnsetCollection { name } => outcome.scopes.collection.retain(|(key, _)| key != &name),
                 Effect::UnsetEnv { name } => {
                     if let Some(env) = env.as_deref_mut() {
                         outcome.env_changed |= env.variables.remove(&name).is_some();

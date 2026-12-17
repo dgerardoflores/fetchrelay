@@ -81,6 +81,7 @@ pub struct AppState {
     pub window_prefs: WindowPrefs,
     pub sidebar: SidebarState,
     pub collections: Vec<Collection>,
+    pub script_globals: Vec<(String, String)>,
     /// Folder nodes under collections — `Collection → Backend → Resource`
     /// (issue #53). Flat list; tree shape comes from each group's parent.
     pub groups: Vec<crate::domain::group::Group>,

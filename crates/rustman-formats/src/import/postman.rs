@@ -5,7 +5,6 @@ use serde_json::{Value, json};
 
 use rustman_core::domain::{
     collection::{Collection, SavedRequest},
-    environment::AppEnvironment,
     group::{ImportedCollection, ImportedGroup},
     request::{
         ApiKeyLocation, AuthType, BodyType, FormField, FormFieldType, HttpMethod, KeyValue,
@@ -406,22 +405,12 @@ fn variables(list: Option<&Value>) -> Vec<(String, String)> {
 // ── Import ────────────────────────────────────────────────────────────────────
 
 /// A v2.0 or v2.1 collection file, with warnings for what it held that
-/// Rustman can't represent. The collection's variables come as an
-/// environment named after it.
+/// Rustman can't represent. Collection variables stay with the collection.
 pub fn import(json: &str) -> Result<ImportOutcome, String> {
     let file: PostmanCollection =
         serde_json::from_str(json).map_err(|e| format!("Invalid Postman JSON: {e}"))?;
-    let variables = variables(file.variable.as_ref());
     let (collection, warnings) = convert(file);
-    let environments = (!variables.is_empty())
-        .then(|| AppEnvironment {
-            id: uuid::Uuid::new_v4().to_string(),
-            name: collection.collection.name.clone(),
-            variables: variables.into_iter().collect(),
-            is_active: false,
-        })
-        .into_iter()
-        .collect();
+    let environments = Vec::new();
     Ok(ImportOutcome {
         collections: vec![collection],
         environments,
@@ -433,7 +422,8 @@ pub fn import(json: &str) -> Result<ImportOutcome, String> {
 /// The collection a parsed file describes, plus warnings about what it
 /// held that Rustman can't represent.
 fn convert(file: PostmanCollection) -> (ImportedCollection, Vec<String>) {
-    let collection = Collection::new(file.info.name);
+    let mut collection = Collection::new(file.info.name);
+    collection.variables = variables(file.variable.as_ref());
     let mut importer = Importer {
         collection_id: collection.id.clone(),
         warnings: Vec::new(),
@@ -910,6 +900,7 @@ pub fn export(imported: &ImportedCollection, options: ExportOptions) -> String {
             "name": imported.collection.name,
             "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
         },
+        "variable": imported.collection.variables.iter().map(|(key, value)| json!({"key": key, "value": value})).collect::<Vec<_>>(),
         "item": export_items(&imported.groups, &imported.requests),
     });
 
@@ -1263,36 +1254,21 @@ mod import_export_tests {
     }
 
     #[test]
-    fn collection_variables_import_as_an_environment() {
+    fn collection_variables_stay_with_the_collection() {
         let outcome = import(&fixture("postman-v2.1-storefront.json")).unwrap();
-        let [env] = outcome.environments.as_slice() else {
-            panic!("{:?}", outcome.environments);
-        };
-        assert_eq!(env.name, outcome.collections[0].collection.name);
-        assert!(!env.is_active);
-        let mut vars: Vec<(&str, &str)> = env
-            .variables
-            .iter()
-            .map(|(k, v)| (k.as_str(), v.as_str()))
-            .collect();
+        assert!(outcome.environments.is_empty());
+        let mut vars = outcome.collections[0].collection.variables.clone();
         vars.sort_unstable();
-        assert_eq!(
-            vars,
-            [("base_url", "https://api.example.com/v1"), ("token", "")]
-        );
+        assert_eq!(vars, [("base_url".into(), "https://api.example.com/v1".into()), ("token".into(), "".into())]);
 
         let outcome = import(
             r#"{"info": {"name": "c"}, "item": [], "variable": [
                 {"key": "n", "value": 3}, {"key": "off", "value": "x", "disabled": true},
                 {"value": "keyless"}, "junk"]}"#,
-        )
-        .unwrap();
-        assert_eq!(
-            outcome.environments[0].variables,
-            [("n".to_owned(), "3".to_owned())].into()
-        );
+        ).unwrap();
+        assert_eq!(outcome.collections[0].collection.variables, [("n".into(), "3".into())]);
         let outcome = import(r#"{"info": {"name": "c"}, "item": [], "variable": {}}"#).unwrap();
-        assert!(outcome.environments.is_empty());
+        assert!(outcome.collections[0].collection.variables.is_empty());
     }
 
     #[test]

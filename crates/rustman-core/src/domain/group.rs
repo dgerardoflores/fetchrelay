@@ -205,6 +205,7 @@ mod tests {
         ];
 
         let collection = Collection {
+            variables: Vec::new(),
             id: "c".into(),
             name: "c".into(),
             created_at: 0,

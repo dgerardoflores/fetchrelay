@@ -11,6 +11,8 @@ fn default_jwt_algo() -> String {
 /// A named top-level container of requests and groups.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct Collection {
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub variables: Vec<(String, String)>,
     pub id: String,
     pub name: String,
     /// Milliseconds since the Unix epoch; collections list oldest first.
@@ -70,6 +72,7 @@ impl Collection {
     /// An empty collection with a fresh id, created now.
     pub fn new(name: String) -> Self {
         Self {
+            variables: Vec::new(),
             id: uuid::Uuid::new_v4().to_string(),
             name,
             created_at: crate::time::now_millis(),

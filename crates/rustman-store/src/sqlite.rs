@@ -52,6 +52,7 @@ impl WorkspaceStore for SqliteStore {
         // One snapshot, so a concurrent writer can't be seen half done.
         Ok(atomically(conn, || {
             Ok(Workspace {
+                globals: globals(conn)?,
                 collections: collections::all(conn)?,
                 groups: groups::all(conn)?,
                 requests: requests::all(conn)?,
@@ -68,8 +69,21 @@ impl WorkspaceStore for SqliteStore {
     }
 }
 
+fn globals(conn: &Connection) -> Result<Vec<(String, String)>, DbError> {
+    use rusqlite::OptionalExtension;
+    let data: Option<String> = conn.query_row("SELECT data FROM script_globals WHERE id = 1", [], |r| r.get(0)).optional()?;
+    match data {
+        Some(data) => Ok(serde_json::from_str(&data)?),
+        None => Ok(Vec::new()),
+    }
+}
+
 fn apply(conn: &Connection, change: &Change) -> Result<(), DbError> {
     match change {
+        Change::PutGlobals(values) => {
+            conn.execute("INSERT OR REPLACE INTO script_globals (id, data) VALUES (1, ?1)", [serde_json::to_string(values)?])?;
+            Ok(())
+        }
         Change::PutCollection(collection) => collections::upsert(conn, collection),
         Change::RenameCollection { id, name } => collections::rename(conn, id, name),
         Change::DeleteCollection { id } => collections::delete(conn, id),

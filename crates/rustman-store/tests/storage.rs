@@ -62,12 +62,14 @@ fn full_session() -> Session {
 fn collections_round_trip_in_creation_order() {
     let (_dir, conn) = db();
     let newer = Collection {
+        variables: Vec::new(),
         id: "b".into(),
         name: "Newer".into(),
         created_at: 20,
         source: None,
     };
     let older = Collection {
+        variables: Vec::new(),
         id: "a".into(),
         name: "Older".into(),
         created_at: 10,

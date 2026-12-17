@@ -257,6 +257,7 @@ fn snapshot_of(req: &SavedRequest) -> TabSnapshot {
 fn make_synthetic(dir: &Path) -> String {
     let conn = storage::open(dir).unwrap();
     let col = Collection {
+        variables: Vec::new(),
         id: "synthetic".to_owned(),
         name: "Synthetic".to_owned(),
         created_at: 1,
@@ -529,6 +530,7 @@ fn bench_everyday() {
         ..HttpResponse::default()
     };
     let result = crate::services::http::HttpResult {
+        scopes: Default::default(),
         locals: Vec::new(),
         tab_id,
         env_id: None,
