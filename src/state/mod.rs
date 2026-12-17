@@ -6,3 +6,5 @@ pub mod session;
 pub mod sidebar;
 pub mod source;
 pub mod tabs;
+
+pub mod variables;

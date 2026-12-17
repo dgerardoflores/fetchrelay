@@ -58,6 +58,8 @@ pub fn view(state: &AppState) -> Element<'_, Message> {
         dialogs::import_clash_dialog(state)
     } else if state.refresh.is_some() {
         dialogs::refresh_dialog(state)
+    } else if state.variable_editor.is_some() {
+        dialogs::variables_dialog(state)
     } else if state.flow.is_some() {
         dialogs::flow_dialog(state)
     } else if state.sidebar.confirm_delete.is_some() {
@@ -240,7 +242,7 @@ fn icon_btn(
 fn main_area<'a>(state: &'a AppState, t: &'a Tokens) -> Element<'a, Message> {
     let active_tab = state.tabs.active_tab();
     let active_env = state.environments.iter().find(|e| e.is_active);
-    let url_bar = request::url_bar::view(active_tab, active_env, &state.environments, state.chrome.open_menu, t);
+    let url_bar = request::url_bar::view(state, active_tab, active_env, &state.environments, state.chrome.open_menu, t);
 
     // Any *currently visible* code editor having focus means Cmd+Z/Cmd+Shift+Z
     // should stay scoped to that editor's own undo/redo, not the app-level
@@ -381,8 +383,14 @@ fn request_pane<'a>(state: &'a AppState, t: &'a Tokens) -> Element<'a, Message> 
     if state.git.changed_upstream.contains(&tab.id) {
         pane = pane.push(request::upstream::view(&tab.id, t));
     }
-    pane.push(request::tabs::view(tab, t, state.chrome.open_menu))
-        .push(content)
+    pane = pane.push(request::tabs::view(tab, t, state.chrome.open_menu));
+    if tab.active_request_tab == RequestTab::Body
+        && matches!(tab.body_type, crate::domain::request::BodyType::Json | crate::domain::request::BodyType::Text | crate::domain::request::BodyType::GraphQL)
+        && let Some(hints) = request::variables::hints(state, &tab.body_editor.content(), true)
+    {
+        pane = pane.push(hints);
+    }
+    pane.push(content)
         .height(Length::Fill)
         .into()
 }

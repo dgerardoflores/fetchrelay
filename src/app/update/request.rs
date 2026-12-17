@@ -654,11 +654,41 @@ fn apply(state: &mut AppState, msg: RequestMsg) -> Task<Message> {
         }
         RequestMsg::BodyTypeChanged(b) => {
             if tab.body_type != b {
+                if b == BodyType::Binary || tab.body_type == BodyType::Binary {
+                    tab.reset_body_editor("");
+                }
                 tab.body_type = b;
                 // The editor's syntax is fixed at construction; re-language it
                 // so switching to JSON highlights an existing buffer.
                 tab.body_editor.set_syntax(body_syntax(&tab.body_type));
                 tab.modified = true;
+            }
+        }
+        RequestMsg::BinaryPick => {
+            let tab_id = tab.id.clone();
+            return Task::perform(
+                async move {
+                    let file = rfd::AsyncFileDialog::new().set_title("Select binary body").pick_file().await?;
+                    Some(read_upload(file.path()).await)
+                },
+                move |file| match file {
+                    Some(file) => Message::Request(RequestMsg::BinaryPicked { tab_id, file }),
+                    None => Message::App(AppMsg::Noop),
+                },
+            );
+        }
+        RequestMsg::BinaryPicked { tab_id, file } => {
+            match file {
+                Ok(file) => {
+                    if let Some(tab) = state.tabs.tabs.iter_mut().find(|t| t.id == tab_id)
+                        && tab.body_type == BodyType::Binary
+                    {
+                        tab.reset_body_editor(&file.base64);
+                        tab.modified = true;
+                        state.status_message = Some(format!("Binary body loaded: {}", file.name));
+                    }
+                }
+                Err(error) => state.status_message = Some(error),
             }
         }
         RequestMsg::FormFieldAdded => {

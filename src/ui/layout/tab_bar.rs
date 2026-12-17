@@ -20,7 +20,7 @@ use crate::ui::icons;
 use crate::ui::sidebar::collections::METHOD_COLUMN;
 use crate::ui::theme::{
     CONTROL_MD, HAIRLINE, ICON_LG, MONO, RADIUS_XS, SPACE_LG, SPACE_MD, SPACE_XL, SPACE_XS,
-    TAB_STRIP_HEIGHT, TEXT_CAPTION, TEXT_MD, TEXT_SM, Tokens,
+    TAB_INDICATOR, TAB_STRIP_HEIGHT, TEXT_CAPTION, TEXT_MD, TEXT_SM, Tokens,
 };
 use crate::ui::tree_label::{Face, Measured};
 
@@ -253,7 +253,7 @@ fn tab_view<'a>(tab: &'a RequestTabState, index: usize, active: bool, t: &'a Tok
         .width(label.width)
         .height(TAB_STRIP_HEIGHT)
         .style(move |_| tab_style(t, active, index == 0));
-    let top = container(Space::new().height(2).width(Length::Fill)).style(move |_| container::Style {
+    let top = container(Space::new().height(TAB_INDICATOR).width(Length::Fill)).style(move |_| container::Style {
         background: Some(Background::Color(t.tab_accent)),
         ..Default::default()
     });

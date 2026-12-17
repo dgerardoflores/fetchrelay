@@ -15,6 +15,8 @@ pub(crate) enum SendError {
     GraphQl(String),
     #[error("File field '{0}' has no data — pick a file first")]
     MissingFile(String),
+    #[error("URL-encoded forms cannot contain file fields")]
+    InvalidFormFile,
     #[error("Base64 decode: {0}")]
     FileData(#[from] base64::DecodeError),
     #[error("{0}")]

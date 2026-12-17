@@ -1006,7 +1006,15 @@ fn an_empty_native_export_imports_back() {
 
 /// What a request sends, as a comparable value.
 fn sent(req: &SavedRequest) -> String {
-    let resolved = req.resolve(None);
+    // Legacy forms are exported with their inferred encoding. Compare the
+    // resulting wire format using the explicit body type on both sides.
+    let mut normalized = req.clone();
+    if normalized.body_type == BodyType::FormData {
+        normalized.body_type = if normalized.form_data_fields.iter().any(|f| f.field_type == FormFieldType::File) {
+            BodyType::Multipart
+        } else { BodyType::UrlEncoded };
+    }
+    let resolved = normalized.resolve(None);
     format!(
         "{} {}\nheaders: {:?}\nauth: {:?}\nbody: {:?}",
         resolved.method,

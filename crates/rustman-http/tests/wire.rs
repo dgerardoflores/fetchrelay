@@ -304,6 +304,28 @@ async fn text_only_forms_are_urlencoded() {
 }
 
 #[tokio::test]
+async fn explicit_multipart_keeps_text_fields_multipart() {
+    let (url, server) = serve_once(ok());
+    let mut req = post(url, BodyType::Multipart);
+    req.form_data_fields = vec![field("name", "test")];
+    send_to_test_server(&req).await;
+    let wire = server.join().unwrap();
+    assert!(wire.header("content-type")[0].starts_with("multipart/form-data; boundary="));
+    assert!(wire.body_text().contains("name=\"name\"\r\n\r\ntest"));
+}
+
+#[tokio::test]
+async fn binary_body_sends_decoded_bytes() {
+    let (url, server) = serve_once(ok());
+    let mut req = post(url, BodyType::Binary);
+    req.body = general_purpose::STANDARD.encode([0, 1, 127, 255]);
+    send_to_test_server(&req).await;
+    let wire = server.join().unwrap();
+    assert_eq!(wire.header("content-type"), ["application/octet-stream"]);
+    assert_eq!(wire.body, [0, 1, 127, 255]);
+}
+
+#[tokio::test]
 async fn text_bodies_are_sent_as_plain_text() {
     let (url, server) = serve_once(ok());
     let mut req = post(url, BodyType::Text);

@@ -31,7 +31,20 @@ pub fn view(tab: &RequestTabState) -> Element<'_, Message> {
             .view()
             .map(|m| Message::Request(RequestMsg::BodyEdited(m))),
 
-        BodyType::FormData => form_data_view(tab),
+        BodyType::FormData | BodyType::Multipart | BodyType::UrlEncoded => form_data_view(tab),
+
+        BodyType::Binary => {
+            let size = tab.body_editor.content().len().saturating_div(4).saturating_mul(3);
+            container(column![
+                text("Binary body").size(15).color(Palette::text()),
+                text(if size == 0 { "Choose a file to send".to_owned() } else {
+                    format!("Encoded body · approximately {}", rustman_core::text::human_size(size))
+                }).size(12).color(Palette::text_muted()),
+                button(text("Choose file…").size(13))
+                    .on_press(Message::Request(RequestMsg::BinaryPick))
+                    .padding([6, 12]),
+            ].spacing(8)).padding(16).width(Length::Fill).into()
+        },
 
         BodyType::GraphQL => {
             // Postman's layout: query on top, variables underneath. Both panes
@@ -265,7 +278,9 @@ fn form_data_view(tab: &RequestTabState) -> Element<'_, Message> {
 
         let row_el = container(
             row![
-                type_btn,
+                if tab.body_type == BodyType::UrlEncoded {
+                    Space::new().width(0).into()
+                } else { Element::from(type_btn) },
                 crate::ui::request::cell::text_cell(
                     "Key",
                     &field.key,

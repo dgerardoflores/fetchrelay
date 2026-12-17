@@ -14,8 +14,8 @@ pub const UI_FONT_MEDIUM: Font = Font {
 // ── Type scale ──────────────────────────────────────────────────────────────
 // Nothing renders below 11 px: smaller text is unreadable at 1x.
 pub const TEXT_CAPTION: f32 = 11.0; // meta: timestamps, hashes, hints, section labels
-pub const TEXT_SM: f32 = 12.0; // tabs, tables, buttons, secondary labels
-pub const TEXT_MD: f32 = 13.0; // body text, inputs, the editor
+pub const TEXT_SM: f32 = 13.0; // tabs, tables, buttons, secondary labels
+pub const TEXT_MD: f32 = 14.0; // body text, inputs, the editor
 pub const TEXT_LG: f32 = 15.0; // panel titles
 pub const TEXT_XL: f32 = 18.0; // dialog and page titles
 
@@ -54,15 +54,15 @@ pub const SPACE_2XL: f32 = 24.0;
 /// The icon rail, including its hairline.
 pub const RAIL_WIDTH: f32 = 48.0;
 /// Tree rows.
-pub const ROW_HEIGHT: f32 = 28.0;
+pub const ROW_HEIGHT: f32 = 30.0;
 /// Editable table rows (params, headers, cookies).
 pub const TABLE_ROW_HEIGHT: f32 = 32.0;
 /// Every per-pane tab bar (request tabs, response tabs).
-pub const TAB_BAR_HEIGHT: f32 = 32.0;
+pub const TAB_BAR_HEIGHT: f32 = 36.0;
 /// The status bar, including its top hairline.
 pub const STATUS_BAR_HEIGHT: f32 = 28.0;
 /// The open-request tab strip.
-pub const TAB_STRIP_HEIGHT: f32 = 36.0;
+pub const TAB_STRIP_HEIGHT: f32 = 40.0;
 /// Default request pane size: its width side by side, its height stacked.
 pub const REQUEST_PANE: iced::Size = iced::Size::new(520.0, 320.0);
 /// Neither pane can be dragged smaller than this.
@@ -79,15 +79,15 @@ pub const EDITOR_PADDING: f32 = SPACE_MD;
 /// Line height of the code editors and viewers (13 px text).
 pub const EDITOR_LINE_HEIGHT: f32 = LINE_MD;
 /// Thickness of the active-tab indicator and the loading bar.
-pub const TAB_INDICATOR: f32 = 2.0;
+pub const TAB_INDICATOR: f32 = 3.0;
 /// Buttons and fields inside a bar.
 pub const CONTROL_SM: f32 = 24.0;
 /// Default buttons and menu-free toolbars.
-pub const CONTROL_MD: f32 = 28.0;
+pub const CONTROL_MD: f32 = 30.0;
 /// Dialog buttons and menu rows.
-pub const CONTROL_LG: f32 = 32.0;
+pub const CONTROL_LG: f32 = 34.0;
 /// The URL field and the Send button: the one big control on screen.
-pub const CONTROL_XL: f32 = 36.0;
+pub const CONTROL_XL: f32 = 40.0;
 /// Height of the vertical separator between groups inside a bar.
 pub const INLINE_SEPARATOR: f32 = 16.0;
 /// Diameter of status and unsaved-change dots.
@@ -227,12 +227,12 @@ pub const THEMES: &[ThemeSpec] = &[
         name: "Postman Dark",
         dark: true,
         background: Color::from_rgb(0.102, 0.102, 0.102),
-        surface: Color::from_rgb(0.129, 0.129, 0.129),
-        surface_high: Color::from_rgb(0.169, 0.169, 0.169),
+        surface: Color::from_rgb(0.133, 0.133, 0.133),
+        surface_high: Color::from_rgb(0.176, 0.176, 0.176),
         surface_raised: Color::from_rgb(0.200, 0.200, 0.200),
         row_odd: Color::from_rgb(0.149, 0.149, 0.149),
         border: Color::from_rgb(0.282, 0.282, 0.282),
-        border_subtle: Color::from_rgb(0.220, 0.220, 0.220),
+        border_subtle: Color::from_rgb(0.235, 0.235, 0.235),
         text: Color::from_rgb(0.910, 0.910, 0.910),
         text_muted: Color::from_rgb(0.690, 0.690, 0.690),
         text_subtle: Color::from_rgb(0.533, 0.533, 0.533),
@@ -533,7 +533,9 @@ impl Tokens {
             text_subtle: spec.text_subtle,
             accent: spec.accent,
             tab_accent,
-            tab_soft: soft(tab_accent, spec.dark),
+            tab_soft: if spec.name.starts_with("Postman ") {
+                mix(canvas, tab_accent, if spec.dark { 0.16 } else { 0.10 })
+            } else { soft(tab_accent, spec.dark) },
             accent_text,
             accent_soft: soft(spec.accent, spec.dark),
             on_accent: if contrast(Color::WHITE, spec.accent) >= 3.0 {

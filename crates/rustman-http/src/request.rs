@@ -32,7 +32,7 @@ pub(crate) fn build(client: &Client, request: ResolvedRequest<'_>) -> Result<Bui
     } = request;
     let has_payload =
         !headers.is_empty() || !matches!(auth, Auth::None) || !matches!(body, ResolvedBody::None);
-    let multipart = matches!(&body, ResolvedBody::Form(fields)
+    let multipart = matches!(&body, ResolvedBody::Multipart(_)) || matches!(&body, ResolvedBody::Form(fields)
         if is_multipart_form(fields) || headers.iter().any(|(name, value)| is_multipart_type(name, value)));
     if multipart {
         headers.retain(|name, value| !is_multipart_type(name, value));
@@ -115,6 +115,14 @@ fn with_body(
             builder.body(graphql_body(&query, &variables).map_err(SendError::GraphQl)?)
         }
         ResolvedBody::Form(fields) => with_form(builder, fields, multipart)?,
+        ResolvedBody::Multipart(fields) => with_form(builder, fields, true)?,
+        ResolvedBody::UrlEncoded(fields) => {
+            if fields.iter().any(|f| matches!(f.value, FieldValue::File { .. })) {
+                return Err(SendError::InvalidFormFile);
+            }
+            with_form(builder, fields, false)?
+        }
+        ResolvedBody::Binary(data) => builder.body(general_purpose::STANDARD.decode(data)?),
     })
 }
 

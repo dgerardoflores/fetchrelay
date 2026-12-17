@@ -54,6 +54,9 @@ pub enum BodyKind {
     Json,
     Text,
     Form,
+    UrlEncoded,
+    Multipart,
+    Binary,
     GraphQl,
 }
 
@@ -75,6 +78,9 @@ pub enum Body<'a> {
     Json(&'a str),
     Text(&'a str),
     Form(&'a [FormField]),
+    UrlEncoded(&'a [FormField]),
+    Multipart(&'a [FormField]),
+    Binary(&'a str),
     GraphQl { query: &'a str, variables: &'a str },
 }
 
@@ -96,6 +102,9 @@ fn select_body<'a>(
         BodyKind::Json => Body::Json(text),
         BodyKind::Text => Body::Text(text),
         BodyKind::Form => Body::Form(form),
+        BodyKind::UrlEncoded => Body::UrlEncoded(form),
+        BodyKind::Multipart => Body::Multipart(form),
+        BodyKind::Binary => Body::Binary(text),
         BodyKind::GraphQl => Body::GraphQl {
             query: text,
             variables,
@@ -354,6 +363,9 @@ impl From<BodyType> for BodyKind {
             BodyType::Json => Self::Json,
             BodyType::Text => Self::Text,
             BodyType::FormData => Self::Form,
+            BodyType::UrlEncoded => Self::UrlEncoded,
+            BodyType::Multipart => Self::Multipart,
+            BodyType::Binary => Self::Binary,
             BodyType::GraphQL => Self::GraphQl,
         }
     }
@@ -366,6 +378,9 @@ impl From<BodyKind> for BodyType {
             BodyKind::Json => Self::Json,
             BodyKind::Text => Self::Text,
             BodyKind::Form => Self::FormData,
+            BodyKind::UrlEncoded => Self::UrlEncoded,
+            BodyKind::Multipart => Self::Multipart,
+            BodyKind::Binary => Self::Binary,
             BodyKind::GraphQl => Self::GraphQL,
         }
     }

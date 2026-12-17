@@ -138,6 +138,7 @@ pub struct AppState {
     /// The Refresh dialog of a collection imported from a URL.
     pub refresh: Option<crate::state::source::SourceRefresh>,
     pub flow: Option<crate::state::flow::FlowState>,
+    pub variable_editor: Option<crate::state::variables::Editor>,
     pub git_user_name: String,
     pub git_user_email: String,
     pub git_history_search: String,
@@ -223,6 +224,7 @@ impl AppState {
             || self.sidebar.confirm_delete.is_some()
             || self.sidebar.import_clash.is_some()
             || self.refresh.is_some()
+            || self.variable_editor.is_some()
             || self.curl_modal_open
             || self.import_dialog_open
             || self.settings_page.is_some()
@@ -313,7 +315,7 @@ impl AppState {
             RequestTab::Body => {
                 tab.body_editor.has_keyboard_focus()
                     || tab.graphql_variables_editor.has_keyboard_focus()
-                    || (tab.body_type == crate::domain::request::BodyType::FormData
+                    || (matches!(tab.body_type, crate::domain::request::BodyType::FormData | crate::domain::request::BodyType::Multipart | crate::domain::request::BodyType::UrlEncoded)
                         && tab.form_viewers.values().any(|v| v.editor().has_keyboard_focus()))
             }
             RequestTab::Scripts => {

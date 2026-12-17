@@ -53,6 +53,10 @@ pub fn is_credential_name(name: &str) -> bool {
 /// URL's `user:password@`. Names, enabled flags and row order stay. Params
 /// are left alone, so a value typed into one stays.
 pub fn strip_secrets(request: &mut SavedRequest) {
+    // Binary payloads may contain arbitrary sensitive data.
+    if request.body_type == crate::domain::request::BodyType::Binary {
+        request.body.clear();
+    }
     let auth = [
         &mut request.bearer_token,
         &mut request.basic_pass,

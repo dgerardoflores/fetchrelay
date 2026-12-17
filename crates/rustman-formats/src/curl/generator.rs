@@ -104,14 +104,21 @@ fn body_args(body: &ResolvedBody<'_>) -> Result<Vec<String>, String> {
                 raw(&graphql_body(query, variables)?)
             }
         }
-        ResolvedBody::Form(fields) => form_args(fields),
+        ResolvedBody::Form(fields) => form_args(fields, is_multipart_form(fields)),
+        ResolvedBody::Multipart(fields) => form_args(fields, true),
+        ResolvedBody::UrlEncoded(fields) => {
+            if fields.iter().any(|f| matches!(f.value, FieldValue::File { .. })) {
+                return Err("URL-encoded forms cannot contain file fields".into());
+            }
+            form_args(fields, false)
+        },
+        ResolvedBody::Binary(_) => return Err("Binary bodies require a file path for cURL export".into()),
     })
 }
 
 /// Without any file the form goes as `--data-urlencode`, matching how
 /// Rustman sends it.
-fn form_args(fields: &[ResolvedField<'_>]) -> Vec<String> {
-    let multipart = is_multipart_form(fields);
+fn form_args(fields: &[ResolvedField<'_>], multipart: bool) -> Vec<String> {
     fields
         .iter()
         .filter(|f| !f.name.is_empty())

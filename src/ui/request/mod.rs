@@ -8,3 +8,5 @@ pub mod tabs;
 pub mod upstream;
 pub mod url_bar;
 pub mod websocket;
+
+pub mod variables;

@@ -286,6 +286,8 @@ struct PostmanBody {
     formdata: Option<Vec<PostmanFormField>>,
     urlencoded: Option<Vec<PostmanParam>>,
     graphql: Option<PostmanGraphQl>,
+    #[serde(rename = "x-rustman-base64")]
+    binary_base64: Option<String>,
 }
 
 #[derive(Deserialize)]
@@ -702,18 +704,21 @@ impl ImportedBody {
                 Self::new(raw_body_type(language, &text), text)
             }
             Some("graphql") => Self::graphql(body.graphql.as_ref()),
-            Some("formdata") => {
-                Self::form(body.formdata.iter().flatten().map(formdata_field).collect())
-            }
+            Some("file") => Self::new(BodyType::Binary, body.binary_base64.clone().unwrap_or_default()),
+            Some("formdata") => Self {
+                body_type: BodyType::Multipart,
+                ..Self::form(body.formdata.iter().flatten().map(formdata_field).collect())
+            },
             // Rustman sends a form without file fields as
             // application/x-www-form-urlencoded, so this keeps the request as is.
-            Some("urlencoded") => Self::form(
-                body.urlencoded
+            Some("urlencoded") => Self {
+                body_type: BodyType::UrlEncoded,
+                ..Self::form(body.urlencoded
                     .iter()
                     .flatten()
                     .map(|p| form_field(&p.key, p.value.as_deref(), p.disabled))
-                    .collect(),
-            ),
+                    .collect())
+            },
             _ => Self::new(BodyType::None, String::new()),
         }
     }
@@ -971,6 +976,17 @@ fn export_body(req: &SavedRequest) -> Value {
         BodyType::Json => raw_body(&req.body, "json"),
         BodyType::Text => raw_body(&req.body, "text"),
         BodyType::FormData => export_form(&req.form_data_fields),
+        BodyType::Multipart => {
+            let mut value = export_form(&req.form_data_fields);
+            if value["mode"] == "urlencoded" {
+                let rows = value.as_object_mut().unwrap().remove("urlencoded").unwrap();
+                value["mode"] = json!("formdata");
+                value["formdata"] = rows;
+            }
+            value
+        }
+        BodyType::UrlEncoded => json!({ "mode": "urlencoded", "urlencoded": req.form_data_fields.iter().map(|f| json!({"key": f.key, "value": f.value, "disabled": !f.enabled})).collect::<Vec<_>>() }),
+        BodyType::Binary => json!({ "mode": "file", "file": { "src": null }, "x-rustman-base64": req.body }),
         BodyType::GraphQL => json!({
             "mode": "graphql",
             "graphql": {
@@ -1297,7 +1313,7 @@ mod import_export_tests {
         );
 
         let upload = request(&ic, "Upload product image");
-        assert_eq!(upload.body_type, BodyType::FormData);
+        assert_eq!(upload.body_type, BodyType::Multipart);
         let fields: Vec<(&str, &str, &FormFieldType, bool)> = upload
             .form_data_fields
             .iter()
@@ -1402,7 +1418,7 @@ mod import_export_tests {
         );
 
         let upload = request(&ic, "Upload avatar");
-        assert_eq!(upload.body_type, BodyType::FormData);
+        assert_eq!(upload.body_type, BodyType::Multipart);
         let types: Vec<(&str, &FormFieldType, bool)> = upload
             .form_data_fields
             .iter()
@@ -1450,10 +1466,15 @@ mod import_export_tests {
                 "{}",
                 want.name
             );
-            assert_eq!(got.body_type, want.body_type, "{}", want.name);
+            let expected_type = if want.body_type == BodyType::FormData {
+                if want.form_data_fields.iter().any(|f| f.field_type == FormFieldType::File) {
+                    BodyType::Multipart
+                } else { BodyType::UrlEncoded }
+            } else { want.body_type.clone() };
+            assert_eq!(got.body_type, expected_type, "{}", want.name);
             // Only the active body is exported, so form fields only travel
             // with form-data requests.
-            if want.body_type == BodyType::FormData {
+            if matches!(want.body_type, BodyType::FormData | BodyType::Multipart | BodyType::UrlEncoded) {
                 assert_eq!(form_rows(got), form_rows(want), "{}", want.name);
             }
         }
@@ -1892,7 +1913,7 @@ mod import_export_tests {
     fn urlencoded_bodies_import_as_text_form_fields() {
         let ic = storefront();
         let refresh = request(&ic, "Refresh token");
-        assert_eq!(refresh.body_type, BodyType::FormData);
+        assert_eq!(refresh.body_type, BodyType::UrlEncoded);
         assert_eq!(
             form_rows(refresh),
             [
@@ -1928,8 +1949,26 @@ mod import_export_tests {
         assert_eq!(exported["item"][0]["request"]["body"]["mode"], "urlencoded");
 
         let got = round_trip(login.clone());
-        assert_eq!(got.body_type, BodyType::FormData);
+        assert_eq!(got.body_type, BodyType::UrlEncoded);
         assert_eq!(form_rows(&got), form_rows(&login));
+    }
+
+    #[test]
+    fn explicit_multipart_and_binary_round_trip() {
+        let mut req = request_variants().into_iter().next().unwrap();
+        req.body_type = BodyType::Multipart;
+        req.form_data_fields = vec![form_fields().remove(0)];
+        let got = round_trip(req.clone());
+        assert_eq!(got.body_type, BodyType::Multipart);
+        assert_eq!(form_rows(&got), form_rows(&req));
+
+        req.body_type = BodyType::Binary;
+        req.body = "VEVTVF9PTkxZX0RBVEE=".into();
+        let got = round_trip(req.clone());
+        assert_eq!(got.body_type, BodyType::Binary);
+        assert_eq!(got.body, req.body);
+        let shared: Value = serde_json::from_str(&export(&collection_of(req), ExportOptions::default())).unwrap();
+        assert_eq!(shared["item"][0]["request"]["body"]["x-rustman-base64"], "");
     }
 
     #[test]

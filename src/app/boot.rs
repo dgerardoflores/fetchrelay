@@ -203,6 +203,7 @@ pub(crate) fn load(data_dir: PathBuf) -> AppState {
         url_import: Default::default(),
         refresh: None,
         flow: None,
+        variable_editor: None,
         git_history_search: String::new(),
         git_user_name: String::new(),
         git_user_email: String::new(),

@@ -23,11 +23,13 @@ const TABS: [(RequestTab, &str); 5] = [
     (RequestTab::Scripts, "Scripts"),
 ];
 
-const BODY_TYPES: [(BodyType, &str); 5] = [
-    (BodyType::None, "None"),
-    (BodyType::Json, "JSON"),
-    (BodyType::Text, "Text"),
-    (BodyType::FormData, "Form"),
+const BODY_TYPES: [(BodyType, &str); 7] = [
+    (BodyType::None, "none"),
+    (BodyType::Multipart, "form-data"),
+    (BodyType::UrlEncoded, "x-www-form-urlencoded"),
+    (BodyType::Json, "raw · JSON"),
+    (BodyType::Text, "raw · Text"),
+    (BodyType::Binary, "binary"),
     (BodyType::GraphQL, "GraphQL"),
 ];
 
@@ -115,6 +117,7 @@ fn body_type_entries<'a>(tab: &RequestTabState) -> Vec<Entry<'a, Message>> {
 }
 
 pub fn body_type_label(kind: &BodyType) -> &'static str {
+    if *kind == BodyType::FormData { return "Form (legacy)"; }
     BODY_TYPES
         .iter()
         .find(|(k, _)| k == kind)

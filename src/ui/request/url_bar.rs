@@ -32,6 +32,7 @@ const MENU_WIDTH: f32 = 280.0;
 const PREVIEW_MAX_BYTES: usize = 256;
 
 pub fn view<'a>(
+    state: &'a crate::app::AppState,
     tab: &'a RequestTabState,
     env: Option<&'a AppEnvironment>,
     environments: &'a [AppEnvironment],
@@ -50,15 +51,22 @@ pub fn view<'a>(
         .padding([SPACE_MD, SPACE_LG]);
     bar = bar.push(if ws { ws_action(tab, t) } else { send_or_cancel(tab, t) });
     if !ws {
+        bar = bar.push(crate::ui::components::button::button(t, "Save", Variant::Secondary, Size::Hero)
+            .on_press(Message::Request(RequestMsg::SaveRequest)));
+    }
+    if !ws {
         bar = bar.push(actions_menu(open_menu == Some(MenuId::UrlActions), t));
     }
     // The environment chip sits a step further out than the other controls.
     bar = bar.push(
-        container(env_menu(env, environments, open_menu == Some(MenuId::Environment), t))
+        container(env_menu(env, environments, open_menu == Some(MenuId::Environment), state, t))
             .padding(Padding { left: SPACE_MD, ..Padding::ZERO }),
     );
     let mut outer = column![bar];
-    if let Some(preview) = expanded_url(tab, env, ws, t) {
+    if let Some(hints) = super::variables::url_hints(state) {
+        outer = outer.push(container(hints).padding([0.0, SPACE_LG]));
+    }
+    if let Some(preview) = expanded_url(tab, state, ws, t) {
         outer = outer.push(preview);
     }
     outer.into()
@@ -229,6 +237,7 @@ fn env_menu<'a>(
     env: Option<&'a AppEnvironment>,
     environments: &'a [AppEnvironment],
     open: bool,
+    state: &'a crate::app::AppState,
     t: &'a Tokens,
 ) -> Element<'a, Message> {
     let (dot, name) = match env {
@@ -253,7 +262,7 @@ fn env_menu<'a>(
         ..Padding::ZERO
     })
     .style(move |_, status| env_chip_style(t, status, open));
-    let panel = open.then(|| menu::panel(t, env_entries(env, environments), MENU_WIDTH));
+    let panel = open.then(|| menu::panel(t, env_entries(env, environments, state.tabs.active_tab().saved_as.as_ref().map(|(id, _)| id.as_str())), MENU_WIDTH));
     tooltip(
         t,
         menu::popover(trigger, panel, Align::End, Message::App(AppMsg::MenuDismissed)),
@@ -277,7 +286,7 @@ fn env_chip_style(t: &Tokens, status: iced::widget::button::Status, open: bool) 
     }
 }
 
-fn env_entries<'a>(active: Option<&AppEnvironment>, environments: &'a [AppEnvironment]) -> Vec<Entry<'a, Message>> {
+fn env_entries<'a>(active: Option<&AppEnvironment>, environments: &'a [AppEnvironment], collection: Option<&str>) -> Vec<Entry<'a, Message>> {
     let select = |id: &str| Message::Sidebar(SidebarMsg::EnvironmentSelected(id.to_owned()));
     let mut entries: Vec<Entry<'a, Message>> = environments
         .iter()
@@ -289,6 +298,14 @@ fn env_entries<'a>(active: Option<&AppEnvironment>, environments: &'a [AppEnviro
         .collect();
     entries.push(Item::new("No environment", select("")).checked(active.is_none()).into());
     entries.push(Entry::Separator);
+    use crate::state::variables::{Scope, VariableMsg};
+    entries.push(Item::new("Global variables…", Message::Variables(VariableMsg::Open(Scope::Global))).into());
+    if let Some(id) = collection {
+        entries.push(Item::new("Collection variables…", Message::Variables(VariableMsg::Open(Scope::Collection(id.to_owned())))).into());
+    }
+    if let Some(env) = active {
+        entries.push(Item::new("Edit active environment…", Message::Variables(VariableMsg::Open(Scope::Environment(env.id.clone())))).into());
+    }
     entries.push(
         Item::new("Manage environments…", Message::Sidebar(SidebarMsg::PanelSelected(SidebarPanel::Environments)))
             .icon(icons::environments())
@@ -301,14 +318,23 @@ fn env_entries<'a>(active: Option<&AppEnvironment>, environments: &'a [AppEnviro
 /// environment changes what is sent.
 fn expanded_url<'a>(
     tab: &RequestTabState,
-    env: Option<&AppEnvironment>,
+    state: &crate::app::AppState,
     ws: bool,
     t: &'a Tokens,
 ) -> Option<Element<'a, Message>> {
-    if ws || env.is_none() || !tab.url.contains("{{") {
+    if ws || !tab.url.contains("{{") {
         return None;
     }
-    let mut url = rustman_core::template::resolve_url(&tab.url, env);
+    let variables = crate::state::variables::available(state);
+    if variables.is_empty() { return None; }
+    let preview_env = AppEnvironment {
+        id: String::new(), name: String::new(), is_active: false,
+        variables: variables.into_iter().map(|(key, (value, _))| {
+            let value = if rustman_core::secrets::is_credential_name(&key) { "***".to_owned() } else { value };
+            (key, value)
+        }).collect(),
+    };
+    let mut url = rustman_core::secrets::redact_url(&rustman_core::template::resolve_url(&tab.url, Some(&preview_env)));
     if url.len() > PREVIEW_MAX_BYTES {
         url = format!("{}…", rustman_core::text::head_capped(&url, PREVIEW_MAX_BYTES));
     }
@@ -339,6 +365,6 @@ mod tests {
     #[test]
     fn the_environment_menu_lists_each_environment_then_none_and_manage() {
         let envs = [env("a", "Local"), env("b", "Staging")];
-        assert_eq!(env_entries(Some(&envs[0]), &envs).len(), 5);
+        assert_eq!(env_entries(Some(&envs[0]), &envs, None).len(), 7);
     }
 }

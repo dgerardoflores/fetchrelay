@@ -35,6 +35,10 @@ pub enum ResolvedBody<'a> {
     Text(String),
     /// The enabled fields.
     Form(Vec<ResolvedField<'a>>),
+    UrlEncoded(Vec<ResolvedField<'a>>),
+    Multipart(Vec<ResolvedField<'a>>),
+    /// Base64-encoded bytes, decoded by the transport.
+    Binary(String),
     GraphQl {
         query: String,
         variables: String,
@@ -131,7 +135,9 @@ impl<'a> Sendable<'a> {
         let implied_type = match self.body {
             Body::Json(_) | Body::GraphQl { .. } => Some("application/json"),
             Body::Text(_) => Some("text/plain"),
-            Body::None | Body::Form(_) => None,
+            Body::Binary(_) => Some("application/octet-stream"),
+            Body::UrlEncoded(_) => Some("application/x-www-form-urlencoded"),
+            Body::None | Body::Form(_) | Body::Multipart(_) => None,
         };
         if let Some(content_type) = implied_type
             && !headers.contains("content-type")
@@ -160,6 +166,9 @@ fn resolve_body<'a>(body: Body<'a>, env: Option<&AppEnvironment>) -> ResolvedBod
             query: sub(query),
             variables: sub(variables),
         },
+        Body::Binary(data) => ResolvedBody::Binary(data.to_owned()),
+        Body::UrlEncoded(fields) => ResolvedBody::UrlEncoded(resolve_fields(fields, env)),
+        Body::Multipart(fields) => ResolvedBody::Multipart(resolve_fields(fields, env)),
         Body::Form(fields) => ResolvedBody::Form(
             fields
                 .iter()
@@ -168,6 +177,10 @@ fn resolve_body<'a>(body: Body<'a>, env: Option<&AppEnvironment>) -> ResolvedBod
                 .collect(),
         ),
     }
+}
+
+fn resolve_fields<'a>(fields: &'a [FormField], env: Option<&AppEnvironment>) -> Vec<ResolvedField<'a>> {
+    fields.iter().filter(|f| f.enabled).map(|f| resolve_field(f, env)).collect()
 }
 
 fn resolve_field<'a>(field: &'a FormField, env: Option<&AppEnvironment>) -> ResolvedField<'a> {
@@ -199,7 +212,7 @@ impl ResolvedBody<'_> {
     /// sent; nothing for no body or a form, which is no one text.
     pub fn sent_text(&self) -> String {
         match self {
-            ResolvedBody::None | ResolvedBody::Form(_) => String::new(),
+            ResolvedBody::None | ResolvedBody::Form(_) | ResolvedBody::UrlEncoded(_) | ResolvedBody::Multipart(_) | ResolvedBody::Binary(_) => String::new(),
             ResolvedBody::Json(text) | ResolvedBody::Text(text) => text.clone(),
             ResolvedBody::GraphQl { query, variables } => {
                 graphql_body(query, variables).unwrap_or_else(|_| query.clone())
