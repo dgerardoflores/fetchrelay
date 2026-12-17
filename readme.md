@@ -10,7 +10,7 @@
 </p>
 
 <p align="center">
-  <a href="https://dgerardoflores.github.io/rustman/">Sitio web / Website</a> ·
+  <a href="https://dgerardoflores.github.io/reqflow/">Sitio web / Website</a> ·
   <a href="#español">Español</a> · <a href="#english">English</a> ·
   <a href="LICENSE">MIT</a>
 </p>

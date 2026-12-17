@@ -35,7 +35,7 @@ jobs:
 
           repository = f"{os.environ['GITHUB_SERVER_URL']}/{os.environ['GITHUB_REPOSITORY']}"
           links = {
-              "../readme.md": repository + "/tree/codex/reqflow-pages#readme",
+              "../readme.md": repository + "#readme",
               "../../releases": repository + "/releases",
               "DEVELOPMENT.md": repository + "/blob/HEAD/docs/DEVELOPMENT.md",
               "POSTMAN_COMPATIBILITY.md": repository + "/blob/HEAD/docs/POSTMAN_COMPATIBILITY.md",
