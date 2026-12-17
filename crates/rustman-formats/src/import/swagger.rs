@@ -1,57 +1,247 @@
+//! OpenAPI 3 and Swagger 2 imports. Local references are resolved against the
+//! document; external references are left untouched and reported as warnings.
+
 use serde_json::Value;
 
 use rustman_core::domain::{
     collection::{Collection, SavedRequest},
-    group::ImportedCollection,
-    request::{BodyType, HttpMethod, KeyValue},
+    environment::AppEnvironment,
+    group::{Group, ImportedCollection},
+    request::{
+        ApiKeyLocation, AuthType, BodyType, FormField, FormFieldType, HttpMethod, KeyValue,
+        sync_url_from_params,
+    },
 };
-use rustman_core::url::percent_encode;
 
 use super::{ImportOutcome, yaml};
 
-type BodyOf = fn(&Value) -> (String, BodyType);
+const MAX_DEPTH: usize = 24;
+const METHODS: [&str; 8] = [
+    "get", "post", "put", "patch", "delete", "head", "options", "trace",
+];
 
-/// An OpenAPI 3.x or Swagger 2.0 spec (JSON or YAML) as one collection with
-/// a request per operation.
 pub fn import(input: &str) -> Result<ImportOutcome, String> {
-    let v = parse_spec(input).map_err(|e| format!("Not a valid OpenAPI/Swagger file: {e}"))?;
-
-    let obj = v.as_object().ok_or("spec must be a JSON object")?;
-    let (base_url, body_of): (String, BodyOf) = if obj.contains_key("openapi") {
-        (extract_base_url_oas3(&v), extract_request_body_oas3)
-    } else if obj.contains_key("swagger") {
-        (extract_base_url_swagger(&v), extract_request_body_swagger)
+    let doc = parse_spec(input).map_err(|e| format!("Not a valid OpenAPI/Swagger file: {e}"))?;
+    if !doc.is_object() {
+        return Err("Not a valid OpenAPI/Swagger JSON or YAML object".into());
+    }
+    let oas3 = if doc.get("openapi").is_some() {
+        true
+    } else if doc.get("swagger").is_some() {
+        false
     } else {
         return Err("not an OpenAPI or Swagger spec (missing 'openapi' or 'swagger' key)".into());
     };
-
-    let info = v
+    let title = doc
         .get("info")
-        .and_then(Value::as_object)
-        .ok_or("missing 'info'")?;
-    let name = info
-        .get("title")
+        .and_then(|v| v.get("title"))
         .and_then(Value::as_str)
-        .unwrap_or("Imported API")
-        .to_owned();
-    let paths = v
+        .unwrap_or("Imported API");
+    let paths = doc
         .get("paths")
         .and_then(Value::as_object)
         .ok_or("missing 'paths'")?;
-
-    let collection = Collection::new(name);
+    let collection = Collection::new(title.to_owned());
     let mut outcome = ImportOutcome::default();
-    let requests = walk_paths(&collection.id, &base_url, paths, body_of, &mut outcome);
-    outcome.collections.push(ImportedCollection {
-        collection,
-        requests,
-        groups: Vec::new(),
-    });
+    warn_references(&doc, &doc, &mut outcome.warnings);
+    let servers = if oas3 {
+        server_urls(&doc, &doc)
+    } else {
+        swagger_servers(&doc)
+    };
+    // Include path- and operation-level alternatives in the generated
+    // environments as well as top-level servers.
+    let local_count = if oas3 {
+        paths
+            .values()
+            .map(|item| {
+                let item = deref(&doc, item);
+                let path_count = server_urls(&doc, item).len();
+                METHODS
+                    .iter()
+                    .filter_map(|method| item.get(*method))
+                    .map(|op| server_urls(&doc, deref(&doc, op)).len())
+                    .chain(std::iter::once(path_count))
+                    .max()
+                    .unwrap_or(0)
+            })
+            .max()
+            .unwrap_or(0)
+    } else {
+        0
+    };
+    let variants = servers.len().max(local_count);
+    let use_environment = variants > 1;
+    if use_environment {
+        for index in 0..variants {
+            let server = servers.get(index).or_else(|| servers.first());
+            let label = if servers.len() > 1 {
+                server.map_or_else(
+                    || format!("Server {}", index + 1),
+                    |(label, _)| label.clone(),
+                )
+            } else {
+                format!("Server {}", index + 1)
+            };
+            let url = server.map_or_else(String::new, |(_, url)| url.clone());
+            outcome.environments.push(AppEnvironment {
+                id: uuid::Uuid::new_v4().to_string(),
+                name: format!("{title} - {label} ({})", index + 1),
+                variables: [("baseUrl".to_owned(), url)].into_iter().collect(),
+                is_active: false,
+            });
+        }
+    }
+    let base = servers.first().map_or("", |(_, url)| url.as_str());
+    let mut groups = Vec::<Group>::new();
+    let mut requests = Vec::new();
+    for (path, raw_item) in paths {
+        let item = deref(&doc, raw_item);
+        for method in METHODS {
+            let Some(op) = item.get(method) else { continue };
+            let op = deref(&doc, op);
+            let label = format!("{} {path}", method.to_uppercase());
+            let name = op
+                .get("summary")
+                .or_else(|| op.get("operationId"))
+                .and_then(Value::as_str)
+                .map_or_else(|| label.clone(), str::to_owned);
+            let mut req = SavedRequest::new_in(collection.id.clone(), name);
+            req.method = method.parse().unwrap_or_else(|_| {
+                outcome.warnings.push(format!(
+                    "{label} uses a method Rustman can't send, so it was imported as GET"
+                ));
+                HttpMethod::Get
+            });
+            req.sort_order = requests.len() as i64;
+            let folders = folder_names(path, op);
+            let mut parent = collection.id.clone();
+            let mut parent_is_collection = true;
+            for folder in folders {
+                let group = if let Some(g) = groups
+                    .iter()
+                    .find(|g| g.parent_id == parent && g.name == folder)
+                {
+                    g.clone()
+                } else {
+                    let g = Group::new(
+                        parent.clone(),
+                        parent_is_collection,
+                        folder,
+                        groups.len() as i64,
+                    );
+                    groups.push(g.clone());
+                    g
+                };
+                parent = group.id;
+                parent_is_collection = false;
+            }
+            if !parent_is_collection {
+                req.group_id = Some(parent);
+            }
+            let params = parameters(&doc, item, op);
+            let local_servers = if oas3 {
+                if op.get("servers").is_some() {
+                    server_urls(&doc, op)
+                } else {
+                    server_urls(&doc, item)
+                }
+            } else {
+                Vec::new()
+            };
+            let base_url = if local_servers.len() > 1 && use_environment {
+                let key = format!("server_{}", requests.len() + 1);
+                for (index, env) in outcome.environments.iter_mut().enumerate() {
+                    let url = &local_servers.get(index).unwrap_or(&local_servers[0]).1;
+                    env.variables.insert(key.clone(), url.clone());
+                }
+                format!("{{{{{key}}}}}")
+            } else if let Some((_, url)) = local_servers.first() {
+                url.clone()
+            } else if use_environment {
+                "{{baseUrl}}".to_owned()
+            } else {
+                base.to_owned()
+            };
+            let mut path = path.clone();
+            for p in &params {
+                let Some(name) = p.get("name").and_then(Value::as_str) else {
+                    continue;
+                };
+                match p.get("in").and_then(Value::as_str) {
+                    Some("path") => {
+                        let value = parameter_value(&doc, p);
+                        let replacement = if value.is_empty() {
+                            format!("{{{{{name}}}}}")
+                        } else {
+                            value
+                        };
+                        path = path.replace(&format!("{{{name}}}"), &replacement);
+                    }
+                    Some("query" | "header") => {
+                        let row = KeyValue {
+                            id: uuid::Uuid::new_v4().to_string(),
+                            key: name.to_owned(),
+                            value: parameter_value(&doc, p),
+                            enabled: p.get("required").and_then(Value::as_bool).unwrap_or(false),
+                        };
+                        if p["in"] == "query" {
+                            req.params.push(row);
+                        } else {
+                            req.headers.push(row);
+                        }
+                    }
+                    Some("body") if !oas3 => {
+                        if let Some(schema) = p.get("schema") {
+                            req.body = pretty(&sample(&doc, schema, 0));
+                            req.body_type = BodyType::Json;
+                        }
+                    }
+                    Some("formData") if !oas3 => {
+                        let mut field = form_field(name, &parameter_value(&doc, p));
+                        if p.get("type").and_then(Value::as_str) == Some("file") {
+                            field.field_type = FormFieldType::File;
+                            field.enabled =
+                                p.get("required").and_then(Value::as_bool).unwrap_or(false);
+                        }
+                        req.form_data_fields.push(field);
+                        req.body_type = BodyType::FormData;
+                    }
+                    _ => {}
+                }
+            }
+            req.url = sync_url_from_params(
+                &format!("{}{}", base_url.trim_end_matches('/'), path),
+                &req.params,
+            );
+            if oas3 {
+                request_body(&doc, op, &mut req, &mut outcome.warnings, &label);
+            } else if req.body_type == BodyType::FormData
+                && op
+                    .get("consumes")
+                    .or_else(|| doc.get("consumes"))
+                    .and_then(Value::as_array)
+                    .is_some_and(|types| {
+                        types
+                            .iter()
+                            .any(|v| v.as_str() == Some("multipart/form-data"))
+                    })
+            {
+                mark_multipart(&mut req);
+            }
+            auth(&doc, op, oas3, &mut req, &mut outcome.warnings, &label);
+            if let Some(id) = op.get("operationId").and_then(Value::as_str) {
+                outcome.operation_ids.insert(req.id.clone(), id.to_owned());
+            }
+            requests.push(req);
+        }
+    }
+    outcome.collections.push(ImportedCollection::from_parts(
+        collection, &groups, &requests,
+    ));
     Ok(outcome)
 }
 
-/// JSON, or else YAML. A file that opens like JSON is held to JSON, so its
-/// error says what is wrong with it as JSON.
 fn parse_spec(input: &str) -> Result<Value, String> {
     match serde_json::from_str(input) {
         Ok(v) => Ok(v),
@@ -60,302 +250,436 @@ fn parse_spec(input: &str) -> Result<Value, String> {
     }
 }
 
-// ── OpenAPI 3.x ───────────────────────────────────────────────────────────────
+/// Follow local JSON pointers, with a bound for cyclic references.
+fn deref<'a>(doc: &'a Value, mut v: &'a Value) -> &'a Value {
+    for _ in 0..MAX_DEPTH {
+        let Some(reference) = v.get("$ref").and_then(Value::as_str) else {
+            break;
+        };
+        let Some(pointer) = reference.strip_prefix('#') else {
+            break;
+        };
+        let Some(next) = doc.pointer(pointer) else {
+            break;
+        };
+        v = next;
+    }
+    v
+}
 
-fn extract_base_url_oas3(v: &Value) -> String {
-    v.get("servers")
-        .and_then(|s| s.as_array())
-        .and_then(|a| a.first())
-        .and_then(|s| s.get("url"))
-        .and_then(|u| u.as_str())
-        .map(|u| u.trim_end_matches('/').to_owned())
+fn warn_references(doc: &Value, v: &Value, warnings: &mut Vec<String>) {
+    if let Some(r) = v.get("$ref").and_then(Value::as_str) {
+        if !r
+            .strip_prefix('#')
+            .is_some_and(|p| doc.pointer(p).is_some())
+        {
+            let warning = format!("OpenAPI reference cannot be resolved: {r}");
+            if !warnings.contains(&warning) {
+                warnings.push(warning);
+            }
+        }
+    }
+    match v {
+        Value::Object(map) => {
+            for child in map.values() {
+                warn_references(doc, child, warnings);
+            }
+        }
+        Value::Array(array) => {
+            for child in array {
+                warn_references(doc, child, warnings);
+            }
+        }
+        _ => {}
+    }
+}
+
+fn server_urls(doc: &Value, obj: &Value) -> Vec<(String, String)> {
+    obj.get("servers")
+        .and_then(Value::as_array)
+        .into_iter()
+        .flatten()
+        .filter_map(|server| {
+            let server = deref(doc, server);
+            let mut url = server.get("url")?.as_str()?.to_owned();
+            if let Some(vars) = server.get("variables").and_then(Value::as_object) {
+                for (key, var) in vars {
+                    if let Some(default) = var.get("default") {
+                        url = url.replace(&format!("{{{key}}}"), &value_string(default));
+                    }
+                }
+            }
+            let url = if url == "/" {
+                url
+            } else {
+                url.trim_end_matches('/').to_owned()
+            };
+            let label = server
+                .get("description")
+                .and_then(Value::as_str)
+                .filter(|s| !s.is_empty())
+                .unwrap_or(&url)
+                .to_owned();
+            Some((label, url))
+        })
+        .collect()
+}
+
+fn swagger_servers(doc: &Value) -> Vec<(String, String)> {
+    let Some(host) = doc.get("host").and_then(Value::as_str) else {
+        return Vec::new();
+    };
+    let base = doc.get("basePath").and_then(Value::as_str).unwrap_or("");
+    let schemes: Vec<&str> = doc
+        .get("schemes")
+        .and_then(Value::as_array)
+        .map(|a| a.iter().filter_map(Value::as_str).collect())
+        .unwrap_or_else(|| vec!["https"]);
+    schemes
+        .into_iter()
+        .map(|scheme| {
+            let url = format!("{scheme}://{host}{base}")
+                .trim_end_matches('/')
+                .to_owned();
+            (url.clone(), url)
+        })
+        .collect()
+}
+
+fn folder_names(path: &str, op: &Value) -> Vec<String> {
+    if let Some(tag) = op
+        .get("tags")
+        .and_then(Value::as_array)
+        .and_then(|tags| tags.iter().find_map(Value::as_str))
+    {
+        return vec![tag.to_owned()];
+    }
+    path.split('/')
+        .filter(|s| !s.is_empty() && !s.starts_with('{'))
+        .map(str::to_owned)
+        .collect()
+}
+
+/// Operation parameters override path parameters with the same location and name.
+fn parameters<'a>(doc: &'a Value, item: &'a Value, op: &'a Value) -> Vec<&'a Value> {
+    let mut result: Vec<&Value> = Vec::new();
+    for owner in [item, op] {
+        for raw in owner
+            .get("parameters")
+            .and_then(Value::as_array)
+            .into_iter()
+            .flatten()
+        {
+            let p = deref(doc, raw);
+            let key = (
+                p.get("in").and_then(Value::as_str),
+                p.get("name").and_then(Value::as_str),
+            );
+            if let Some(index) = result.iter().position(|v| {
+                (
+                    v.get("in").and_then(Value::as_str),
+                    v.get("name").and_then(Value::as_str),
+                ) == key
+            }) {
+                result[index] = p;
+            } else {
+                result.push(p);
+            }
+        }
+    }
+    result
+}
+
+fn value_string(v: &Value) -> String {
+    match v {
+        Value::String(s) => s.clone(),
+        Value::Null => String::new(),
+        _ => v.to_string(),
+    }
+}
+
+fn parameter_value(doc: &Value, p: &Value) -> String {
+    let schema = p.get("schema").map(|v| deref(doc, v));
+    p.get("example")
+        .or_else(|| schema.and_then(|s| s.get("example")))
+        .or_else(|| schema.and_then(|s| s.get("default")))
+        .or_else(|| {
+            schema
+                .and_then(|s| s.get("enum"))
+                .and_then(Value::as_array)
+                .and_then(|a| a.first())
+        })
+        .or_else(|| p.get("default"))
+        .map(value_string)
         .unwrap_or_default()
 }
 
-fn extract_request_body_oas3(op: &Value) -> (String, BodyType) {
-    let Some(content) = op
-        .get("requestBody")
-        .and_then(|b| b.get("content"))
-        .and_then(Value::as_object)
-    else {
-        return (String::new(), BodyType::None);
-    };
-    let preferred = ["application/json", "*/*", "text/plain"];
-    for mt in &preferred {
-        if let Some(media) = content.get(*mt) {
-            let example = build_example_from_schema(media.get("schema"));
-            if !example.is_empty() {
-                let bt = if *mt == "application/json" || mt.ends_with("+json") {
-                    BodyType::Json
-                } else {
-                    BodyType::Text
-                };
-                return (example, bt);
-            }
-        }
-    }
-    if let Some((_, media)) = content.iter().next() {
-        let example = build_example_from_schema(media.get("schema"));
-        if !example.is_empty() {
-            return (example, BodyType::Json);
-        }
-    }
-    (String::new(), BodyType::None)
+fn pretty(v: &Value) -> String {
+    serde_json::to_string_pretty(v).expect("JSON value")
 }
 
-// ── Swagger 2.0 ───────────────────────────────────────────────────────────────
+fn sample(doc: &Value, raw: &Value, depth: usize) -> Value {
+    let mut budget = 10_000;
+    sample_bounded(doc, raw, depth, &mut budget)
+}
 
-fn extract_base_url_swagger(v: &Value) -> String {
-    let scheme = v
-        .get("schemes")
-        .and_then(|s| s.as_array())
+fn sample_bounded(doc: &Value, raw: &Value, depth: usize, budget: &mut usize) -> Value {
+    if depth >= MAX_DEPTH || *budget == 0 {
+        return Value::Null;
+    }
+    *budget -= 1;
+    let s = deref(doc, raw);
+    if let Some(v) = s
+        .get("example")
+        .or_else(|| s.get("default"))
+        .or_else(|| s.get("const"))
+        .or_else(|| {
+            s.get("enum")
+                .and_then(Value::as_array)
+                .and_then(|a| a.first())
+        })
+    {
+        return v.clone();
+    }
+    if let Some(parts) = s.get("allOf").and_then(Value::as_array) {
+        let mut merged = serde_json::Map::new();
+        for part in parts {
+            if let Value::Object(fields) = sample_bounded(doc, part, depth + 1, budget) {
+                merged.extend(fields);
+            }
+        }
+        if let Some(fields) = s.get("properties").and_then(Value::as_object) {
+            for (k, v) in fields {
+                merged.insert(k.clone(), sample_bounded(doc, v, depth + 1, budget));
+            }
+        }
+        return Value::Object(merged);
+    }
+    if let Some(first) = s
+        .get("oneOf")
+        .or_else(|| s.get("anyOf"))
+        .and_then(Value::as_array)
         .and_then(|a| a.first())
-        .and_then(|s| s.as_str())
-        .unwrap_or("https");
-    let host = v.get("host").and_then(|h| h.as_str()).unwrap_or("");
-    let base = v.get("basePath").and_then(|b| b.as_str()).unwrap_or("");
-    if host.is_empty() {
-        String::new()
-    } else {
-        format!("{scheme}://{host}{base}")
-            .trim_end_matches('/')
-            .to_owned()
+    {
+        return sample_bounded(doc, first, depth + 1, budget);
+    }
+    match s.get("type").and_then(Value::as_str) {
+        Some("object") | None if s.get("properties").is_some() => {
+            let mut fields = serde_json::Map::new();
+            for (key, value) in s
+                .get("properties")
+                .and_then(Value::as_object)
+                .into_iter()
+                .flatten()
+            {
+                fields.insert(key.clone(), sample_bounded(doc, value, depth + 1, budget));
+            }
+            Value::Object(fields)
+        }
+        Some("object") => Value::Object(serde_json::Map::new()),
+        Some("array") => Value::Array(
+            s.get("items")
+                .map(|v| sample_bounded(doc, v, depth + 1, budget))
+                .into_iter()
+                .collect(),
+        ),
+        Some("string") => Value::String("string".into()),
+        Some("integer" | "number") => Value::from(0),
+        Some("boolean") => Value::Bool(false),
+        _ => Value::Null,
     }
 }
 
-fn extract_request_body_swagger(op: &Value) -> (String, BodyType) {
-    let Some(params) = op.get("parameters").and_then(Value::as_array) else {
-        return (String::new(), BodyType::None);
+fn form_field(name: &str, value: &str) -> FormField {
+    FormField {
+        id: uuid::Uuid::new_v4().to_string(),
+        key: name.to_owned(),
+        value: value.to_owned(),
+        field_type: FormFieldType::Text,
+        enabled: true,
+        file_name: None,
+        file_data: None,
+        mime_type: None,
+    }
+}
+
+fn request_body(
+    doc: &Value,
+    op: &Value,
+    req: &mut SavedRequest,
+    warnings: &mut Vec<String>,
+    label: &str,
+) {
+    let Some(body) = op.get("requestBody").map(|v| deref(doc, v)) else {
+        return;
     };
-    for p in params {
-        if p.get("in").and_then(|i| i.as_str()) == Some("body") {
-            let schema = p.get("schema");
-            let example = build_example_from_schema(schema);
-            if !example.is_empty() {
-                return (example, BodyType::Json);
+    let Some(content) = body.get("content").and_then(Value::as_object) else {
+        return;
+    };
+    let media = content
+        .get("application/json")
+        .map(|v| ("application/json", v))
+        .or_else(|| {
+            content
+                .iter()
+                .find(|(k, _)| k.ends_with("+json"))
+                .map(|(k, v)| (k.as_str(), v))
+        })
+        .or_else(|| content.iter().next().map(|(k, v)| (k.as_str(), v)));
+    let Some((kind, media)) = media else { return };
+    let schema = media.get("schema").map(|s| deref(doc, s));
+    let example = media
+        .get("example")
+        .or_else(|| {
+            media
+                .get("examples")
+                .and_then(Value::as_object)
+                .and_then(|m| m.values().next())
+                .map(|v| deref(doc, v))
+                .and_then(|v| v.get("value"))
+        })
+        .cloned()
+        .or_else(|| schema.map(|s| sample(doc, s, 0)));
+    if matches!(
+        kind,
+        "multipart/form-data" | "application/x-www-form-urlencoded"
+    ) {
+        if let Some(fields) = example.as_ref().and_then(Value::as_object) {
+            let properties = schema
+                .and_then(|s| s.get("properties"))
+                .and_then(Value::as_object);
+            let required = schema
+                .and_then(|s| s.get("required"))
+                .and_then(Value::as_array);
+            req.form_data_fields = fields
+                .iter()
+                .map(|(key, value)| {
+                    let mut field = form_field(key, &value_string(value));
+                    let property = properties.and_then(|p| p.get(key)).map(|p| deref(doc, p));
+                    if kind == "multipart/form-data"
+                        && property
+                            .and_then(|p| p.get("format"))
+                            .and_then(Value::as_str)
+                            == Some("binary")
+                    {
+                        field.field_type = FormFieldType::File;
+                        field.value.clear();
+                        field.enabled =
+                            required.is_some_and(|r| r.iter().any(|v| v.as_str() == Some(key)));
+                    }
+                    field
+                })
+                .collect();
+            req.body_type = BodyType::FormData;
+            if kind == "multipart/form-data" {
+                mark_multipart(req);
             }
         }
+    } else if kind == "application/json" || kind.ends_with("+json") || kind == "*/*" {
+        if let Some(v) = example {
+            req.body = pretty(&v);
+            req.body_type = BodyType::Json;
+        }
+    } else if kind.starts_with("text/") || kind.contains("xml") {
+        if let Some(v) = example {
+            req.body = value_string(&v);
+            req.body_type = BodyType::Text;
+        }
+    } else {
+        warnings.push(format!(
+            "{label} has unsupported request content type {kind}"
+        ));
     }
-    (String::new(), BodyType::None)
 }
 
-// ── Shared ────────────────────────────────────────────────────────────────────
+fn mark_multipart(req: &mut SavedRequest) {
+    if !req
+        .headers
+        .iter()
+        .any(|h| h.key.eq_ignore_ascii_case("content-type"))
+    {
+        req.headers.push(KeyValue {
+            id: uuid::Uuid::new_v4().to_string(),
+            key: "Content-Type".into(),
+            value: "multipart/form-data".into(),
+            enabled: true,
+        });
+    }
+}
 
-/// One request per operation, the query folded into the URL. Warnings and
-/// each request's `operationId` go to `outcome`.
-fn walk_paths(
-    col_id: &str,
-    base_url: &str,
-    paths: &serde_json::Map<String, Value>,
-    body_of: BodyOf,
-    outcome: &mut ImportOutcome,
-) -> Vec<SavedRequest> {
-    const METHODS: [&str; 8] = [
-        "get", "post", "put", "patch", "delete", "head", "options", "trace",
-    ];
-    let mut out = Vec::new();
-    for (path, path_item) in paths {
-        let Some(po) = path_item.as_object() else {
+fn auth(
+    doc: &Value,
+    op: &Value,
+    oas3: bool,
+    req: &mut SavedRequest,
+    warnings: &mut Vec<String>,
+    label: &str,
+) {
+    let Some(requirements) = op
+        .get("security")
+        .or_else(|| doc.get("security"))
+        .and_then(Value::as_array)
+    else {
+        return;
+    };
+    if requirements
+        .iter()
+        .any(|v| v.as_object().is_some_and(serde_json::Map::is_empty))
+    {
+        return;
+    }
+    let schemes = if oas3 {
+        doc.pointer("/components/securitySchemes")
+    } else {
+        doc.get("securityDefinitions")
+    };
+    for requirement in requirements {
+        let Some(fields) = requirement.as_object() else {
             continue;
         };
-        for method_str in METHODS {
-            let Some(op) = po.get(method_str) else {
-                continue;
-            };
-            let label = format!("{} {path}", method_str.to_uppercase());
-            let name = op
-                .get("summary")
-                .or_else(|| op.get("operationId"))
-                .and_then(Value::as_str)
-                .map_or_else(|| label.clone(), str::to_owned);
-            let mut req = SavedRequest::new_in(col_id.to_owned(), name);
-            req.method = method_str.parse().unwrap_or_else(|_| {
-                outcome.warnings.push(format!(
-                    "{label} uses a method Rustman can't send, so it was imported as GET"
-                ));
-                HttpMethod::Get
-            });
-            req.url = operation_url(base_url, path, op);
-            req.headers = extract_headers(op);
-            (req.body, req.body_type) = body_of(op);
-            if let Some(operation_id) = op.get("operationId").and_then(Value::as_str) {
-                outcome
-                    .operation_ids
-                    .insert(req.id.clone(), operation_id.to_owned());
-            }
-            out.push(req);
+        if fields.len() != 1 {
+            continue;
         }
-    }
-    out
-}
-
-fn operation_url(base_url: &str, path: &str, op: &Value) -> String {
-    let mut url = format!("{base_url}{path}");
-    let raw_params = op.get("parameters").and_then(Value::as_array);
-    let query: Vec<String> = extract_kv_params(raw_params, "query")
-        .iter()
-        .filter(|p| p.enabled)
-        .map(|p| format!("{}={}", percent_encode(&p.key), percent_encode(&p.value)))
-        .collect();
-    if !query.is_empty() {
-        url.push(if url.contains('?') { '&' } else { '?' });
-        url.push_str(&query.join("&"));
-    }
-    url
-}
-
-fn extract_kv_params(raw: Option<&Vec<Value>>, in_type: &str) -> Vec<KeyValue> {
-    let Some(arr) = raw else { return vec![] };
-    arr.iter()
-        .filter(|p| p.get("in").and_then(|i| i.as_str()) == Some(in_type))
-        .map(|p| {
-            let name = p.get("name").and_then(|n| n.as_str()).unwrap_or("");
-            let example = p
-                .get("example")
-                .or_else(|| p.get("schema").and_then(|s| s.get("default")))
-                .or_else(|| p.get("schema").and_then(|s| s.get("example")));
-            let value = example.and_then(value_to_string).unwrap_or_default();
-            let required = p
-                .get("required")
-                .and_then(serde_json::Value::as_bool)
-                .unwrap_or(false);
-            KeyValue {
-                id: uuid::Uuid::new_v4().to_string(),
-                key: name.to_owned(),
-                value,
-                enabled: required,
-            }
-        })
-        .collect()
-}
-
-fn extract_headers(op: &Value) -> Vec<KeyValue> {
-    let raw = op.get("parameters").and_then(|p| p.as_array());
-    let Some(arr) = raw else { return vec![] };
-    arr.iter()
-        .filter(|p| p.get("in").and_then(|i| i.as_str()) == Some("header"))
-        .map(|p| {
-            let name = p.get("name").and_then(|n| n.as_str()).unwrap_or("");
-            let example = p
-                .get("example")
-                .or_else(|| p.get("schema").and_then(|s| s.get("default")));
-            let value = example.and_then(value_to_string).unwrap_or_default();
-            let required = p
-                .get("required")
-                .and_then(serde_json::Value::as_bool)
-                .unwrap_or(false);
-            KeyValue {
-                id: uuid::Uuid::new_v4().to_string(),
-                key: name.to_owned(),
-                value,
-                enabled: required,
-            }
-        })
-        .collect()
-}
-
-/// Build a minimal JSON example body from a schema object.
-fn build_example_from_schema(schema: Option<&Value>) -> String {
-    let Some(s) = schema else {
-        return String::new();
-    };
-    let example = match s.get("type").and_then(|t| t.as_str()) {
-        Some("object") => {
-            let mut map = serde_json::Map::new();
-            if let Some(props) = s.get("properties").and_then(|p| p.as_object()) {
-                for (k, v) in props {
-                    let val = schema_to_example(v);
-                    map.insert(k.clone(), val);
+        let Some((name, _)) = fields.iter().next() else {
+            continue;
+        };
+        let Some(scheme) = schemes.and_then(|s| s.get(name)).map(|s| deref(doc, s)) else {
+            continue;
+        };
+        let kind = scheme.get("type").and_then(Value::as_str).unwrap_or("");
+        let http = scheme.get("scheme").and_then(Value::as_str).unwrap_or("");
+        if kind == "basic" || (kind == "http" && http.eq_ignore_ascii_case("basic")) {
+            req.auth_type = AuthType::Basic;
+            req.basic_user = "{{username}}".into();
+            req.basic_pass = "{{password}}".into();
+            return;
+        }
+        if kind == "http" && http.eq_ignore_ascii_case("bearer") {
+            req.auth_type = AuthType::Bearer;
+            req.bearer_token = "{{token}}".into();
+            return;
+        }
+        if kind == "apiKey" {
+            if let Some(key) = scheme.get("name").and_then(Value::as_str) {
+                let location = scheme.get("in").and_then(Value::as_str).unwrap_or("");
+                if matches!(location, "header" | "query") {
+                    req.auth_type = AuthType::ApiKey;
+                    req.api_key_name = key.to_owned();
+                    req.api_key_value = "{{api_key}}".into();
+                    req.api_key_location = if location == "query" {
+                        ApiKeyLocation::Query
+                    } else {
+                        ApiKeyLocation::Header
+                    };
+                    return;
                 }
             }
-            serde_json::Value::Object(map)
         }
-        Some("array") => {
-            let items = s.get("items");
-            let item = items.and_then(|i| {
-                let ex = build_example_from_schema(Some(i));
-                if ex.is_empty() {
-                    None
-                } else {
-                    serde_json::from_str(&ex).ok()
-                }
-            });
-            serde_json::Value::Array(item.into_iter().collect())
-        }
-        Some("string") => serde_json::Value::String(
-            s.get("example")
-                .and_then(|e| e.as_str())
-                .unwrap_or("string")
-                .to_owned(),
-        ),
-        Some("number" | "integer") => s
-            .get("example")
-            .cloned()
-            .unwrap_or(serde_json::Value::Number(serde_json::Number::from(0))),
-        Some("boolean") => s
-            .get("example")
-            .and_then(serde_json::Value::as_bool)
-            .map_or(serde_json::Value::Bool(false), serde_json::Value::Bool),
-        _ => s
-            .get("example")
-            .or_else(|| s.get("default"))
-            .cloned()
-            .unwrap_or(serde_json::Value::Null),
-    };
-    serde_json::to_string_pretty(&example).expect("a JSON value always serializes")
-}
-
-fn schema_to_example(s: &Value) -> Value {
-    // References aren't resolved; a placeholder keeps the example valid.
-    if s.get("$ref").is_some() {
-        return Value::String("string".to_owned());
     }
-    match s.get("type").and_then(|t| t.as_str()) {
-        Some("object") => {
-            let mut map = serde_json::Map::new();
-            if let Some(props) = s.get("properties").and_then(|p| p.as_object()) {
-                for (k, v) in props {
-                    map.insert(k.clone(), schema_to_example(v));
-                }
-            }
-            Value::Object(map)
-        }
-        Some("array") => {
-            let item = s.get("items").map(schema_to_example);
-            Value::Array(item.into_iter().collect())
-        }
-        Some("string") => Value::String(
-            s.get("example")
-                .and_then(|e| e.as_str())
-                .unwrap_or("string")
-                .to_owned(),
-        ),
-        Some("number" | "integer") => s
-            .get("example")
-            .cloned()
-            .unwrap_or(Value::Number(serde_json::Number::from(0))),
-        Some("boolean") => s
-            .get("example")
-            .and_then(serde_json::Value::as_bool)
-            .map_or(Value::Bool(false), Value::Bool),
-        _ => s
-            .get("example")
-            .or_else(|| s.get("default"))
-            .cloned()
-            .unwrap_or(Value::Null),
+    if !requirements.is_empty() {
+        warnings.push(format!("{label} uses an unsupported security requirement"));
     }
 }
-
-fn value_to_string(v: &Value) -> Option<String> {
-    match v {
-        Value::String(s) => Some(s.clone()),
-        Value::Number(n) => Some(n.to_string()),
-        Value::Bool(b) => Some(b.to_string()),
-        Value::Null => Some(String::new()),
-        _ => Some(v.to_string()),
-    }
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -369,7 +693,10 @@ mod tests {
         let spec = r#"{"openapi": "3.0.0", "info": {"title": "T"},
             "paths": {"/debug": {"trace": {"summary": "Trace it"}}}}"#;
         let outcome = super::import(spec).unwrap();
-        assert_eq!(outcome.collections[0].requests[0].method, HttpMethod::Get);
+        assert_eq!(
+            outcome.collections[0].all_requests()[0].method,
+            HttpMethod::Get
+        );
         assert_eq!(
             outcome.warnings,
             ["TRACE /debug uses a method Rustman can't send, so it was imported as GET"]
@@ -381,7 +708,7 @@ mod tests {
         let spec = r#"{"openapi": "3.0.0", "info": {"title": "T"}, "paths": {
             "/pets": {"get": {"operationId": "listPets", "summary": "List"}, "post": {}}}}"#;
         let outcome = super::import(spec).unwrap();
-        let requests = &outcome.collections[0].requests;
+        let requests = outcome.collections[0].all_requests();
         assert_eq!(requests.len(), 2);
         let ids: Vec<(&str, &str)> = outcome
             .operation_ids
@@ -399,14 +726,18 @@ mod tests {
         let data = result.unwrap();
         assert_eq!(data[0].collection.name, "Swagger Petstore");
         assert!(
-            data[0].requests.len() >= 2,
+            data[0].all_requests().len() >= 2,
             "expected >= 2 requests, got {}",
-            data[0].requests.len()
+            data[0].all_requests().len()
         );
-        let get_pets = &data[0].requests[0];
-        assert_eq!(get_pets.method.as_str(), "GET");
-        assert!(get_pets.url.contains("petstore.swagger.io"));
-        assert!(get_pets.url.contains("/pets"));
+        assert!(
+            data[0]
+                .all_requests()
+                .iter()
+                .any(|r| r.method.as_str() == "GET"
+                    && r.url.contains("petstore.swagger.io")
+                    && r.url.contains("/pets"))
+        );
     }
 
     #[test]
@@ -417,33 +748,41 @@ mod tests {
         let data = result.unwrap();
         assert_eq!(data[0].collection.name, "E-commerce API");
         assert!(
-            data[0].requests.len() >= 3,
+            data[0].all_requests().len() >= 3,
             "expected >= 3 endpoints, got {}",
-            data[0].requests.len()
+            data[0].all_requests().len()
         );
     }
 
     #[test]
     fn real_petstore_swagger2() {
         let spec = include_str!("../../tests/fixtures/petstore-swagger2.json");
-        let result = import(spec);
+        let result = super::import(spec);
         assert!(
             result.is_ok(),
             "Swagger 2 Petstore failed: {:?}",
             result.err()
         );
-        let data = result.unwrap();
+        let outcome = result.unwrap();
+        let data = &outcome.collections;
         assert_eq!(data[0].collection.name, "Swagger Petstore");
         assert!(
-            data[0].requests.len() > 10,
+            data[0].all_requests().len() > 10,
             "expected many endpoints, got {}",
-            data[0].requests.len()
+            data[0].all_requests().len()
         );
-        let has_full_url = data[0]
-            .requests
-            .iter()
-            .any(|r| r.url.contains("petstore.swagger.io"));
-        assert!(has_full_url, "expected full URL with host");
+        assert!(
+            outcome
+                .environments
+                .iter()
+                .any(|e| e.variables["baseUrl"].contains("petstore.swagger.io"))
+        );
+        assert!(
+            data[0]
+                .all_requests()
+                .iter()
+                .all(|r| r.url.starts_with("{{baseUrl}}"))
+        );
     }
 
     #[test]
@@ -499,19 +838,16 @@ paths:
         assert_eq!(data.len(), 1);
         let ic = &data[0];
         let col = &ic.collection;
-        let reqs = &ic.requests;
+        let reqs = ic.all_requests();
         assert_eq!(col.name, "Pet Store");
         assert_eq!(reqs.len(), 3);
-        // GET /pets
-        assert_eq!(reqs[0].method.as_str(), "GET");
-        assert!(reqs[0].url.contains("/pets"));
-        // POST /pets has JSON body
-        assert_eq!(reqs[1].method.as_str(), "POST");
-        assert_eq!(reqs[1].body_type, BodyType::Json);
-        assert!(reqs[1].body.contains("name"));
-        // GET /pets/{id}
-        assert_eq!(reqs[2].method.as_str(), "GET");
-        assert!(reqs[2].url.contains("/pets/%7Bid%7D") || reqs[2].url.contains("/pets/{id}"));
+        let list = reqs.iter().find(|r| r.name == "List all pets").unwrap();
+        let create = reqs.iter().find(|r| r.name == "Create a pet").unwrap();
+        let get = reqs.iter().find(|r| r.name == "Get pet by ID").unwrap();
+        assert_eq!(list.method.as_str(), "GET");
+        assert_eq!(create.body_type, BodyType::Json);
+        assert!(create.body.contains("name"));
+        assert!(get.url.contains("/pets/{{id}}"));
     }
 
     #[test]
@@ -539,10 +875,152 @@ paths:
         assert_eq!(data.len(), 1);
         let ic = &data[0];
         let col = &ic.collection;
-        let reqs = &ic.requests;
+        let reqs = ic.all_requests();
         assert_eq!(col.name, "User API");
         assert_eq!(reqs.len(), 1);
         assert!(reqs[0].url.starts_with("https://api.example.com/v1/users"));
+    }
+
+    #[test]
+    fn resolves_refs_parameters_bodies_servers_and_security() {
+        let spec = r##"
+openapi: 3.0.3
+info: { title: Inventory, version: "1" }
+servers:
+  - { url: "https://{region}.example.com/v1", variables: { region: { default: eu } } }
+  - { url: "https://staging.example.com/v1", description: Staging }
+security: [{ bearer: [] }]
+paths:
+  /items/{id}:
+    parameters:
+      - { $ref: "#/components/parameters/Id" }
+      - { $ref: "#/components/parameters/Limit" }
+      - { $ref: "#/components/parameters/Trace" }
+    post:
+      summary: Update item
+      tags: [Inventory]
+      parameters:
+        - { name: limit, in: query, required: true, schema: { default: 5 } }
+        - { name: search, in: query, schema: { default: test } }
+      requestBody: { $ref: "#/components/requestBodies/Item" }
+    get:
+      summary: Read item
+      security: []
+      servers: [{ url: "https://read.example.com" }]
+components:
+  parameters:
+    Id: { name: id, in: path, required: true, schema: { type: string } }
+    Limit: { name: limit, in: query, schema: { default: 10 } }
+    Trace: { name: X-Trace, in: header, required: true, schema: { default: abc } }
+  requestBodies:
+    Item:
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Item" }
+  schemas:
+    Item:
+      allOf:
+        - { type: object, properties: { name: { type: string, example: Pencil } } }
+        - { type: object, properties: { color: { type: string, enum: [blue, red] } } }
+  securitySchemes:
+    bearer: { type: http, scheme: bearer }
+"##;
+        let result = super::import(spec).unwrap();
+        assert!(result.warnings.is_empty(), "{:?}", result.warnings);
+        assert_eq!(result.environments.len(), 2);
+        assert_eq!(
+            result.environments[0].variables["baseUrl"],
+            "https://eu.example.com/v1"
+        );
+        let collection = &result.collections[0];
+        assert!(collection.groups.iter().any(|g| g.name == "Inventory"));
+        let requests = collection.all_requests();
+        let update = requests.iter().find(|r| r.name == "Update item").unwrap();
+        assert!(update.url.starts_with("{{baseUrl}}/items/{{id}}"));
+        assert!(update.url.contains("limit=5"));
+        assert_eq!(update.params.len(), 2);
+        assert!(
+            !update
+                .params
+                .iter()
+                .find(|p| p.key == "search")
+                .unwrap()
+                .enabled
+        );
+        assert_eq!(update.headers[0].key, "X-Trace");
+        assert_eq!(update.auth_type, AuthType::Bearer);
+        let body: Value = serde_json::from_str(&update.body).unwrap();
+        assert_eq!(body["name"], "Pencil");
+        assert_eq!(body["color"], "blue");
+        let read = requests.iter().find(|r| r.name == "Read item").unwrap();
+        assert!(
+            read.url
+                .starts_with("https://read.example.com/items/{{id}}")
+        );
+        assert_eq!(read.auth_type, AuthType::None);
+    }
+
+    #[test]
+    fn multipart_preserves_file_fields_and_media_type() {
+        let spec = r##"{"openapi":"3.0.3","paths":{"/upload":{"post":{"requestBody":{"content":{
+            "multipart/form-data":{"schema":{"type":"object","required":["file"],"properties":{
+                "file":{"type":"string","format":"binary"},"label":{"type":"string","example":"demo"}
+            }}}
+        }}}}}}"##;
+        let outcome = super::import(spec).unwrap();
+        let request = outcome.collections[0].all_requests()[0];
+        assert_eq!(request.body_type, BodyType::FormData);
+        assert!(
+            request
+                .headers
+                .iter()
+                .any(|h| h.key == "Content-Type" && h.value == "multipart/form-data")
+        );
+        let file = request
+            .form_data_fields
+            .iter()
+            .find(|f| f.key == "file")
+            .unwrap();
+        assert_eq!(file.field_type, FormFieldType::File);
+        assert!(file.enabled);
+    }
+
+    #[test]
+    fn keeps_path_and_operation_server_alternatives() {
+        let spec = r##"{"openapi":"3.0.3","info":{"title":"API"},
+            "servers":[{"url":"https://root.example"}],
+            "paths":{"/items":{"servers":[{"url":"https://one.example"},{"url":"https://two.example"}],
+            "get":{"summary":"List"},"post":{"summary":"Create","servers":[{"url":"https://three.example"},{"url":"https://four.example"}]}}}}"##;
+        let outcome = super::import(spec).unwrap();
+        assert_eq!(outcome.environments.len(), 2);
+        let requests = outcome.collections[0].all_requests();
+        for request in requests {
+            let key = request
+                .url
+                .strip_prefix("{{")
+                .unwrap()
+                .split_once("}}")
+                .unwrap()
+                .0;
+            let expected = if request.name == "List" {
+                "https://two.example"
+            } else {
+                "https://four.example"
+            };
+            assert_eq!(outcome.environments[1].variables[key], expected);
+        }
+    }
+
+    #[test]
+    fn unresolved_and_cyclic_refs_do_not_recurse_forever() {
+        let spec = r##"{"openapi":"3.0.0","paths":{"/a/b":{"post":{"requestBody":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Loop"}}}}}}},"components":{"schemas":{"Loop":{"type":"object","properties":{"child":{"$ref":"#/components/schemas/Loop"},"other":{"$ref":"external.yaml#/Thing"}}}}}}"##;
+        let result = super::import(spec).unwrap();
+        assert_eq!(result.collections[0].all_groups().len(), 2);
+        assert_eq!(result.warnings.len(), 1);
+        assert!(result.warnings[0].contains("external.yaml"));
+        assert!(
+            serde_json::from_str::<Value>(&result.collections[0].all_requests()[0].body).is_ok()
+        );
     }
 
     #[test]

@@ -32,13 +32,19 @@ pub(crate) fn build(client: &Client, request: ResolvedRequest<'_>) -> Result<Bui
     } = request;
     let has_payload =
         !headers.is_empty() || !matches!(auth, Auth::None) || !matches!(body, ResolvedBody::None);
-    if matches!(&body, ResolvedBody::Form(fields) if is_multipart_form(fields)) {
+    let multipart = matches!(&body, ResolvedBody::Form(fields)
+        if is_multipart_form(fields) || headers.iter().any(|(name, value)| is_multipart_type(name, value)));
+    if multipart {
         headers.retain(|name, value| !is_multipart_type(name, value));
     }
     let builder = client.request(reqwest_method(&method), url);
-    let request = with_body(builder.headers(header_map(headers, &auth)?), body)?
-        .build()
-        .map_err(SendError::Transport)?;
+    let request = with_body(
+        builder.headers(header_map(headers, &auth)?),
+        body,
+        multipart,
+    )?
+    .build()
+    .map_err(SendError::Transport)?;
     Ok(Built {
         request,
         has_payload,
@@ -91,7 +97,11 @@ fn header_map(headers: Headers, auth: &Auth<String>) -> Result<HeaderMap, SendEr
     Ok(map)
 }
 
-fn with_body(builder: RequestBuilder, body: ResolvedBody<'_>) -> Result<RequestBuilder, SendError> {
+fn with_body(
+    builder: RequestBuilder,
+    body: ResolvedBody<'_>,
+    multipart: bool,
+) -> Result<RequestBuilder, SendError> {
     Ok(match body {
         ResolvedBody::None => builder,
         ResolvedBody::Json(text) | ResolvedBody::Text(text) if text.is_empty() => builder,
@@ -104,7 +114,7 @@ fn with_body(builder: RequestBuilder, body: ResolvedBody<'_>) -> Result<RequestB
         ResolvedBody::GraphQl { query, variables } => {
             builder.body(graphql_body(&query, &variables).map_err(SendError::GraphQl)?)
         }
-        ResolvedBody::Form(fields) => with_form(builder, fields)?,
+        ResolvedBody::Form(fields) => with_form(builder, fields, multipart)?,
     })
 }
 
@@ -112,8 +122,9 @@ fn with_body(builder: RequestBuilder, body: ResolvedBody<'_>) -> Result<RequestB
 fn with_form(
     builder: RequestBuilder,
     fields: Vec<ResolvedField<'_>>,
+    multipart: bool,
 ) -> Result<RequestBuilder, SendError> {
-    if !is_multipart_form(&fields) {
+    if !multipart {
         let pairs: Vec<(&str, &str)> = fields
             .iter()
             .filter_map(|f| match &f.value {
@@ -150,5 +161,44 @@ fn file_part(
     match mime_type {
         Some(mime) => part.mime_str(mime).map_err(SendError::Mime),
         None => Ok(part),
+    }
+}
+
+#[cfg(test)]
+mod multipart_tests {
+    use super::*;
+    use rustman_core::domain::collection::SavedRequest;
+    use rustman_core::domain::request::{BodyType, FormField, FormFieldType, KeyValue};
+
+    #[test]
+    fn text_only_multipart_uses_a_generated_boundary() {
+        let mut request = SavedRequest::new_in("c".into(), "Upload".into());
+        request.url = "https://example.com/upload".into();
+        request.body_type = BodyType::FormData;
+        request.form_data_fields.push(FormField {
+            id: "f".into(),
+            key: "name".into(),
+            value: "test".into(),
+            field_type: FormFieldType::Text,
+            enabled: true,
+            file_name: None,
+            file_data: None,
+            mime_type: None,
+        });
+        request.headers.push(KeyValue {
+            id: "h".into(),
+            key: "Content-Type".into(),
+            value: "multipart/form-data".into(),
+            enabled: true,
+        });
+        let built = build(&Client::new(), request.resolve(None)).unwrap();
+        let content_type = built
+            .request
+            .headers()
+            .get(CONTENT_TYPE)
+            .unwrap()
+            .to_str()
+            .unwrap();
+        assert!(content_type.starts_with("multipart/form-data; boundary="));
     }
 }

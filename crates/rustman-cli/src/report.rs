@@ -50,7 +50,10 @@ impl Outcome {
             status: response.status,
             duration_ms: response.duration_ms,
             size: response.body_size,
-            passed: error.is_none() && response.status < 400 && tests.iter().all(|t| t.passed),
+            passed: error.is_none()
+                && response.status != 0
+                && response.status < 400
+                && tests.iter().all(|t| t.passed),
             error,
             tests,
         }

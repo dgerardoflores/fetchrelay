@@ -64,8 +64,12 @@ pub(in crate::ui::layout) fn refresh_dialog(state: &AppState) -> Element<'_, Mes
             text(error.as_str()).size(TEXT_MD).line_height(line(LINE_MD)).color(t.on_raised.status.error).into(),
             vec![cancel(t, "Close", close.clone())],
         ),
-        RefreshPhase::Ready { summary, .. } => {
+        RefreshPhase::Ready { summary, environments, .. } => {
             let mut body = column![text(summary.counts()).size(TEXT_MD).line_height(line(LINE_MD)).font(UI_FONT_MEDIUM).color(t.text)];
+            if !environments.is_empty() {
+                body = body.push(text(format!("Server environments to add or update: {}", environments.iter().map(|e| e.name.as_str()).collect::<Vec<_>>().join(", ")))
+                    .size(TEXT_SM).line_height(line(LINE_SM)).color(t.on_raised.text_muted));
+            }
             for detail in summary.details() {
                 body = body.push(text(detail).size(TEXT_SM).line_height(line(LINE_SM)).color(t.on_raised.text_muted));
             }
@@ -130,6 +134,7 @@ mod tests {
         let _ = crate::ui::sidebar::collections::view(&state);
 
         let ready = RefreshPhase::Ready {
+            environments: Vec::new(),
             merged: Box::new(collection),
             summary: RefreshSummary {
                 added: vec!["New".into()],

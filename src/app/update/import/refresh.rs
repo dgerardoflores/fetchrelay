@@ -64,14 +64,39 @@ fn prepare(state: &mut AppState, id: &str, outcome: ImportOutcome) -> Result<Ref
     let collection = state.collections.iter().find(|c| c.id == id).ok_or("The collection was deleted meanwhile.")?;
     let local = crate::app::tree::collection_from_state(state, collection);
     let upstream = pick(&local, outcome.collections)?;
+    let is_openapi = upstream.collection.source.as_ref().is_some_and(|s| s.format == "OpenAPI spec");
+    // Only OpenAPI's generated server environments are refreshed here.
+    // Preserve all other variables and the user's active selection.
+    let environments = if is_openapi {
+        outcome.environments.into_iter().filter_map(|mut incoming| {
+            if let Some(existing) = state.environments.iter().find(|e| e.name == incoming.name) {
+                let mut updated = existing.clone();
+                let mut changed = false;
+                for (key, value) in &incoming.variables {
+                    if (key == "baseUrl" || key.starts_with("server_"))
+                        && existing.variables.get(key) != Some(value)
+                    {
+                        updated.variables.insert(key.clone(), value.clone());
+                        changed = true;
+                    }
+                }
+                if !changed { return None; }
+                Some(updated)
+            } else {
+                incoming.is_active = false;
+                Some(incoming)
+            }
+        }).collect()
+    } else { Vec::new() };
     let (merged, summary) = super::merge::merge(&local, upstream);
-    if summary.is_empty() {
+    if summary.is_empty() && environments.is_empty() {
         remember(state, merged.collection);
         return Ok(RefreshPhase::UpToDate);
     }
     Ok(RefreshPhase::Ready {
         merged: Box::new(merged),
         summary,
+        environments,
     })
 }
 
@@ -106,7 +131,7 @@ fn confirmed(state: &mut AppState) {
     if !matches!(&state.refresh, Some(SourceRefresh { phase: RefreshPhase::Ready { .. }, .. })) {
         return;
     }
-    let Some(SourceRefresh { collection_id, phase: RefreshPhase::Ready { merged, summary }, .. }) = state.refresh.take() else {
+    let Some(SourceRefresh { collection_id, phase: RefreshPhase::Ready { merged, summary, environments }, .. }) = state.refresh.take() else {
         return;
     };
     let Some(name) = state.collections.iter().find(|c| c.id == collection_id).map(|c| c.name.clone()) else {
@@ -114,9 +139,18 @@ fn confirmed(state: &mut AppState) {
         return;
     };
     let before = linked(state, &collection_id);
+    let environment_count = environments.len();
+    for environment in environments {
+        state.write(vec![Change::PutEnvironment(environment.clone())]);
+        match state.environments.iter_mut().find(|e| e.id == environment.id) {
+            Some(existing) => *existing = environment,
+            None => state.environments.push(environment),
+        }
+    }
     crate::app::tree::insert_collection(state, *merged);
     resync_tabs(state, &collection_id, &before);
-    state.status_message = Some(format!("Refreshed “{name}”: {}", summary.counts()));
+    let extra = if environment_count == 0 { String::new() } else { format!(", {environment_count} environments updated") };
+    state.status_message = Some(format!("Refreshed “{name}”: {}{extra}", summary.counts()));
 }
 
 /// The saved request behind each tab linked into `collection_id`.

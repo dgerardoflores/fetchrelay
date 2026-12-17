@@ -20,10 +20,12 @@ use crate::ui::theme::{
 };
 
 mod locations;
+mod flow;
 mod source;
 
 pub(super) use locations::{folder_dialog, save_dialog};
 pub(super) use source::refresh_dialog;
+pub(super) use flow::flow_dialog;
 
 const NARROW: f32 = 420.0;
 const MEDIUM: f32 = 480.0;

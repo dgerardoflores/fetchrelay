@@ -6,6 +6,7 @@ use super::AppState;
 
 mod app_msg;
 mod git;
+mod flow;
 mod import;
 mod palette;
 mod request;
@@ -148,6 +149,7 @@ pub(crate) fn marks_session_dirty(message: &Message) -> bool {
         )
         // Sockets and their feeds are not part of the session. The palette
         // only changes something once a pick is confirmed.
+        | Message::Flow(_)
         | Message::WebSocket(_)
         | Message::Palette(
             crate::message::PaletteMsg::Open
@@ -188,6 +190,7 @@ fn dispatch(state: &mut AppState, message: Message) -> Task<Message> {
         Message::SaveDialog(msg) => save_dialog::handle(state, msg),
         Message::Git(msg) => git::handle(state, msg),
         Message::Import(msg) => import::handle(state, msg),
+        Message::Flow(msg) => flow::handle(state, msg),
         Message::App(msg) => app_msg::handle(state, msg),
         Message::Settings(msg) => settings::handle(state, msg),
         Message::Layout(msg) => handle_layout(state, msg),

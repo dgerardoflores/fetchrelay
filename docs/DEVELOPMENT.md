@@ -196,7 +196,7 @@ The order is load bearing. A template like `{{API_BACKEND}}/graphql` has no lite
 | Git identity | works | Settings → Git override, else the repo's resolved git config. No hardcoded fallback. |
 | Pre-request and test scripts | works | `rustman_core::script::prepare` and `run_tests` run the global script, then the request's own, through the `rustman-script` `Engine`, and apply the effects (`SetHeader`, `SetBody`, `SetEnv`, `Test`, `Log`). Variables are expanded after the pre-request scripts. Results and the Console show in the Tests tab. |
 | Scripting built-ins | works | `env`, `set_env`, `header`, `headers`, `set_header`, `cookie`, `body`, `set_body`, `url`, `test`, `print`, `contains`, base64, `jwt_decode`, `json_parse`, `json_stringify`, and AES-256-GCM. Structural `==`, nesting capped at 256, strings at 16 MiB. No loops, no user-defined functions, no regex. |
-| Command line runner | works | `rustman-cli run`; see the crate table. Not in the release archives yet. |
+| Command line runner | works | `rustman-cli run`; see the crate table. Included in release archives. |
 | Self update | works | Checks GitHub releases, verifies the archive against `SHA256SUMS`, refuses a version that isn't newer, swaps the binary with `self_replace`, then offers a restart. |
 | Content-Type suggestions | works | A header row named `Content-Type` offers a list of 29 common values. |
 | Duplicate a request | works | "Duplicate" in a request's sidebar menu saves a copy into the same collection as `<name> copy` (numbered when taken), opens it, and starts a rename. `SavedRequest::duplicate_in` copies every field but the id. |
@@ -207,7 +207,7 @@ Roughly in order of how much it matters to users. The user-facing version, with 
 
 ### 1. Flows
 
-A saved flow is a named chain of requests that runs start to finish, carrying values out of one response into the next. It needs a `Flow` domain type (an ordered list of request ids plus the extract-and-bind steps between them), storage next to collections, a runner, and a panel to build and watch a run. `rustman-cli run` already sends a collection in order through `Runner::run` with one environment carried across requests, so the runner can share that loop. `set_env` between steps is the cheap first version of extraction; a per-flow variable scope is the proper one.
+The CLI supports ordered JSON flow plans via `rustman-cli run <SOURCE> --flow flow.json`. Steps can assert HTTP statuses and bind values from JSON pointers to local variables. See the README for an example. The collection menu also opens a desktop editor for these plans, with file open/save and run results. Runs use a temporary environment snapshot.
 
 Browser capture is the harder half: open a browser from the app, record what it fires, and write it into a flow. Rustman has no embedded webview, so capture needs an external browser plus a proxy or a CDP-style hook. Unstarted and unscoped.
 

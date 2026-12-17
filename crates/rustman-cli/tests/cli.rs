@@ -55,8 +55,16 @@ fn answer(mut stream: TcpStream, heads: &Sender<String>) {
     } else {
         "200 OK"
     };
-    heads.send(head).unwrap();
-    let reply = format!("HTTP/1.1 {status}\r\nContent-Length: 2\r\nConnection: close\r\n\r\nok");
+    heads.send(head.clone()).unwrap();
+    let body = if head.starts_with("GET /token ") {
+        r#"{"token":"TEST_ONLY_EXTRACTED_VALUE"}"#
+    } else {
+        "ok"
+    };
+    let reply = format!(
+        "HTTP/1.1 {status}\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}",
+        body.len()
+    );
     stream.write_all(reply.as_bytes()).unwrap();
 }
 
@@ -428,14 +436,14 @@ fn the_report_shows_the_url_as_sent_with_its_credentials_masked() {
         "--var",
         &format!("base={base}"),
         "--var",
-        "key=s3cret",
+        "key=TEST_ONLY_QUERY_VALUE",
         "--var",
         "step=before",
     ]);
 
     let heads = heads(&server);
     assert!(
-        heads[0].starts_with("GET /ok?api_key=s3cret&step=before "),
+        heads[0].starts_with("GET /ok?api_key=TEST_ONLY_QUERY_VALUE&step=before "),
         "{heads:?}"
     );
     let report: serde_json::Value = serde_json::from_slice(&output.stdout).unwrap();
@@ -514,4 +522,89 @@ fn a_saved_collection_runs_the_app_s_global_scripts() {
         report["requests"][0]["tests"],
         serde_json::json!([{ "name": "global", "passed": true }])
     );
+}
+
+#[test]
+fn flow_extracts_values_and_runs_in_plan_order() {
+    let dir = TempDir::new("cli-flow");
+    let (collection, mut requests) = collection();
+    requests[0].url = "{{base}}/token".into();
+    requests[1].url = "{{base}}/ok".into();
+    let file = dir.path().join("collection.json");
+    std::fs::write(
+        &file,
+        native_export(
+            &ImportedCollection {
+                collection,
+                requests,
+                groups: Vec::new(),
+            },
+            ExportOptions::default(),
+        ),
+    )
+    .unwrap();
+    let plan = dir.path().join("flow.json");
+    std::fs::write(
+        &plan,
+        r#"{"steps":[
+        {"request":"Healthy","expect_status":[200],"extract":{"token":"/token"}},
+        {"request":"Broken","expect_status":[200]}
+    ]}"#,
+    )
+    .unwrap();
+    let (base, server) = serve();
+    let output = cli(&[
+        "run",
+        file.to_str().unwrap(),
+        "--flow",
+        plan.to_str().unwrap(),
+        "--var",
+        &format!("base={base}"),
+        "--json",
+    ]);
+    assert!(output.status.success(), "{}", stderr(&output));
+    let heads = heads(&server);
+    assert_eq!(heads.len(), 2);
+    assert!(heads[0].starts_with("GET /token "));
+    assert!(heads[1].contains("TEST_ONLY_EXTRACTED_VALUE"));
+}
+
+#[test]
+fn flow_stops_after_extraction_failure_and_validates_before_sending() {
+    let dir = TempDir::new("cli-flow-failure");
+    let file = collection_file(&dir);
+    let plan = dir.path().join("flow.json");
+    let (base, server) = serve();
+    std::fs::write(
+        &plan,
+        r#"{"steps":[{"request":"Healthy","extract":{"token":"/missing"}},{"request":"Broken"}]}"#,
+    )
+    .unwrap();
+    let output = cli(&[
+        "run",
+        &file,
+        "--flow",
+        plan.to_str().unwrap(),
+        "--var",
+        &format!("base={base}"),
+        "--json",
+    ]);
+    assert_eq!(output.status.code(), Some(1));
+    assert_eq!(heads(&server).len(), 1);
+    assert!(stdout(&output).contains("flow extraction"));
+    std::fs::write(
+        &plan,
+        r#"{"steps":[{"request":"Healthy"},{"request":"Missing"}]}"#,
+    )
+    .unwrap();
+    let output = cli(&[
+        "run",
+        &file,
+        "--flow",
+        plan.to_str().unwrap(),
+        "--var",
+        &format!("base={base}"),
+    ]);
+    assert_eq!(output.status.code(), Some(2));
+    assert!(heads(&server).is_empty());
 }

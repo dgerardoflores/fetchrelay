@@ -2,6 +2,7 @@
 //! command line, for scripts and CI.
 
 mod args;
+mod flow;
 mod iteration;
 mod report;
 mod source;
@@ -85,7 +86,7 @@ impl ScriptHost for Scripting {
 /// how many failed.
 fn run(options: &RunOptions) -> Result<usize, String> {
     let loaded = source::load(options)?;
-    let requests: Vec<&SavedRequest> = loaded
+    let available: Vec<&SavedRequest> = loaded
         .collections
         .iter()
         .flat_map(ImportedCollection::all_requests)
@@ -96,7 +97,20 @@ fn run(options: &RunOptions) -> Result<usize, String> {
                 .is_none_or(|wanted| r.id == *wanted || r.name == *wanted)
         })
         .collect();
-    if requests.is_empty() {
+    // Resolve and validate the complete plan before sending any requests.
+    let steps = match &options.flow {
+        Some(path) => flow::load(path)?.resolve(&available)?,
+        None => available
+            .into_iter()
+            .map(|request| flow::Step {
+                request,
+                expected: Vec::new(),
+                extract: Default::default(),
+                stop_on_failure: false,
+            })
+            .collect(),
+    };
+    if steps.is_empty() {
         return Err(match &options.request {
             Some(wanted) => format!("no request is called '{wanted}'"),
             None => "the collection has no requests".to_owned(),
@@ -125,8 +139,11 @@ fn run(options: &RunOptions) -> Result<usize, String> {
     };
     let mut env = loaded.env;
     let mut globals = loaded.script_globals;
-    let mut collections: std::collections::HashMap<_, _> = loaded.collections.iter()
-        .map(|c| (c.collection.id.clone(), c.collection.variables.clone())).collect();
+    let mut collections: std::collections::HashMap<_, _> = loaded
+        .collections
+        .iter()
+        .map(|c| (c.collection.id.clone(), c.collection.variables.clone()))
+        .collect();
     let rows = match &options.iteration_data {
         Some(path) => iteration::load(path)?,
         None => vec![Vec::new()],
@@ -135,24 +152,73 @@ fn run(options: &RunOptions) -> Result<usize, String> {
     let mut out = io::stdout().lock();
     let mut outcomes = Vec::new();
     for data in rows {
-        for saved in &requests {
-            let request = Request::from((*saved).clone());
+        for step in &steps {
+            let saved = step.request;
+            let request = Request::from(saved.clone());
             let scopes = ScriptScopes {
                 globals: globals.clone(),
                 collection_available: true,
-                collection: collections.get(&saved.collection_id).cloned().unwrap_or_default(),
+                collection: collections
+                    .get(&saved.collection_id)
+                    .cloned()
+                    .unwrap_or_default(),
                 data: data.clone(),
             };
-            let run = runtime.block_on(runner.run_with_scopes_and_locals(&host, &loaded.global, request, Some(&mut env), &scopes, &locals));
-            let updated = if run.response.is_some() { &run.tests } else { &run.pre_request };
+            let run = runtime.block_on(runner.run_with_scopes_and_locals(
+                &host,
+                &loaded.global,
+                request,
+                Some(&mut env),
+                &scopes,
+                &locals,
+            ));
+            let updated = if run.response.is_some() {
+                &run.tests
+            } else {
+                &run.pre_request
+            };
             globals.clone_from(&updated.scopes.globals);
-            collections.insert(saved.collection_id.clone(), updated.scopes.collection.clone());
+            collections.insert(
+                saved.collection_id.clone(),
+                updated.scopes.collection.clone(),
+            );
             locals.clone_from(&updated.locals);
-            let outcome = Outcome::new(&saved.name, run);
+            let extracted = if step.extract.is_empty() {
+                Ok(Vec::new())
+            } else {
+                match &run.response {
+                    Some(response) => flow::extract(&response.body, &step.extract),
+                    None => Err("flow extraction requires a response".into()),
+                }
+            };
+            let mut outcome = Outcome::new(&saved.name, run);
+            if !step.expected.is_empty() {
+                outcome.passed = outcome.error.is_none()
+                    && outcome.status != 0
+                    && step.expected.contains(&outcome.status)
+                    && outcome.tests.iter().all(|test| test.passed);
+            }
+            match extracted {
+                Ok(values) if outcome.passed => {
+                    for (key, value) in values {
+                        locals.retain(|(name, _)| name != &key);
+                        locals.push((key, value));
+                    }
+                }
+                Err(error) => {
+                    outcome.passed = false;
+                    outcome.error.get_or_insert(error);
+                }
+                _ => {}
+            }
             if !options.json {
                 report::line(&mut out, &outcome).map_err(output_error)?;
             }
+            let stop = step.stop_on_failure && !outcome.passed;
             outcomes.push(outcome);
+            if stop {
+                break;
+            }
         }
     }
     if options.json {

@@ -13,6 +13,7 @@ collection saved in the app.
 
 Options:
   --request <NAME>   Send only the requests with this name or id
+  --flow <FILE>      Run an ordered JSON flow plan (exclusive with --request)
   --env <NAME>       Expand {{variables}} from this saved environment (name or id)
   --var <KEY=VALUE>  Set a variable, over --env; repeatable
   --iteration-data <FILE>  Run once per JSON array or CSV row
@@ -40,6 +41,7 @@ pub(crate) enum Command {
 pub(crate) struct RunOptions {
     pub(crate) source: String,
     pub(crate) request: Option<String>,
+    pub(crate) flow: Option<PathBuf>,
     pub(crate) env: Option<String>,
     pub(crate) vars: Vec<(String, String)>,
     pub(crate) iteration_data: Option<PathBuf>,
@@ -76,6 +78,7 @@ fn parse_run(mut args: impl Iterator<Item = String>) -> Result<RunOptions, Strin
     let mut options = RunOptions {
         source: String::new(),
         request: None,
+        flow: None,
         env: None,
         vars: Vec::new(),
         iteration_data: None,
@@ -100,6 +103,7 @@ fn parse_run(mut args: impl Iterator<Item = String>) -> Result<RunOptions, Strin
         };
         match flag.as_str() {
             "--request" => options.request = Some(value()?),
+            "--flow" => options.flow = Some(PathBuf::from(value()?)),
             "--env" => options.env = Some(value()?),
             "--var" => {
                 let var = value()?;
@@ -124,6 +128,9 @@ fn parse_run(mut args: impl Iterator<Item = String>) -> Result<RunOptions, Strin
             _ if source.is_none() => source = Some(flag),
             extra => return Err(format!("unexpected argument '{extra}'")),
         }
+    }
+    if options.request.is_some() && options.flow.is_some() {
+        return Err("--request and --flow cannot be used together".into());
     }
     options.source = source.ok_or("missing SOURCE")?;
     Ok(options)

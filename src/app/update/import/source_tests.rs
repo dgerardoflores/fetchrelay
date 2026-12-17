@@ -44,7 +44,7 @@ fn serve_at_host(state: &mut AppState, response: Vec<u8>) -> std::thread::JoinHa
         name: "Local".into(),
         variables: [
             ("host".to_owned(), url.trim_start_matches("http://").to_owned()),
-            ("token".to_owned(), "t0k".to_owned()),
+            ("token".to_owned(), "test-only-header-value".to_owned()),
         ]
         .into(),
         is_active: true,
@@ -83,7 +83,7 @@ fn a_url_imports_its_collection_and_remembers_where_it_came_from() {
 
     let wire = server.join().unwrap();
     assert!(wire.starts_with("GET /openapi.json "), "{wire}");
-    assert!(wire.to_ascii_lowercase().contains("authorization: bearer t0k"), "variables are filled in: {wire}");
+    assert!(wire.to_ascii_lowercase().contains("authorization: bearer test-only-header-value"), "variables are filled in: {wire}");
     assert!(!state.import_dialog_open);
     assert_eq!(state.status_message.as_deref(), Some("Imported 3 requests"));
     let source = state.collections[0].source.clone().expect("the source is remembered");
@@ -151,7 +151,7 @@ fn a_refresh_shows_what_changes_then_replaces_in_place() {
     let id = state.collections[0].id.clone();
     let list = state.requests.get_mut(&id).unwrap().iter_mut().find(|r| r.name == "List pets").unwrap();
     list.auth_type = AuthType::Bearer;
-    list.bearer_token = "s3cret".into();
+    list.bearer_token = "TEST_ONLY_LOCAL_VALUE".into();
     let list = list.clone();
     let create = request(&state, &id, "Add a pet").clone();
     state.tabs.open_request(&list);
@@ -177,7 +177,7 @@ fn a_refresh_shows_what_changes_then_replaces_in_place() {
     assert_eq!(names(&state, &id), ["Add a pet", "All the pets", "New"]);
     let listed = request(&state, &id, "All the pets");
     assert_eq!(listed.id, list.id, "matched by operationId");
-    assert_eq!((&listed.auth_type, listed.bearer_token.as_str()), (&AuthType::Bearer, "s3cret"), "the local secret stays");
+    assert_eq!((&listed.auth_type, listed.bearer_token.as_str()), (&AuthType::Bearer, "TEST_ONLY_LOCAL_VALUE"), "the local secret stays");
     assert_eq!(request(&state, &id, "Add a pet").id, create.id);
     let tab = |id: &str| state.tabs.tabs.iter().find(|t| t.id == id).unwrap();
     assert_eq!((tab(&clean).title.as_str(), tab(&clean).modified), ("All the pets", false), "a clean tab shows the new version");
@@ -187,4 +187,33 @@ fn a_refresh_shows_what_changes_then_replaces_in_place() {
     let mut stored: Vec<String> = crate::services::storage::get_requests(&state.db(), &id).unwrap().into_iter().map(|r| r.name).collect();
     stored.sort();
     assert_eq!(stored, ["Add a pet", "All the pets", "New"]);
+}
+
+#[test]
+fn refreshing_openapi_previews_server_environment_updates() {
+    let (mut state, _dir) = app("refresh-servers");
+    let v1 = r#"{"openapi":"3.0.0","info":{"title":"API"},"servers":[
+        {"url":"https://one.example","description":"Primary"},
+        {"url":"https://two.example","description":"Secondary"}],
+        "paths":{"/items":{"get":{"operationId":"list"}}}}"#;
+    let v2 = v1.replace("https://one.example", "https://new.example");
+    let (url, server) = serve_once(http("200 OK", "ETag: \"v1\"\r\n", v1));
+    import_url(&mut state, &url, "");
+    server.join().unwrap();
+    let id = state.collections[0].id.clone();
+    let primary = state.environments.iter_mut().find(|e| e.name.contains("Primary")).unwrap();
+    primary.variables.insert("custom".into(), "keep".into());
+    let env_id = primary.id.clone();
+
+    let (url2, server) = serve_once(http("200 OK", "ETag: \"v2\"\r\n", &v2));
+    // Refresh uses the original URL, so replace it with this test server.
+    state.collections[0].source.as_mut().unwrap().url = url2;
+    refresh(&mut state, RefreshMsg::Asked(id));
+    server.join().unwrap();
+    assert!(matches!(state.refresh.as_ref().map(|r| &r.phase), Some(RefreshPhase::Ready { .. })));
+    assert_eq!(state.environments.iter().find(|e| e.id == env_id).unwrap().variables["baseUrl"], "https://one.example");
+    refresh(&mut state, RefreshMsg::Confirmed);
+    let primary = state.environments.iter().find(|e| e.id == env_id).unwrap();
+    assert_eq!(primary.variables["baseUrl"], "https://new.example");
+    assert_eq!(primary.variables["custom"], "keep");
 }

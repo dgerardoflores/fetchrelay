@@ -39,6 +39,7 @@ pub fn row_menu(t: &'static Tokens, row: &Row) -> Element<'static, Message> {
                 entries.push(refresh(id.clone()));
             }
             if parent_is_collection {
+                entries.push(Item::new("Run API flow…", Message::Flow(crate::message::FlowMsg::Open(id.clone()))).into());
                 entries.push(
                     Item::new("Export…", Message::Import(ImportMsg::OpenExportDialog(id.clone())))
                         .icon(icons::export())

@@ -246,7 +246,7 @@ fn save_json(file_name: String, title: &'static str, json: String) -> Task<Messa
 
 /// Writes beside `path`, then renames over it, so a failed write never
 /// destroys the file being replaced.
-fn write_atomically(path: &std::path::Path, bytes: &[u8]) -> std::io::Result<()> {
+pub(super) fn write_atomically(path: &std::path::Path, bytes: &[u8]) -> std::io::Result<()> {
     let mut tmp = path.as_os_str().to_owned();
     tmp.push(".tmp");
     let tmp = std::path::PathBuf::from(tmp);
@@ -284,7 +284,7 @@ mod tests {
         let mut state = crate::app::boot::load(dir.path().to_path_buf());
         let mut collection = crate::test_support::sample_collection();
         collection.requests[0].auth_type = crate::domain::request::AuthType::Bearer;
-        collection.requests[0].bearer_token = "s3cret-token".into();
+        collection.requests[0].bearer_token = "TEST_ONLY_EXPORT_VALUE".into();
         let id = collection.collection.id.clone();
         crate::app::tree::insert_collection(&mut state, collection);
         let send = |state: &mut crate::app::AppState, msg| {
@@ -292,11 +292,11 @@ mod tests {
         };
         send(&mut state, super::ImportMsg::OpenExportDialog(id.clone()));
         for format in [super::Format::Postman, super::Format::Rustman] {
-            assert!(!super::exported(&state, &id, format).unwrap().1.contains("s3cret-token"), "{format:?} strips by default");
+            assert!(!super::exported(&state, &id, format).unwrap().1.contains("TEST_ONLY_EXPORT_VALUE"), "{format:?} strips by default");
         }
         send(&mut state, super::ImportMsg::ExportIncludeSecretsToggled);
         for format in [super::Format::Postman, super::Format::Rustman] {
-            assert!(super::exported(&state, &id, format).unwrap().1.contains("s3cret-token"), "{format:?} keeps them when asked");
+            assert!(super::exported(&state, &id, format).unwrap().1.contains("TEST_ONLY_EXPORT_VALUE"), "{format:?} keeps them when asked");
         }
         send(&mut state, super::ImportMsg::OpenExportDialog(id));
         assert!(!state.sidebar.export_include_secrets, "every export starts with secrets left out");
@@ -323,23 +323,19 @@ mod tests {
     }
 
     #[test]
-    fn a_postman_file_s_variables_arrive_as_an_environment_once() {
+    fn a_postman_file_s_variables_are_saved_with_the_collection() {
         let postman = r#"{"info":{"name":"Shop","schema":"https://schema.getpostman.com/json/collection/v2.1.0/collection.json"},
             "variable":[{"key":"base","value":"https://shop.example"}],
             "item":[{"name":"List","request":{"method":"GET","url":"{{base}}/items"}}]}"#;
         let dir = TempDir::new("postman-variables");
         let mut state = crate::app::boot::load(dir.path().to_path_buf());
-        for _ in 0..2 {
-            let outcome = crate::services::import::import_collection(postman).expect("valid Postman file");
-            let _ = crate::app::update::update(&mut state, crate::message::Message::Import(super::ImportMsg::CollectionsImported(outcome)));
-        }
-        let [env] = state.environments.as_slice() else { panic!("{:?}", state.environments) };
-        assert_eq!((env.name.as_str(), env.is_active), ("Shop", true), "the only environment is the active one");
-        assert_eq!(env.variables.get("base").map(String::as_str), Some("https://shop.example"));
+        let outcome = crate::services::import::import_collection(postman).expect("valid Postman file");
+        let _ = crate::app::update::update(&mut state, crate::message::Message::Import(super::ImportMsg::CollectionsImported(outcome)));
+        assert!(state.environments.is_empty());
+        assert_eq!(state.collections[0].variables, [("base".into(), "https://shop.example".into())]);
         let _ = state.db();
         let reloaded = crate::app::boot::load(dir.path().to_path_buf());
-        assert_eq!(reloaded.environments.len(), 1, "saved, and not added twice");
-        assert!(reloaded.environments[0].is_active);
+        assert_eq!(reloaded.collections[0].variables, state.collections[0].variables);
     }
 
     #[test]

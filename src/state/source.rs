@@ -60,6 +60,8 @@ pub enum RefreshPhase {
     Ready {
         merged: Box<ImportedCollection>,
         summary: RefreshSummary,
+        /// New or changed OpenAPI server environments, applied only on confirmation.
+        environments: Vec<rustman_core::domain::environment::AppEnvironment>,
     },
 }
 

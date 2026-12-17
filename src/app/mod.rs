@@ -141,6 +141,7 @@ pub struct AppState {
     pub url_import: crate::state::source::UrlImport,
     /// The Refresh dialog of a collection imported from a URL.
     pub refresh: Option<crate::state::source::SourceRefresh>,
+    pub flow: Option<crate::state::flow::FlowState>,
     pub git_user_name: String,
     pub git_user_email: String,
     pub git_history_search: String,

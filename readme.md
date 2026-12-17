@@ -94,6 +94,37 @@ cargo run -p rustman-cli -- run collection.json --env Development --iteration-da
 
 La CLI devuelve `0` si todo termina correctamente, `1` si falla una petición o prueba y `2` si no puede ejecutar la colección. Usa `cargo run -p rustman-cli -- --help` para ver las opciones.
 
+### Flujos de pruebas
+
+En una colección, abre el menú y elige «Run API flow…» para editar, guardar y ejecutar un flujo.
+
+La CLI ejecuta pasos en el orden indicado y puede extraer valores JSON para usarlos como variables en pasos posteriores. Guarda este ejemplo como `flow.json`.
+
+```json
+{
+  "stop_on_failure": true,
+  "steps": [
+    {"request": "Login", "expect_status": [200], "extract": {"token": "/token"}},
+    {"request": "Profile", "expect_status": [200]}
+  ]
+}
+```
+
+```sh
+rustman-cli run collection.json --flow flow.json --json
+```
+
+Usa `{{token}}` en la segunda petición. Los nombres deben ser únicos o puedes usar el ID. La extracción usa punteros JSON. Por defecto se detiene al fallar un paso. Con `stop_on_failure: false` continúa. Los planes se validan antes de enviar peticiones.
+
+### Nix
+
+```sh
+nix build
+nix develop
+```
+
+El paquete incluye `rustman` y `rustman-cli`.
+
 ### Desarrollo y seguridad
 
 ```bash
@@ -175,6 +206,37 @@ cargo run -p rustman-cli -- run collection.json --env Development --iteration-da
 ```
 
 The CLI returns `0` on success, `1` when a request or test fails, and `2` when nothing can be run. Use `cargo run -p rustman-cli -- --help` for available options.
+
+### API test flows
+
+Open a collection’s menu and choose “Run API flow…” to edit, save and run a flow.
+
+The CLI runs steps in order and can extract JSON values for later requests. Save this example as `flow.json`.
+
+```json
+{
+  "stop_on_failure": true,
+  "steps": [
+    {"request": "Login", "expect_status": [200], "extract": {"token": "/token"}},
+    {"request": "Profile", "expect_status": [200]}
+  ]
+}
+```
+
+```sh
+rustman-cli run collection.json --flow flow.json --json
+```
+
+Use `{{token}}` in the second request. Names must be unique, or use request IDs. Extraction uses JSON pointers. A failed step stops the flow by default. Set `stop_on_failure: false` to continue. Plans are validated before any requests are sent.
+
+### Nix
+
+```sh
+nix build
+nix develop
+```
+
+The package includes `rustman` and `rustman-cli`.
 
 ### Development and security
 

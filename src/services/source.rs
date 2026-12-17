@@ -91,15 +91,17 @@ pub async fn fetch(
     options: &SendOptions,
 ) -> Result<Fetched, String> {
     let request = what.request();
+    let resolved = request.resolve(env);
+    let document_url = resolved.url.clone();
     let response = transport
-        .send(request.resolve(env), options)
+        .send(resolved, options)
         .await
         .map_err(|e| format!("Couldn't fetch it. {e}"))?;
     if response.status == 304 {
         return Ok(Fetched::Unchanged);
     }
     check(&response, options.body_limit)?;
-    tokio::task::spawn_blocking(move || read(&what, &response))
+    tokio::task::spawn_blocking(move || read_at(&what, &response, &document_url))
         .await
         .map_err(|e| format!("Couldn't read it: {e}"))?
         .map(Fetched::Read)
@@ -121,11 +123,17 @@ fn check(response: &Response, limit: usize) -> Result<(), String> {
     Ok(())
 }
 
-fn read(fetch: &Fetch, response: &Response) -> Result<ImportOutcome, String> {
+fn read_at(fetch: &Fetch, response: &Response, document_url: &str) -> Result<ImportOutcome, String> {
     let text = String::from_utf8_lossy(&response.body);
     let (format, mut outcome) = FormatRegistry::standard().import_with_format(&text)?;
     if outcome.collections.is_empty() {
         return Err(format!("The {format} holds no collection."));
+    }
+    if format == "OpenAPI spec" {
+        // OpenAPI server URLs may be relative to the document URL. Resolve
+        // them here, where the URL and active environment are available.
+        let final_url = response.redirects.last().map_or(document_url, |r| r.to.as_str());
+        resolve_relative_servers(&mut outcome, final_url);
     }
     let source = fetch.source(format, response);
     for collection in &mut outcome.collections {
@@ -138,6 +146,39 @@ fn read(fetch: &Fetch, response: &Response) -> Result<ImportOutcome, String> {
         collection.collection.source = Some(own);
     }
     Ok(outcome)
+}
+
+/// Resolve relative OpenAPI servers while preserving Rustman's variable syntax.
+fn resolve_relative_servers(outcome: &mut ImportOutcome, document_url: &str) {
+    let Ok(mut base) = reqwest::Url::parse(document_url) else { return };
+    if !matches!(base.scheme(), "http" | "https") { return; }
+    // Credentials from a document URL must never become request credentials.
+    let _ = base.set_username("");
+    let _ = base.set_password(None);
+    let resolve = |value: &str| -> Option<String> {
+        if value.starts_with("{{") || reqwest::Url::parse(value).is_ok() { return None; }
+        let url = base.join(value).ok()?;
+        Some(url.to_string().trim_end_matches('/').replace("%7B", "{").replace("%7D", "}"))
+    };
+    for collection in &mut outcome.collections {
+        for request in collection.all_requests_mut() {
+            if let Some(url) = resolve(&request.url) { request.url = url; }
+        }
+    }
+    for environment in &mut outcome.environments {
+        for (key, value) in &mut environment.variables {
+            if (key == "baseUrl" || key.starts_with("server_"))
+                && let Some(url) = resolve(value)
+            {
+                *value = url;
+            }
+        }
+    }
+}
+
+#[cfg(test)]
+fn read(fetch: &Fetch, response: &Response) -> Result<ImportOutcome, String> {
+    read_at(fetch, response, &fetch.url)
 }
 
 #[cfg(test)]
@@ -161,6 +202,19 @@ mod tests {
     }
 
     #[test]
+    fn relative_openapi_servers_use_the_document_url_without_credentials() {
+        let fetch = Fetch { url: "https://TEST_ONLY_USER:TEST_ONLY_PASSWORD@example.com/docs/spec.json".into(), ..Fetch::default() };
+        let spec = r##"{"openapi":"3.0.0","info":{"title":"API"},"servers":[{"url":"../v1"},{"url":"/v2"}],"paths":{"/items/{id}":{"get":{"parameters":[{"in":"path","name":"id","required":true,"schema":{"type":"string"}}]}}}}"##;
+        let outcome = read(&fetch, &response(200, spec)).unwrap();
+        assert_eq!(outcome.environments[0].variables["baseUrl"], "https://example.com/v1");
+        assert_eq!(outcome.environments[1].variables["baseUrl"], "https://example.com/v2");
+        assert_eq!(outcome.collections[0].all_requests()[0].url, "{{baseUrl}}/items/{{id}}");
+        let spec = r#"{"openapi":"3.0.0","paths":{"/items":{"get":{}}}}"#;
+        let outcome = read(&fetch, &response(200, spec)).unwrap();
+        assert_eq!(outcome.collections[0].all_requests()[0].url, "https://example.com/items");
+    }
+
+    #[test]
     fn the_format_comes_from_the_content_not_the_content_type() {
         let fetch = Fetch { url: "https://x.io/spec".into(), ..Fetch::default() };
         let yaml = "openapi: 3.0.0\ninfo: {title: Pets, version: '1'}\npaths: {/pets: {get: {operationId: listPets}}}\n";
@@ -173,7 +227,7 @@ mod tests {
             assert_eq!(source.etag.as_deref(), Some("\"v2\""));
         }
         let outcome = read(&fetch, &response(200, yaml)).unwrap();
-        let request = &outcome.collections[0].requests[0];
+        let request = outcome.collections[0].all_requests()[0];
         let source = outcome.collections[0].collection.source.as_ref().unwrap();
         assert_eq!(source.operations.get(&request.id).map(String::as_str), Some("listPets"));
         let err = read(&fetch, &response(200, "<html>Sign in</html>")).unwrap_err();
@@ -199,7 +253,7 @@ mod tests {
     fn literal_header_values_are_sent_but_not_remembered() {
         let fetch = Fetch {
             url: " https://x.io/spec ".into(),
-            headers: vec![header("Authorization", "Bearer s3cret"), header("X-Key", "{{key}}"), header("", "stray")],
+            headers: vec![header("Authorization", "Bearer TEST_ONLY_HEADER_VALUE"), header("X-Key", "{{key}}"), header("", "stray")],
             etag: Some("\"v1\"".into()),
             last_modified: None,
         };
@@ -207,7 +261,7 @@ mod tests {
         assert_eq!(
             sent,
             [
-                ("Authorization".to_owned(), "Bearer s3cret".to_owned()),
+                ("Authorization".to_owned(), "Bearer TEST_ONLY_HEADER_VALUE".to_owned()),
                 ("X-Key".to_owned(), "{{key}}".to_owned()),
                 ("If-None-Match".to_owned(), "\"v1\"".to_owned()),
             ]

@@ -11,6 +11,7 @@ pub enum Message {
     SaveDialog(SaveDialogMsg),
     Git(GitMsg),
     Import(ImportMsg),
+    Flow(FlowMsg),
     App(AppMsg),
     Settings(SettingsMsg),
     Layout(LayoutMsg),
@@ -21,6 +22,21 @@ pub enum Message {
     /// `text_editor` (URL bar, bulk editors, global scripts) can extend the
     /// selection — iced's editor reports clicks without modifiers.
     ModifiersChanged(iced::keyboard::Modifiers),
+}
+
+/// The collection flow editor and runner.
+#[derive(Debug, Clone)]
+pub enum FlowMsg {
+    Open(String),
+    Edited(iced::widget::text_editor::Action),
+    Run,
+    Cancel,
+    Close,
+    Load,
+    Loaded { session: String, result: Result<Option<String>, String> },
+    Save,
+    Saved { session: String, result: Result<Option<String>, String> },
+    Finished { run_id: String, results: Vec<crate::state::flow::FlowResult> },
 }
 
 // ── Sidebar ───────────────────────────────────────────────────────────────────
