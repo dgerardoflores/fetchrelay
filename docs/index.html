@@ -1,26 +1,276 @@
 <!doctype html>
-<html lang="en">
+<html lang="es">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>ReqFlow — Native API client</title>
-<meta name="description" content="A native desktop API client built with Rust and iced.">
-<style>
-:root{color-scheme:light dark;font-family:system-ui,sans-serif;--accent:#ff6c37}
-body{max-width:760px;margin:0 auto;padding:clamp(24px,6vw,80px) 24px;line-height:1.6}
-header{display:flex;align-items:center;gap:16px}img{width:64px;height:64px}
-h1{font-size:clamp(36px,8vw,64px);letter-spacing:-.06em;margin:0}
-a{color:var(--accent)}pre{padding:20px;background:#8882;border-radius:12px;overflow:auto}
-</style>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="ReqFlow es un espacio de trabajo local para explorar y automatizar APIs.">
+  <meta name="theme-color" content="#ff6c37">
+  <title>ReqFlow · API workspace</title>
+  <link rel="icon" href="reqflow-logo.svg" type="image/svg+xml">
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #191716;
+      --surface: #24211f;
+      --ink: #f6eee8;
+      --muted: #bcb0a7;
+      --line: #403933;
+      --accent: #ff885c;
+      --accent-bright: #ff6c37;
+      --soft: #38251e;
+      --code: #100f0e;
+      --code-ink: #f9eee8;
+      --shadow: 0 20px 60px #0004;
+    }
+    :root[data-theme="light"] {
+      color-scheme: light;
+      --bg: #faf8f5;
+      --surface: #fff;
+      --ink: #24211f;
+      --muted: #645d57;
+      --line: #ded8d1;
+      --accent: #bd421b;
+      --soft: #ffede4;
+      --code: #26211f;
+      --shadow: 0 20px 60px #432b1817;
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body { margin: 0; background: var(--bg); color: var(--ink); font-family: system-ui, -apple-system, sans-serif; line-height: 1.6; }
+    a { color: var(--accent); text-underline-offset: 3px; }
+    a:focus-visible, button:focus-visible { outline: 3px solid var(--accent); outline-offset: 4px; }
+    .wrap { width: min(1120px, calc(100% - 48px)); margin: auto; }
+    header { position: sticky; top: 0; z-index: 2; border-bottom: 1px solid var(--line); background: var(--bg); }
+    .nav { display: flex; align-items: center; gap: 24px; min-height: 76px; }
+    .brand { display: inline-flex; align-items: center; gap: 10px; color: var(--ink); font-weight: 750; font-size: 1.35rem; text-decoration: none; letter-spacing: -.04em; }
+    .brand img { width: 38px; height: 38px; }
+    nav { display: flex; align-items: center; gap: 22px; margin-left: auto; }
+    nav a { color: var(--muted); text-decoration: none; font-size: .92rem; font-weight: 600; }
+    nav a:hover, .brand:hover { color: var(--accent); }
+    .languages { border: 1px solid var(--line); border-radius: 9px; padding: 3px; display: flex; background: var(--surface); }
+    button { font: inherit; cursor: pointer; }
+    .languages button { border: 0; border-radius: 6px; background: transparent; color: var(--muted); font-size: .8rem; font-weight: 700; padding: 5px 8px; }
+    .languages button[aria-pressed="true"] { background: var(--soft); color: var(--accent); }
+    .theme-toggle { border: 1px solid var(--line); border-radius: 9px; padding: 5px 10px; background: var(--surface); color: var(--ink); }
+    .hero { display: grid; grid-template-columns: 1.04fr .96fr; gap: 56px; align-items: center; padding: 86px 0 84px; }
+    .eyebrow { display: inline-flex; gap: 8px; align-items: center; color: var(--accent); font-size: .75rem; font-weight: 750; letter-spacing: .12em; text-transform: uppercase; }
+    .eyebrow::before { content: ""; width: 22px; height: 3px; background: var(--accent-bright); border-radius: 4px; }
+    h1, h2, h3, p { margin-top: 0; }
+    h1 { font-size: clamp(2.7rem, 5.8vw, 5rem); letter-spacing: -.065em; line-height: 1.03; margin: 18px 0 22px; }
+    h1 span { color: var(--accent); }
+    .lead { font-size: clamp(1.05rem, 2vw, 1.22rem); color: var(--muted); max-width: 540px; }
+    .actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 28px; }
+    .button { display: inline-block; padding: 11px 19px; border: 1px solid var(--line); border-radius: 10px; font-weight: 700; text-decoration: none; color: var(--ink); background: var(--surface); }
+    .button.primary { color: #fff; background: #c44217; border-color: #c44217; }
+    .button:hover { border-color: var(--accent); }
+    .preview { min-width: 0; border: 1px solid var(--line); border-radius: 18px; background: var(--surface); box-shadow: var(--shadow); overflow: hidden; }
+    .preview-top { display: flex; align-items: center; gap: 7px; padding: 14px 17px; border-bottom: 1px solid var(--line); color: var(--muted); font-size: .76rem; font-weight: 650; }
+    .preview-top i { width: 9px; height: 9px; border-radius: 50%; background: var(--line); }
+    .preview-top i:first-child { background: var(--accent-bright); }
+    .preview-top span { margin-left: 6px; }
+    .preview-body { padding: 20px; }
+    .request { display: flex; align-items: center; gap: 10px; border: 1px solid var(--line); border-radius: 9px; padding: 10px; font: 600 .85rem ui-monospace, monospace; overflow-wrap: anywhere; }
+    .method { color: #16754a; background: #dff3e7; padding: 3px 7px; border-radius: 5px; }
+    .response { display: flex; justify-content: space-between; gap: 10px; margin: 22px 0 10px; font-size: .86rem; font-weight: 700; }
+    .status { color: #16754a; background: #dff3e7; border-radius: 20px; padding: 2px 9px; }
+    pre { background: var(--code); color: var(--code-ink); padding: 20px; border-radius: 10px; overflow: auto; line-height: 1.55; margin: 0; }
+    code { font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size: .9em; }
+    .preview pre { min-height: 145px; }
+    .key { color: #ffad87; }
+    .val { color: #b8e5ba; }
+    section { scroll-margin-top: 20px; }
+    .band { border-top: 1px solid var(--line); padding: 58px 0; }
+    h2 { font-size: clamp(1.8rem, 3.4vw, 2.7rem); letter-spacing: -.045em; line-height: 1.15; margin-bottom: 14px; }
+    .section-lead { color: var(--muted); max-width: 660px; }
+    .cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-top: 28px; }
+    .card { border: 1px solid var(--line); border-radius: 14px; padding: 22px; background: var(--surface); }
+    .number { display: inline-block; color: var(--accent); background: var(--soft); border-radius: 7px; padding: 3px 9px; font: 700 .8rem ui-monospace, monospace; margin-bottom: 15px; }
+    h3 { font-size: 1.13rem; line-height: 1.3; margin-bottom: 8px; }
+    .card p, .split p, footer { color: var(--muted); }
+    .card p { margin-bottom: 0; font-size: .94rem; }
+    .split { display: grid; grid-template-columns: 1fr 1fr; gap: 40px; align-items: start; }
+    .split pre { margin-top: 4px; }
+    .steps { padding-left: 22px; color: var(--muted); }
+    .steps li { padding-left: 5px; margin-bottom: 10px; }
+    .steps strong { color: var(--ink); }
+    .roadmap { display: grid; gap: 12px; margin-top: 24px; }
+    .roadmap article { display: flex; align-items: baseline; gap: 16px; padding: 16px 20px; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; }
+    .roadmap strong { min-width: 155px; color: var(--ink); }
+    .roadmap span { color: var(--muted); }
+    .download-box { padding: clamp(24px, 5vw, 48px); border: 1px solid var(--line); border-radius: 18px; background: var(--surface); }
+    section { scroll-margin-top: 90px; }
+    footer { border-top: 1px solid var(--line); padding: 26px 0; font-size: .88rem; }
+    .foot { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 12px; }
+    @media (max-width: 800px) {
+      .hero, .split { grid-template-columns: 1fr; gap: 28px; }
+      .hero { padding: 50px 0; }
+      .cards { grid-template-columns: repeat(2, 1fr); }
+      .nav { flex-wrap: wrap; gap: 12px; padding: 14px 0; }
+      nav { order: 3; width: 100%; margin: 0; gap: 18px; }
+      .languages { margin-left: auto; }
+    }
+    @media (max-width: 480px) {
+      .wrap { width: calc(100% - 32px); }
+      .cards { grid-template-columns: 1fr; }
+      .band { padding: 38px 0; }
+      nav { justify-content: space-between; gap: 8px; }
+      .preview-body { padding: 14px; }
+    }
+    @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+  </style>
 </head>
 <body>
-<header><img src="reqflow-logo.svg" alt=""><h1>ReqFlow</h1></header>
-<p>A native desktop API client built with Rust and iced. Work with HTTP requests, collections, environments and JavaScript scripts.</p>
-<h2>Get started</h2>
-<pre><code>cargo run -p reqflow</code></pre>
-<p>Requires Rust and the platform's native build dependencies.</p>
-<h2>Documentation</h2>
-<ul><li><a href="../readme.md">User guide</a></li><li><a href="DEVELOPMENT.md">Development guide</a></li><li><a href="POSTMAN_COMPATIBILITY.md">Postman compatibility</a></li></ul>
-<p>Derived from <a href="https://github.com/rust-man-org/rustman">Rustman</a> under the MIT license.</p>
+  <header>
+    <div class="wrap nav">
+      <a class="brand" href="#top"><img src="reqflow-logo.svg" alt="">ReqFlow</a>
+      <nav aria-label="Navegación principal" data-label-en="Main navigation">
+        <a href="#features" data-en="Features">Funciones</a>
+        <a href="#automation" data-en="Automation">Automatización</a>
+        <a href="#roadmap" data-en="Roadmap">Hoja de ruta</a>
+        <a href="#download" data-en="Download">Descargas</a>
+        <a href="#start" data-en="Get started">Empezar</a>
+        <a href="../readme.md" data-repository data-en="Repository">Repositorio</a>
+      </nav>
+      <div class="languages" aria-label="Idioma" data-label-en="Language">
+        <button type="button" data-lang="es" aria-pressed="true">ES</button>
+        <button type="button" data-lang="en" aria-pressed="false">EN</button>
+      </div>
+      <button class="theme-toggle" type="button" aria-label="Cambiar tema" data-label-en="Change theme" aria-pressed="false">◐</button>
+    </div>
+  </header>
+  <main id="top" class="wrap">
+    <div class="hero">
+      <div>
+        <div class="eyebrow" data-en="Native API workspace">Espacio de trabajo nativo</div>
+        <h1 data-en-html="Explore APIs. &lt;span&gt;Build flows.&lt;/span&gt;">Explora APIs. <span>Crea flujos.</span></h1>
+        <p class="lead" data-en="ReqFlow brings requests, responses and automation together in a local desktop workspace and a command-line runner. Built with Rust and iced.">ReqFlow reúne solicitudes, respuestas y automatización en un espacio de trabajo local con aplicación de escritorio y CLI. Construido con Rust e iced.</p>
+        <div class="actions">
+          <a class="button primary" href="#download" data-en="Download">Descargar</a>
+          <a class="button" href="#features" data-en="Explore features">Explorar funciones</a>
+        </div>
+      </div>
+      <div class="preview" aria-label="Ejemplo ilustrativo de una solicitud" data-label-en="Illustrative request example">
+        <div class="preview-top"><i></i><i></i><i></i><span data-en="Request preview">Vista de solicitud</span></div>
+        <div class="preview-body">
+          <div class="request"><span class="method">GET</span><span>https://api.example.com/health</span></div>
+          <div class="response"><span data-en="Response">Respuesta</span><span class="status">200 OK</span></div>
+          <pre><code>{
+  <span class="key">"status"</span>: <span class="val">"ok"</span>,
+  <span class="key">"service"</span>: <span class="val">"example-api"</span>
+}</code></pre>
+        </div>
+      </div>
+    </div>
+    <section id="features" class="band">
+      <h2 data-en="Tools for the API workflow">Herramientas para trabajar con APIs</h2>
+      <p class="section-lead" data-en="From a first request to a repeatable collection run, keep the pieces of your workflow together.">Desde la primera solicitud hasta una ejecución repetible, mantén juntas las piezas de tu flujo.</p>
+      <div class="cards">
+        <article class="card"><span class="number">01</span><h3 data-en="Requests and responses">Solicitudes y respuestas</h3><p data-en="Send HTTP requests, connect WebSockets and inspect bodies, headers and test results.">Envía solicitudes HTTP, conecta WebSockets e inspecciona cuerpos, encabezados y resultados de pruebas.</p></article>
+        <article class="card"><span class="number">02</span><h3 data-en="Collections and variables">Colecciones y variables</h3><p data-en="Organize requests in folders and reuse values across environments, collections and local scopes.">Organiza solicitudes en carpetas y reutiliza valores entre entornos, colecciones y ámbitos locales.</p></article>
+        <article class="card"><span class="number">03</span><h3 data-en="Version control">Control de versiones</h3><p data-en="Track collection changes, inspect history and manage Git branches from the desktop app.">Registra cambios de colecciones, consulta el historial y gestiona ramas de Git desde la aplicación.</p></article>
+        <article class="card"><span class="number">04</span><h3 data-en="Import and exchange">Importación e intercambio</h3><p data-en="Bring in OpenAPI and Postman collections, or work with cURL and HTTPie commands.">Importa especificaciones OpenAPI y colecciones Postman, o trabaja con comandos cURL y HTTPie.</p></article>
+        <article class="card"><span class="number">05</span><h3 data-en="Scripts and flows">Scripts y flujos</h3><p data-en="Run scripts around requests, assert responses and pass extracted values to later steps.">Ejecuta scripts antes y después de las solicitudes, comprueba respuestas y pasa valores a los siguientes pasos.</p></article>
+        <article class="card"><span class="number">06</span><h3 data-en="Command line">Terminal</h3><p data-en="Run collections and API flows with reqflow-cli, including JSON output for automation.">Ejecuta colecciones y flujos con reqflow-cli y genera resultados JSON para automatización.</p></article>
+      </div>
+    </section>
+    <section id="automation" class="band split">
+      <div>
+        <div class="eyebrow" data-en="Automation">Automatización</div>
+        <h2 data-en="Check responses with scripts">Comprueba respuestas con scripts</h2>
+        <p data-en="Use JavaScript to prepare requests and evaluate responses. ReqFlow supports a subset of the pm scripting API for interoperability.">Usa JavaScript para preparar solicitudes y evaluar respuestas. ReqFlow admite un subconjunto de la API de scripts pm para facilitar la interoperabilidad.</p>
+        <a href="scripting.html" data-en="Read the scripting guide">Leer la guía de scripts</a>
+      </div>
+      <pre><code>pm.test("Status is OK", () =&gt; {
+  pm.expect(pm.response.code)
+    .to.equal(200);
+});</code></pre>
+    </section>
+    <section id="roadmap" class="band">
+      <div class="eyebrow" data-en="Roadmap">Hoja de ruta</div>
+      <h2 data-en="Areas for future work">Áreas de trabajo futuro</h2>
+      <p class="section-lead" data-en="These are directions under consideration. See the development guide for implementation details and current status.">Estas líneas están en consideración. Consulta la guía de desarrollo para conocer los detalles y el estado actual.</p>
+      <div class="roadmap">
+        <article><strong data-en="Git collaboration">Colaboración con Git</strong><span data-en="Improve conflict handling and reduce changes when collections are reordered.">Mejorar el manejo de conflictos y reducir cambios al reordenar colecciones.</span></article>
+        <article><strong data-en="OpenAPI imports">Importación OpenAPI</strong><span data-en="Map security schemes to request authentication.">Relacionar los esquemas de seguridad con la autenticación de solicitudes.</span></article>
+        <article><strong data-en="Request settings">Ajustes de solicitudes</strong><span data-en="Explore timeouts per request alongside the global setting.">Explorar tiempos de espera por solicitud junto al ajuste global.</span></article>
+      </div>
+    </section>
+    <section id="download" class="band">
+      <div class="download-box">
+        <div class="eyebrow" data-en="Downloads">Descargas</div>
+        <h2 data-en="Get ReqFlow">Obtén ReqFlow</h2>
+        <p class="section-lead" data-en="Find desktop and CLI packages for macOS, Windows and Linux in the repository releases. You can also build from source.">Encuentra paquetes de escritorio y CLI para macOS, Windows y Linux en las versiones del repositorio. También puedes compilar desde el código.</p>
+        <div class="actions">
+          <a class="button primary" href="../../releases" data-en="View releases">Ver versiones</a>
+          <a class="button" href="#start" data-en="Build from source">Compilar desde el código</a>
+        </div>
+      </div>
+    </section>
+    <section id="start" class="band split">
+      <div>
+        <div class="eyebrow" data-en="Get started">Empezar</div>
+        <h2 data-en="Run ReqFlow locally">Ejecuta ReqFlow en local</h2>
+        <ol class="steps">
+          <li data-en-html="Install &lt;strong&gt;Rust 1.88 or newer&lt;/strong&gt;, Cargo, CMake and a C compiler.">Instala <strong>Rust 1.88 o posterior</strong>, Cargo, CMake y un compilador C.</li>
+          <li data-en-html="Clone the repository and open its &lt;strong&gt;reqflow&lt;/strong&gt; directory.">Clona el repositorio y abre su directorio <strong>reqflow</strong>.</li>
+          <li data-en-html="Run the desktop app, create a &lt;strong&gt;GET&lt;/strong&gt; request and send it.">Ejecuta la aplicación, crea una solicitud <strong>GET</strong> y envíala.</li>
+        </ol>
+      </div>
+      <div>
+        <pre><code>cargo run --locked</code></pre>
+        <p><a href="DEVELOPMENT.md" data-en="Development guide and system dependencies">Guía de desarrollo y dependencias del sistema</a></p>
+      </div>
+    </section>
+  </main>
+  <footer>
+    <div class="wrap foot">
+      <span>ReqFlow · Rust · MIT</span>
+      <span><a href="POSTMAN_COMPATIBILITY.md" data-en="Compatibility reference">Referencia de compatibilidad</a> · <a href="#top" data-en="Back to top">Volver arriba</a></span>
+    </div>
+  </footer>
+  <script>
+    const spanishText = new Map();
+    document.querySelectorAll("[data-en], [data-en-html], [data-label-en]").forEach(element => {
+      spanishText.set(element, {
+        text: element.textContent,
+        html: element.innerHTML,
+        label: element.getAttribute("aria-label")
+      });
+    });
+    function setLanguage(language) {
+      document.documentElement.lang = language;
+      spanishText.forEach((original, element) => {
+        if (element.hasAttribute("data-en")) {
+          element.textContent = language === "en" ? element.dataset.en : original.text;
+        }
+        if (element.hasAttribute("data-en-html")) {
+          element.innerHTML = language === "en" ? element.dataset.enHtml : original.html;
+        }
+        if (element.hasAttribute("data-label-en")) {
+          element.setAttribute("aria-label", language === "en" ? element.dataset.labelEn : original.label);
+        }
+      });
+      document.querySelectorAll("[data-lang]").forEach(button => {
+        button.setAttribute("aria-pressed", String(button.dataset.lang === language));
+      });
+      try { localStorage.setItem("reqflow-language", language); } catch (_) {}
+    }
+    document.querySelectorAll("[data-lang]").forEach(button => {
+      button.addEventListener("click", () => setLanguage(button.dataset.lang));
+    });
+    const themeToggle = document.querySelector(".theme-toggle");
+    function setTheme(theme) {
+      document.documentElement.dataset.theme = theme;
+      themeToggle.setAttribute("aria-pressed", String(theme === "light"));
+      try { localStorage.setItem("reqflow-theme", theme); } catch (_) {}
+    }
+    themeToggle.addEventListener("click", () => {
+      setTheme(document.documentElement.dataset.theme === "light" ? "dark" : "light");
+    });
+    try {
+      if (localStorage.getItem("reqflow-language") === "en") setLanguage("en");
+      if (localStorage.getItem("reqflow-theme") === "light") setTheme("light");
+    } catch (_) {}
+  </script>
 </body>
 </html>

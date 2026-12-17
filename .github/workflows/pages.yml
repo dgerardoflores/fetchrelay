@@ -1,0 +1,54 @@
+name: GitHub Pages
+
+on:
+  push:
+    branches: [main, master, codex/reqflow-pages]
+    paths:
+      - 'docs/**'
+      - '.github/workflows/pages.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: github-pages
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/configure-pages@v5
+      - name: Prepare site links
+        run: |
+          cp -R docs _site
+          python3 - <<'PY'
+          import os
+          from pathlib import Path
+
+          repository = f"{os.environ['GITHUB_SERVER_URL']}/{os.environ['GITHUB_REPOSITORY']}"
+          links = {
+              "../readme.md": repository + "/tree/" + os.environ["GITHUB_REF_NAME"] + "#readme",
+              "../../releases": repository + "/releases",
+              "DEVELOPMENT.md": repository + "/blob/HEAD/docs/DEVELOPMENT.md",
+              "POSTMAN_COMPATIBILITY.md": repository + "/blob/HEAD/docs/POSTMAN_COMPATIBILITY.md",
+          }
+          for page in Path("_site").glob("*.html"):
+              content = page.read_text(encoding="utf-8")
+              for source, destination in links.items():
+                  content = content.replace(f'href="{source}"', f'href="{destination}"')
+              page.write_text(content, encoding="utf-8")
+          PY
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

@@ -1,13 +1,42 @@
 <!doctype html>
-<html lang="en">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>ReqFlow scripting</title></head>
-<body style="font-family:system-ui;max-width:760px;margin:48px auto;padding:0 24px;line-height:1.6">
-<a href="index.html"><img src="reqflow-logo.svg" width="48" height="48" alt="ReqFlow"></a>
-<h1>ReqFlow scripting</h1>
-<p>Use the Scripts tab to run JavaScript before a request or after its response. The supported Postman-style API includes variables and tests.</p>
-<pre><code>pm.test("Status is 200", () =&gt; {
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ReqFlow · Scripts</title>
+  <link rel="icon" href="reqflow-logo.svg" type="image/svg+xml">
+  <style>
+    :root { color-scheme: light dark; font-family: system-ui, sans-serif; }
+    body { max-width: 760px; margin: 48px auto; padding: 0 24px; line-height: 1.65; }
+    a { color: light-dark(#bd421b, #ff885c); text-underline-offset: 3px; }
+    header a { display: inline-flex; align-items: center; gap: 10px; color: inherit; text-decoration: none; font-weight: 700; }
+    h1 { font-size: clamp(2.3rem, 6vw, 3.5rem); letter-spacing: -.05em; margin-bottom: 12px; }
+    h2 { margin-top: 36px; }
+    pre { background: #26211f; color: #f9eee8; padding: 20px; border-radius: 12px; overflow: auto; }
+    section { border-top: 1px solid light-dark(#ded8d1, #403933); margin-top: 32px; }
+  </style>
+</head>
+<body>
+  <header><a href="index.html"><img src="reqflow-logo.svg" width="38" height="38" alt="">ReqFlow</a></header>
+  <main>
+    <h1>Scripts</h1>
+    <p><a href="#es">Español</a> · <a href="#en">English</a></p>
+    <section id="es" lang="es">
+      <h2>Automatiza una solicitud</h2>
+      <p>En la pestaña Scripts, prepara valores antes del envío o comprueba el resultado después de recibir la respuesta.</p>
+      <pre><code>pm.test("Estado correcto", () =&gt; {
   pm.expect(pm.response.code).to.equal(200);
 });</code></pre>
-<p>See the <a href="POSTMAN_COMPATIBILITY.md">compatibility guide</a> for supported APIs and limitations.</p>
+      <p>ReqFlow admite un subconjunto de la API JavaScript <code>pm.*</code>. Las escrituras de entorno requieren un entorno activo. Consulta la <a href="POSTMAN_COMPATIBILITY.md">referencia de compatibilidad</a> para conocer las funciones y limitaciones.</p>
+    </section>
+    <section id="en" lang="en">
+      <h2>Automate a request</h2>
+      <p>In the Scripts tab, prepare values before sending or check the result after receiving the response.</p>
+      <pre><code>pm.test("Successful status", () =&gt; {
+  pm.expect(pm.response.code).to.equal(200);
+});</code></pre>
+      <p>ReqFlow supports a subset of the JavaScript <code>pm.*</code> API. Environment writes require an active environment. See the <a href="POSTMAN_COMPATIBILITY.md">compatibility reference</a> for supported functions and limitations.</p>
+    </section>
+  </main>
 </body>
 </html>
