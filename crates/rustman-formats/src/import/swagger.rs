@@ -71,7 +71,7 @@ pub fn import(input: &str) -> Result<ImportOutcome, String> {
         0
     };
     let variants = servers.len().max(local_count);
-    let use_environment = variants > 1;
+    let use_environment = !servers.is_empty() || local_count > 1;
     if use_environment {
         for index in 0..variants {
             let server = servers.get(index).or_else(|| servers.first());
@@ -783,6 +783,21 @@ mod tests {
                 .iter()
                 .all(|r| r.url.starts_with("{{baseUrl}}"))
         );
+    }
+
+    #[test]
+    fn single_server_uses_an_editable_environment() {
+        let spec = r#"openapi: 3.0.3
+info: { title: Example, version: "1" }
+servers: [{ url: "https://api.example.com/v1" }]
+paths:
+  /items:
+    get: { responses: { "200": { description: OK } } }
+"#;
+        let outcome = super::import(spec).unwrap();
+        assert_eq!(outcome.environments.len(), 1);
+        assert_eq!(outcome.environments[0].variables["baseUrl"], "https://api.example.com/v1");
+        assert_eq!(outcome.collections[0].all_requests()[0].url, "{{baseUrl}}/items");
     }
 
     #[test]
