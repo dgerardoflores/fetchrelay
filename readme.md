@@ -10,7 +10,7 @@
 </p>
 
 <p align="center">
-  <a href="docs/index.html">Sitio web (fuente) / Website source</a> ·
+  <a href="https://dgerardoflores.github.io/reqflow/">Sitio web / Website</a> ·
   <a href="#español">Español</a> · <a href="#english">English</a> ·
   <a href="LICENSE">MIT</a>
 </p>
@@ -47,13 +47,14 @@
 
 ### Primer inicio
 
-Clona el repositorio desde **Code** y abre el directorio del proyecto.
+La rama de desarrollo de ReqFlow está en [`codex/reqflow-pages`](../../tree/codex/reqflow-pages). Mientras se integra en la rama principal, clona el repositorio desde **Code** y cambia a esa rama.
 
 ~~~bash
+git switch codex/reqflow-pages
 cargo run --locked
 ~~~
 
-Necesitas Rust 1.88 o posterior, Cargo, CMake y un compilador C. En macOS instala las herramientas de Xcode. Consulta las [dependencias de Linux y la guía de desarrollo](docs/DEVELOPMENT.md#toolchain).
+Necesitas Rust 1.88 o posterior, Cargo, CMake y un compilador C. En macOS instala las herramientas de Xcode. Consulta las [dependencias de Linux y la guía de desarrollo](../../blob/codex/reqflow-pages/docs/DEVELOPMENT.md#toolchain).
 
 Abre una solicitud **GET**, escribe `https://example.com` y pulsa **Send**. La respuesta aparecerá en el panel correspondiente.
 
@@ -67,7 +68,7 @@ cargo run --locked -p reqflow-cli -- run collection.json --var baseUrl=https://e
 
 La prioridad de variables aumenta de **global → colección → entorno → datos de iteración → local**. En **Scripts** puedes usar JavaScript para preparar solicitudes y comprobar respuestas. ReqFlow admite un subconjunto de `pm.*` para interoperabilidad.
 
-Consulta los [ejemplos compartidos](#examples--ejemplos) y la [referencia de compatibilidad](docs/POSTMAN_COMPATIBILITY.md).
+Consulta los [ejemplos compartidos](#examples--ejemplos) y la [referencia de compatibilidad](../../blob/codex/reqflow-pages/docs/POSTMAN_COMPATIBILITY.md).
 
 ---
 
@@ -95,13 +96,14 @@ Consulta los [ejemplos compartidos](#examples--ejemplos) y la [referencia de com
 
 ### Get started
 
-Clone the repository from **Code** and open the project directory.
+The ReqFlow development branch is [`codex/reqflow-pages`](../../tree/codex/reqflow-pages). While it is being integrated into the default branch, clone the repository from **Code** and switch to that branch.
 
 ~~~bash
+git switch codex/reqflow-pages
 cargo run --locked
 ~~~
 
-You need Rust 1.88 or newer, Cargo, CMake and a C compiler. On macOS, install the Xcode command line tools. See the [development guide and Linux dependencies](docs/DEVELOPMENT.md#toolchain).
+You need Rust 1.88 or newer, Cargo, CMake and a C compiler. On macOS, install the Xcode command line tools. See the [development guide and Linux dependencies](../../blob/codex/reqflow-pages/docs/DEVELOPMENT.md#toolchain).
 
 Open a **GET** request, enter `https://example.com` and press **Send**. The response appears in the response pane.
 
@@ -115,7 +117,7 @@ cargo run --locked -p reqflow-cli -- run collection.json --var baseUrl=https://e
 
 Variable precedence increases from **global → collection → environment → iteration data → local**. In **Scripts**, use JavaScript to prepare requests and check responses. ReqFlow supports a subset of `pm.*` for interoperability.
 
-See the [shared examples](#examples--ejemplos) and [compatibility reference](docs/POSTMAN_COMPATIBILITY.md).
+See the [shared examples](#examples--ejemplos) and [compatibility reference](../../blob/codex/reqflow-pages/docs/POSTMAN_COMPATIBILITY.md).
 
 ---
 
