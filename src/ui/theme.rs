@@ -52,7 +52,7 @@ pub const SPACE_2XL: f32 = 24.0;
 
 // ── Control heights ─────────────────────────────────────────────────────────
 /// The icon rail, including its hairline.
-pub const RAIL_WIDTH: f32 = 48.0;
+pub const RAIL_WIDTH: f32 = 64.0;
 /// Tree rows.
 pub const ROW_HEIGHT: f32 = 30.0;
 /// Editable table rows (params, headers, cookies).
@@ -87,7 +87,7 @@ pub const CONTROL_MD: f32 = 30.0;
 /// Dialog buttons and menu rows.
 pub const CONTROL_LG: f32 = 34.0;
 /// The URL field and the Send button: the one big control on screen.
-pub const CONTROL_XL: f32 = 40.0;
+pub const CONTROL_XL: f32 = 36.0;
 /// Height of the vertical separator between groups inside a bar.
 pub const INLINE_SEPARATOR: f32 = 16.0;
 /// Diameter of status and unsaved-change dots.
@@ -227,7 +227,7 @@ pub const THEMES: &[ThemeSpec] = &[
         name: "Postman Dark",
         dark: true,
         background: Color::from_rgb(0.102, 0.102, 0.102),
-        surface: Color::from_rgb(0.133, 0.133, 0.133),
+        surface: Color::from_rgb(0.141, 0.141, 0.141),
         surface_high: Color::from_rgb(0.176, 0.176, 0.176),
         surface_raised: Color::from_rgb(0.200, 0.200, 0.200),
         row_odd: Color::from_rgb(0.149, 0.149, 0.149),
@@ -427,6 +427,8 @@ pub const THEMES: &[ThemeSpec] = &[
 pub struct Tokens {
     pub dark: bool,
     pub canvas: Color,
+    /// Subtly shaded application chrome surrounding the work area.
+    pub chrome: Color,
     pub surface: Color,
     pub raised: Color,
     /// Fill under a hovered row or ghost button.
@@ -523,6 +525,7 @@ impl Tokens {
         Tokens {
             dark: spec.dark,
             canvas,
+            chrome: mix(canvas, spec.background, 0.55),
             surface: spec.surface_high,
             raised,
             hover: spec.hover,

@@ -9,7 +9,7 @@ use iced::{Alignment, Background, Color, Element, Length, Padding};
 
 use crate::ui::components::{hairline, progress, status_dot};
 use crate::ui::theme::{
-    SPACE_LG, SPACE_MD, SPACE_XL, TAB_BAR_HEIGHT, TAB_INDICATOR, TEXT_CAPTION, TEXT_MD, Tokens,
+    SPACE_LG, SPACE_MD, TAB_BAR_HEIGHT, TAB_INDICATOR, TEXT_CAPTION, TEXT_MD, Tokens,
 };
 
 pub struct Tab<'a, M> {
@@ -97,7 +97,7 @@ impl<'a, M: Clone + 'a> TabBar<'a, M> {
     fn view(self) -> Element<'a, M> {
         let t = self.tokens;
         let mut items = row![]
-            .spacing(SPACE_XL)
+            .spacing(SPACE_LG)
             .align_y(Alignment::Center)
             .height(TAB_BAR_HEIGHT)
             .padding(Padding {

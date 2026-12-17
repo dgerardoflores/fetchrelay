@@ -50,10 +50,12 @@ impl Row {
 /// Every visible row, top to bottom: each collection, then (when open) its
 /// folders and requests in their saved order, folders first.
 pub fn rows(state: &AppState) -> Vec<Row> {
+    let query = state.sidebar.collection_search.trim().to_lowercase();
+    let searching = !query.is_empty();
     let index = Index::new(state);
     let mut out = Vec::new();
     for collection in &state.collections {
-        let expanded = state.sidebar.expanded.contains(&collection.id);
+        let expanded = searching || state.sidebar.expanded.contains(&collection.id);
         out.push(Row {
             id: collection.id.clone(),
             name: collection.name.clone(),
@@ -64,9 +66,37 @@ pub fn rows(state: &AppState) -> Vec<Row> {
             },
         });
         if expanded {
-            index.push_children(state, &mut out, &collection.id, true, 1);
+            index.push_children(state, &mut out, &collection.id, true, 1, searching);
         }
     }
+    if searching {
+        return filter_rows(out, &query);
+    }
+    out
+}
+
+fn filter_rows(mut out: Vec<Row>, query: &str) -> Vec<Row> {
+    // Keep matching nodes and their ancestors. Matching folders also show their children.
+    let mut keep = vec![false; out.len()];
+    let mut ancestors: Vec<usize> = Vec::new();
+    let mut matched_branch: Vec<bool> = Vec::new();
+    for (i, row) in out.iter().enumerate() {
+        while ancestors.len() > row.depth {
+            ancestors.pop();
+            matched_branch.pop();
+        }
+        let matched = !matches!(row.kind, RowKind::Empty { .. })
+            && (row.name.to_lowercase().contains(query)
+                || matches!(&row.kind, RowKind::Request { method, .. } if method.as_str().to_lowercase().contains(query)));
+        let inherited = matched_branch.last().copied().unwrap_or(false);
+        if matched || inherited {
+            keep[i] = true;
+            for &ancestor in &ancestors { keep[ancestor] = true; }
+        }
+        ancestors.push(i);
+        matched_branch.push(matched || inherited);
+    }
+    out = out.into_iter().zip(keep).filter_map(|(row, keep)| keep.then_some(row)).collect();
     out
 }
 
@@ -106,6 +136,7 @@ impl<'a> Index<'a> {
         parent: &str,
         parent_is_collection: bool,
         depth: usize,
+        expand_all: bool,
     ) {
         let folders = self
             .folders
@@ -134,7 +165,7 @@ impl<'a> Index<'a> {
             return;
         }
         for folder in folders {
-            let expanded = state.sidebar.expanded.contains(&folder.id);
+            let expanded = expand_all || state.sidebar.expanded.contains(&folder.id);
             out.push(Row {
                 id: folder.id.clone(),
                 name: folder.name.clone(),
@@ -142,7 +173,7 @@ impl<'a> Index<'a> {
                 kind: RowKind::Folder { expanded },
             });
             if expanded {
-                self.push_children(state, out, &folder.id, false, depth + 1);
+                self.push_children(state, out, &folder.id, false, depth + 1, expand_all);
             }
         }
         out.extend(requests.into_iter().map(|request| Row {
@@ -161,6 +192,7 @@ impl<'a> Index<'a> {
 /// the tree is unchanged, whichever code path mutated the workspace.
 pub fn fingerprint(state: &AppState) -> u64 {
     let mut h = FxHasher::default();
+    state.sidebar.collection_search.hash(&mut h);
     for c in &state.collections {
         (&c.id, &c.name, c.source.is_some()).hash(&mut h);
     }
@@ -229,5 +261,37 @@ impl Hasher for FxHasher {
 
     fn finish(&self) -> u64 {
         self.0
+    }
+}
+
+#[cfg(test)]
+mod search_tests {
+    use super::*;
+
+    fn row(name: &str, depth: usize, kind: RowKind) -> Row {
+        Row { id: name.to_owned(), name: name.to_owned(), depth, kind }
+    }
+
+    fn tree() -> Vec<Row> {
+        vec![
+            row("API", 0, RowKind::Collection { expanded: true, refreshable: false }),
+            row("Users", 1, RowKind::Folder { expanded: true }),
+            row("List users", 2, RowKind::Request { collection_id: "API".into(), method: HttpMethod::Get }),
+            row("Create user", 2, RowKind::Request { collection_id: "API".into(), method: HttpMethod::Post }),
+            row("Other", 0, RowKind::Collection { expanded: true, refreshable: false }),
+        ]
+    }
+
+    #[test]
+    fn search_keeps_ancestors_and_matches_methods() {
+        let result = filter_rows(tree(), "get");
+        assert_eq!(result.iter().map(|r| r.name.as_str()).collect::<Vec<_>>(), ["API", "Users", "List users"]);
+        assert!(filter_rows(tree(), "missing").is_empty());
+    }
+
+    #[test]
+    fn matching_folder_includes_its_children_without_other_collections() {
+        let result = filter_rows(tree(), "users");
+        assert_eq!(result.iter().map(|r| r.name.as_str()).collect::<Vec<_>>(), ["API", "Users", "List users", "Create user"]);
     }
 }

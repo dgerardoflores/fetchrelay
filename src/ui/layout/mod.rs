@@ -23,7 +23,7 @@ mod title_bar;
 
 pub(crate) use tab_bar::{reveal_active_tab, sync_strip_labels};
 
-use style::{canvas_style, icon_btn_style};
+use style::{canvas_style, chrome_style, icon_btn_style};
 
 pub fn view(state: &AppState) -> Element<'_, Message> {
     let t = state.tokens();
@@ -87,7 +87,7 @@ fn left_panel(state: &AppState) -> Element<'_, Message> {
     let t = state.tokens();
     let rail = row![icon_rail(state), vhairline(t)];
     if state.sidebar.collapsed {
-        return container(rail).style(canvas_style).height(Length::Fill).into();
+        return container(rail).style(chrome_style).height(Length::Fill).into();
     }
     let panel_content: Element<Message> = match state.sidebar.panel {
         SidebarPanel::Collections => sidebar::collections::view(state),
@@ -101,7 +101,7 @@ fn left_panel(state: &AppState) -> Element<'_, Message> {
             row![rail, container(panel_content).width(content_width).height(Length::Fill)]
                 .height(Length::Fill),
         )
-        .style(canvas_style)
+        .style(chrome_style)
         .height(Length::Fill),
         crate::ui::widgets::sidebar_splitter::sidebar_splitter(t, RAIL_WIDTH + content_width, |w| {
             Message::Layout(crate::message::LayoutMsg::SidebarWidthChanged(w - RAIL_WIDTH))
@@ -156,7 +156,7 @@ fn icon_rail(state: &AppState) -> Element<'_, Message> {
     )
     .width(RAIL_WIDTH - HAIRLINE)
     .height(Length::Fill)
-    .style(canvas_style)
+    .style(chrome_style)
     .into()
 }
 
@@ -213,27 +213,29 @@ fn icon_btn(
     active: bool,
     label: &'static str,
 ) -> Element<'static, Message> {
+    let t = Palette::tokens();
+    let color = if active { t.text } else { t.text_muted };
     let btn = button(
-        container(icon.size(ICON_LG).color(if active {
-            Palette::tokens().tab_accent
-        } else {
-            Palette::text_subtle()
-        }))
-        .center_x(Length::Fill)
-        .center_y(Length::Fill),
+        container(column![
+            icon.size(ICON_LG).color(color),
+            iced::widget::text(if label == "Source Control" { "Git" } else { label })
+                .size(if label == "Environments" { 9 } else { 10 }).color(color),
+        ]
+        .spacing(2)
+        .align_x(iced::Alignment::Center))
+        .center(Length::Fill),
     )
     .on_press(on_press)
     .style(move |t, s| icon_btn_style(t, s, active))
-    .width(34)
-    .height(34)
+    .width(56)
+    .height(48)
     .padding(0);
-    // The rail is icon-only: without a label on hover, "layers" for
-    // Environments and "branch" for Source Control are guesswork.
+    // The tooltip supplies the full panel name when its caption is abbreviated.
     let btn = tip_at(btn, label, iced::widget::tooltip::Position::Right);
 
     container(btn)
         .width(RAIL_WIDTH - HAIRLINE)
-        .height(40)
+        .height(52)
         .align_x(iced::alignment::Horizontal::Center)
         .align_y(iced::alignment::Vertical::Center)
         .into()
@@ -241,8 +243,7 @@ fn icon_btn(
 
 fn main_area<'a>(state: &'a AppState, t: &'a Tokens) -> Element<'a, Message> {
     let active_tab = state.tabs.active_tab();
-    let active_env = state.environments.iter().find(|e| e.is_active);
-    let url_bar = request::url_bar::view(state, active_tab, active_env, &state.environments, state.chrome.open_menu, t);
+    let url_bar = request::url_bar::view(state, active_tab, state.chrome.open_menu, t);
 
     // Any *currently visible* code editor having focus means Cmd+Z/Cmd+Shift+Z
     // should stay scoped to that editor's own undo/redo, not the app-level
@@ -385,6 +386,9 @@ fn request_pane<'a>(state: &'a AppState, t: &'a Tokens) -> Element<'a, Message> 
         pane = pane.push(request::upstream::view(&tab.id, t));
     }
     pane = pane.push(request::tabs::view(tab, t, state.chrome.open_menu));
+    if tab.active_request_tab == RequestTab::Body {
+        pane = pane.push(request::tabs::body_selector(tab, t, state.chrome.open_menu == Some(crate::message::MenuId::BodyType)));
+    }
     if tab.active_request_tab == RequestTab::Body
         && matches!(tab.body_type, crate::domain::request::BodyType::Json | crate::domain::request::BodyType::Text | crate::domain::request::BodyType::GraphQL)
         && let Some(hints) = request::variables::hints(state, &tab.body_editor.content(), true)

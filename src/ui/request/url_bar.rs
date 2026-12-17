@@ -34,8 +34,6 @@ const PREVIEW_MAX_BYTES: usize = 256;
 pub fn view<'a>(
     state: &'a crate::app::AppState,
     tab: &'a RequestTabState,
-    env: Option<&'a AppEnvironment>,
-    environments: &'a [AppEnvironment],
     open_menu: Option<MenuId>,
     t: &'a Tokens,
 ) -> Element<'a, Message> {
@@ -57,11 +55,6 @@ pub fn view<'a>(
     if !ws {
         bar = bar.push(actions_menu(open_menu == Some(MenuId::UrlActions), t));
     }
-    // The environment chip sits a step further out than the other controls.
-    bar = bar.push(
-        container(env_menu(env, environments, open_menu == Some(MenuId::Environment), state, t))
-            .padding(Padding { left: SPACE_MD, ..Padding::ZERO }),
-    );
     let mut outer = column![bar];
     if let Some(hints) = super::variables::url_hints(state) {
         outer = outer.push(container(hints).padding([0.0, SPACE_LG]));
@@ -231,6 +224,12 @@ fn actions_menu(open: bool, t: &Tokens) -> Element<'_, Message> {
         "Import cURL, copy as cURL",
         None,
     )
+}
+
+/// Environment selection belongs to the workbench header, beside the tab list.
+pub fn environment_selector<'a>(state: &'a crate::app::AppState, t: &'a Tokens) -> Element<'a, Message> {
+    let env = state.environments.iter().find(|e| e.is_active);
+    env_menu(env, &state.environments, state.chrome.open_menu == Some(MenuId::Environment), state, t)
 }
 
 fn env_menu<'a>(

@@ -58,6 +58,7 @@ pub enum FolderDialogMsg {
 #[derive(Debug, Clone)]
 pub enum SidebarMsg {
     PanelSelected(SidebarPanel),
+    CollectionSearchChanged(String),
     /// Open the saved request with this id in a tab.
     RequestOpened(String),
     NewCollection,

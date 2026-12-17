@@ -15,7 +15,7 @@ pub fn view(tab: &RequestTabState) -> Element<'_, Message> {
         BodyType::None => container(
             column![
                 text("No body").size(13).color(Palette::text_muted()),
-                text("Pick a body type at the end of the tab bar")
+                text("Select a body type above")
                     .size(11)
                     .color(Palette::text_subtle()),
             ]

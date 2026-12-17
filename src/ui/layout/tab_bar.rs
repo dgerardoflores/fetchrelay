@@ -110,7 +110,11 @@ pub(crate) fn sync_strip_labels(tabs: &mut TabManager) {
 
 pub(super) fn multi_tab_bar<'a>(state: &'a AppState, show_search: bool, t: &'a Tokens) -> Element<'a, Message> {
     let window_width = state.chrome.window.map_or(f32::MAX, |w| w.width);
-    let base = column![Space::new().height(TAB_STRIP_HEIGHT - HAIRLINE), hairline(t)];
+    let base = column![
+        container(Space::new().height(TAB_STRIP_HEIGHT - HAIRLINE))
+            .width(Length::Fill).style(super::style::chrome_style),
+        hairline(t)
+    ];
     let mut strip = row![strip_tabs(state, t)].align_y(Alignment::Center).height(TAB_STRIP_HEIGHT);
     if !state.tabs.shows_start() {
         strip = strip.push(open_tabs_menu(state, t));
@@ -118,6 +122,7 @@ pub(super) fn multi_tab_bar<'a>(state: &'a AppState, show_search: bool, t: &'a T
     if show_search {
         strip = strip.push(compact_search(t, window_width < SEARCH_COLLAPSE_BELOW));
     }
+    strip = strip.push(crate::ui::request::url_bar::environment_selector(state, t));
     stack![base, strip.padding(Padding { right: SPACE_MD, ..Padding::ZERO })]
         .width(Length::Fill)
         .into()
@@ -217,7 +222,7 @@ pub(crate) fn reveal_active_tab(state: &AppState) -> iced::Task<Message> {
 fn estimated_viewport(state: &AppState) -> f32 {
     let window = state.chrome.window.map_or(crate::app::WINDOW_SIZE.width, |w| w.width);
     let sidebar = if state.sidebar.collapsed { 0.0 } else { state.sidebar_width + HAIRLINE };
-    window - crate::ui::theme::RAIL_WIDTH - sidebar - CONTROL_MD - SPACE_MD - SPACE_XS - CONTROL_MD
+    window - crate::ui::theme::RAIL_WIDTH - sidebar - CONTROL_MD - SPACE_MD - SPACE_XS - CONTROL_MD - 220.0
 }
 
 fn tab_view<'a>(tab: &'a RequestTabState, index: usize, active: bool, t: &'a Tokens) -> Element<'a, Message> {
@@ -253,12 +258,12 @@ fn tab_view<'a>(tab: &'a RequestTabState, index: usize, active: bool, t: &'a Tok
         .width(label.width)
         .height(TAB_STRIP_HEIGHT)
         .style(move |_| tab_style(t, active, index == 0));
-    let top = container(Space::new().height(TAB_INDICATOR).width(Length::Fill)).style(move |_| container::Style {
+    let indicator = container(Space::new().height(TAB_INDICATOR).width(Length::Fill)).style(move |_| container::Style {
         background: Some(Background::Color(t.tab_accent)),
         ..Default::default()
     });
     let card: Element<'a, Message> = if active {
-        stack![content, container(top).width(Length::Fill).align_y(Alignment::Start)].into()
+        stack![content, container(indicator).width(Length::Fill).height(Length::Fill).align_y(Alignment::End)].into()
     } else {
         content.into()
     };

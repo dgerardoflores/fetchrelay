@@ -90,7 +90,7 @@ fn default_timeout_ms() -> u64 {
 
 /// Sidebar width on a fresh install.
 pub(crate) fn default_sidebar_width() -> f32 {
-    255.0
+    300.0
 }
 
 /// Sidebar width a saved session without the field was shown at.

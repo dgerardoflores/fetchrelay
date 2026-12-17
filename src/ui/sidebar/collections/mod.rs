@@ -12,7 +12,7 @@ pub use row::METHOD_COLUMN;
 
 use std::ops::Range;
 
-use iced::widget::{Space, column, container, responsive, row as hrow, text};
+use iced::widget::{Space, column, container, responsive, row as hrow, text, text_input};
 use iced::{Alignment, Element, Length, Padding};
 
 use crate::app::AppState;
@@ -35,7 +35,28 @@ pub fn view(state: &AppState) -> Element<'_, Message> {
     } else {
         tree(state, t)
     };
-    super::undo::layer(state, column![header(state, t), hairline(t), body].height(Length::Fill).into())
+    super::undo::layer(state, column![header(state, t), hairline(t), search_field(state, t), body].height(Length::Fill).into())
+}
+
+fn search_field<'a>(state: &'a AppState, t: &'static Tokens) -> Element<'a, Message> {
+    let input = text_input("Search collections", &state.sidebar.collection_search)
+        .on_input(|value| Message::Sidebar(SidebarMsg::CollectionSearchChanged(value)))
+        .size(TEXT_SM)
+        .padding(0)
+        .style(move |_, status| crate::ui::components::field::cell(t, status));
+    let field = container(
+        hrow![icons::search().size(ICON_SM).color(t.text_muted), input]
+            .spacing(SPACE_MD)
+            .align_y(Alignment::Center),
+    )
+    .height(30)
+    .padding([0.0, SPACE_MD])
+    .style(move |_| iced::widget::container::Style {
+        background: Some(iced::Background::Color(t.surface)),
+        border: iced::Border { color: t.border_strong, width: HAIRLINE, radius: crate::ui::theme::RADIUS_SM.into() },
+        ..Default::default()
+    });
+    container(field).padding([SPACE_MD, SPACE_LG]).into()
 }
 
 fn header<'a>(state: &AppState, t: &'static Tokens) -> Element<'a, Message> {
@@ -107,6 +128,10 @@ fn blocks<'a>(state: &'a AppState, t: &'static Tokens, viewport: f32) -> Element
             || state.sidebar.drag.as_ref().is_some_and(|d| d.item == id)
     };
     let kept: Vec<usize> = (0..lines.len()).filter(|&i| keep(&lines[i].row.id)).map(|i| i / BLOCK).collect();
+    if lines.is_empty() && !state.sidebar.collection_search.trim().is_empty() {
+        return container(text("No matching collections or requests").size(TEXT_SM).color(t.text_muted))
+            .padding([SPACE_LG, SPACE_LG]).into();
+    }
     let near = blocks_near(state.sidebar.tree_scroll, viewport, lines.len());
     let built = lines.chunks(BLOCK).enumerate().map(|(b, chunk)| -> Element<'a, Message> {
         if near.contains(&b) || kept.contains(&b) {
@@ -116,6 +141,7 @@ fn blocks<'a>(state: &'a AppState, t: &'static Tokens, viewport: f32) -> Element
         }
     });
     scroll::vertical(t, column(built).padding([SPACE_XS, 0.0]))
+        .id("collection-tree")
         .on_scroll(|v| Message::Sidebar(SidebarMsg::TreeScrolled(v.absolute_offset().y)))
         .height(Length::Fill)
         .into()

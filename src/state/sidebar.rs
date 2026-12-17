@@ -199,6 +199,8 @@ pub struct FolderDialog {
 #[derive(Debug, Clone)]
 pub struct SidebarState {
     pub panel: SidebarPanel,
+    /// Search text for the collections tree.
+    pub collection_search: String,
     pub expanded: HashSet<String>,
     pub renaming: Option<Rename>,
     pub drag: Option<TreeDrag>,
@@ -271,6 +273,7 @@ impl Default for SidebarState {
     fn default() -> Self {
         Self {
             panel: SidebarPanel::Collections,
+            collection_search: String::new(),
             expanded: HashSet::new(),
             renaming: None,
             drag: None,

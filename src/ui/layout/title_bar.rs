@@ -22,7 +22,7 @@ const HEIGHT: f32 = TAB_STRIP_HEIGHT - 1.0;
 /// Width of the centered search field.
 const SEARCH_WIDTH: f32 = 280.0;
 /// The logo cell lines up with the 48 px rail below it.
-const LOGO_CELL: f32 = 48.0;
+const LOGO_CELL: f32 = 64.0;
 const LOGO: f32 = 20.0;
 /// Room left for the macOS traffic lights.
 #[cfg(target_os = "macos")]
@@ -41,7 +41,10 @@ pub fn view<'a>(state: &'a AppState, t: &'a Tokens) -> Element<'a, Message> {
     let draggable = mouse_area(bar)
         .on_press(Message::Window(WindowMsg::Drag))
         .on_double_click(Message::Window(WindowMsg::ToggleMaximize));
-    iced::widget::column![draggable, hairline(t)].into()
+    iced::widget::column![
+        container(draggable).style(super::style::chrome_style),
+        hairline(t)
+    ].into()
 }
 
 fn brand(t: &Tokens) -> Element<'_, Message> {

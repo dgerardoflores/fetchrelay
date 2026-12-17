@@ -16,6 +16,14 @@ pub(in crate::app) use tree::finish_rename;
 pub(super) fn handle(state: &mut AppState, msg: SidebarMsg) -> Task<Message> {
     match msg {
         SidebarMsg::ToggleCollapsed => state.sidebar.collapsed = !state.sidebar.collapsed,
+        SidebarMsg::CollectionSearchChanged(value) => {
+            state.sidebar.collection_search = value;
+            state.sidebar.tree_scroll = 0.0;
+            return iced::widget::operation::scroll_to(
+                "collection-tree",
+                iced::widget::scrollable::AbsoluteOffset { x: None, y: Some(0.0) },
+            );
+        }
         SidebarMsg::TreeScrolled(y) => state.sidebar.tree_scroll = y,
         SidebarMsg::PanelSelected(panel) => return select_panel(state, panel),
         SidebarMsg::HistoryEntryOpened(id) => return history::open(state, id),
