@@ -57,6 +57,7 @@ pub(crate) fn session_from_state(state: &AppState) -> AppSession {
         sidebar_width: state.sidebar_width,
         sidebar_collapsed: state.sidebar.collapsed,
         theme_idx: state.theme_idx,
+        language: state.language,
         horizontal_layout: state.horizontal_layout,
         layout_version: 1,
         panel_split: state.panel_split,
@@ -87,6 +88,8 @@ pub(crate) fn session_from_state(state: &AppState) -> AppSession {
 /// ranges their controls allow, so a hand-edited or corrupt session can't
 /// boot into an unusable layout.
 pub(crate) fn restore_settings(state: &mut AppState, sess: &AppSession) {
+    state.language = sess.language;
+    crate::ui::i18n::set_language(sess.language);
     state.theme_idx = sess.theme_idx;
     crate::ui::theme::Palette::set_theme_idx(sess.theme_idx);
     state.sidebar.panel = parse_sidebar_panel(&sess.sidebar_panel);

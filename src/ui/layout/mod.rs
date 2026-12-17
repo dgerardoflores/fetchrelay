@@ -218,7 +218,7 @@ fn icon_btn(
     let btn = button(
         container(column![
             icon.size(ICON_LG).color(color),
-            iced::widget::text(if label == "Source Control" { "Git" } else { label })
+            iced::widget::text(crate::ui::i18n::tr(if label == "Source Control" { "Git" } else { label }))
                 .size(if label == "Environments" { 9 } else { 10 }).color(color),
         ]
         .spacing(2)

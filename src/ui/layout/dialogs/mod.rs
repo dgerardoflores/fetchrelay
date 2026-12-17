@@ -1,6 +1,7 @@
 //! The app's dialogs on one raised shell: title row, body, right-aligned
 //! footer. Esc and a click on the scrim dismiss them.
 
+use crate::ui::i18n::tr;
 use iced::widget::{Space, Text, column, container, row, text};
 use iced::{Alignment, Background, Border, Color, Element, Length, Padding};
 
@@ -107,7 +108,7 @@ fn paragraph<'a>(t: &'a Tokens, s: impl text::IntoFragment<'a>) -> Element<'a, M
 }
 
 fn label<'a>(t: &'a Tokens, s: &'static str) -> Element<'a, Message> {
-    container(text(s).size(TEXT_SM).font(UI_FONT_MEDIUM).color(t.on_raised.text_muted))
+    container(text(crate::ui::i18n::tr(s)).size(TEXT_SM).font(UI_FONT_MEDIUM).color(t.on_raised.text_muted))
         .padding(Padding {
             bottom: SPACE_XS + 2.0,
             ..Padding::ZERO
@@ -126,21 +127,21 @@ fn note<'a>(s: impl text::IntoFragment<'a>, color: Color) -> Element<'a, Message
 }
 
 fn cancel<'a>(t: &'a Tokens, label: &'static str, message: Message) -> Element<'a, Message> {
-    button_on(t, Surface::Raised, label, Variant::Secondary, Size::Large)
+    button_on(t, Surface::Raised, crate::ui::i18n::tr(label), Variant::Secondary, Size::Large)
         .on_press(message)
         .into()
 }
 
 /// The primary action; disabled while `message` is `None`.
 fn confirm<'a>(t: &'a Tokens, label: &'static str, message: impl Into<Option<Message>>) -> Element<'a, Message> {
-    button_on(t, Surface::Raised, label, Variant::Primary, Size::Large)
+    button_on(t, Surface::Raised, crate::ui::i18n::tr(label), Variant::Primary, Size::Large)
         .on_press_maybe(message.into())
         .into()
 }
 
 /// The confirming action of a destructive dialog.
 fn danger<'a>(t: &'a Tokens, label: &'static str, message: Message) -> Element<'a, Message> {
-    button_on(t, Surface::Raised, label, Variant::Danger, Size::Large).on_press(message).into()
+    button_on(t, Surface::Raised, crate::ui::i18n::tr(label), Variant::Danger, Size::Large).on_press(message).into()
 }
 
 fn panel<'a>(t: &'a Tokens, content: impl Into<Element<'a, Message>>) -> container::Container<'a, Message> {
@@ -191,9 +192,9 @@ pub(super) fn export_dialog(state: &AppState) -> Element<'_, Message> {
     Dialog {
         width: MEDIUM,
         title: title(t, format!("Export “{name}”")),
-        subtitle: Some(paragraph(t, "Choose a format.")),
+        subtitle: Some(paragraph(t, crate::ui::i18n::tr("Choose a format."))),
         body: body.into(),
-        footer: vec![cancel(t, "Cancel", Message::Import(ImportMsg::CloseExportDialog))],
+        footer: vec![cancel(t, crate::ui::i18n::tr("Cancel"), Message::Import(ImportMsg::CloseExportDialog))],
         dismiss: Message::Import(ImportMsg::CloseExportDialog),
     }
     .view(t)
@@ -258,12 +259,12 @@ pub(super) fn close_confirm_dialog(state: &AppState) -> Element<'_, Message> {
     let t = state.tokens();
     Dialog {
         width: NARROW,
-        title: title(t, "Discard unsaved changes?"),
+        title: title(t, crate::ui::i18n::tr("Discard unsaved changes?")),
         subtitle: None,
-        body: paragraph(t, "This tab has edits that haven't been saved. Closing it loses them."),
+        body: paragraph(t, crate::ui::i18n::tr("This tab has edits that haven't been saved. Closing it loses them.")),
         footer: vec![
-            cancel(t, "Cancel", Message::Request(RequestMsg::CancelCloseTab)),
-            danger(t, "Discard changes", Message::Request(RequestMsg::ConfirmCloseTab)),
+            cancel(t, crate::ui::i18n::tr("Cancel"), Message::Request(RequestMsg::CancelCloseTab)),
+            danger(t, crate::ui::i18n::tr("Discard changes"), Message::Request(RequestMsg::ConfirmCloseTab)),
         ],
         dismiss: Message::Request(RequestMsg::CancelCloseTab),
     }
@@ -280,10 +281,10 @@ pub(super) fn delete_confirm_dialog(state: &AppState) -> Element<'_, Message> {
         width: NARROW,
         title: title(t, pending.question()),
         subtitle: None,
-        body: paragraph(t, "This can't be undone."),
+        body: paragraph(t, crate::ui::i18n::tr("This can't be undone.")),
         footer: vec![
-            cancel(t, "Cancel", side(SidebarMsg::DeleteCancelled)),
-            danger(t, "Delete", side(SidebarMsg::DeleteConfirmed)),
+            cancel(t, crate::ui::i18n::tr("Cancel"), side(SidebarMsg::DeleteCancelled)),
+            danger(t, crate::ui::i18n::tr("Delete"), side(SidebarMsg::DeleteConfirmed)),
         ],
         dismiss: side(SidebarMsg::DeleteCancelled),
     }
@@ -297,7 +298,7 @@ pub(super) fn import_clash_dialog(state: &AppState) -> Element<'_, Message> {
     };
     let answer = |choice| Message::Import(ImportMsg::ClashResolved(choice));
     let incoming = &pending.collection.collection.name;
-    let copy = button_on(t, Surface::Raised, "Import as a copy", Variant::Secondary, Size::Large).on_press(answer(ClashChoice::Copy));
+    let copy = button_on(t, Surface::Raised, tr("Import as a copy"), Variant::Secondary, Size::Large).on_press(answer(ClashChoice::Copy));
     let (heading, body, mut footer): (String, String, Vec<Element<'_, Message>>) = match &pending.clash {
         Clash::Replaces { name, requests } => (
             format!("Replace '{name}'?"),
@@ -313,12 +314,12 @@ pub(super) fn import_clash_dialog(state: &AppState) -> Element<'_, Message> {
             Vec::new(),
         ),
     };
-    footer.insert(0, cancel(t, "Skip", answer(ClashChoice::Skip)));
+    footer.insert(0, cancel(t, crate::ui::i18n::tr("Skip"), answer(ClashChoice::Skip)));
     footer.push(match &pending.clash {
         Clash::Replaces { name, .. } => button_on(t, Surface::Raised, format!("Replace '{name}'"), Variant::Primary, Size::Large)
             .on_press(answer(ClashChoice::Replace))
             .into(),
-        Clash::SharesIds => confirm(t, "Import as a copy", answer(ClashChoice::Copy)),
+        Clash::SharesIds => confirm(t, crate::ui::i18n::tr("Import as a copy"), answer(ClashChoice::Copy)),
     });
     Dialog {
         width: WIDE,
@@ -336,9 +337,9 @@ pub(super) fn restore_confirm_dialog(state: &AppState) -> Element<'_, Message> {
     let id = state.git_restore_confirm.clone().unwrap_or_default();
     let short: String = id.chars().take(7).collect();
     let heading = row![
-        title(t, "Restore commit "),
+        title(t, crate::ui::i18n::tr("Restore commit ")),
         text(short).size(TEXT_XL).font(MONO).color(t.accent_text),
-        title(t, "?"),
+        title(t, crate::ui::i18n::tr("?")),
     ]
     .align_y(Alignment::Center);
     Dialog {
@@ -351,8 +352,8 @@ pub(super) fn restore_confirm_dialog(state: &AppState) -> Element<'_, Message> {
              overwritten, and collections added since are removed.",
         ),
         footer: vec![
-            cancel(t, "Cancel", Message::Git(GitMsg::CancelRestore)),
-            danger(t, "Restore", Message::Git(GitMsg::RestoreCommit(id))),
+            cancel(t, crate::ui::i18n::tr("Cancel"), Message::Git(GitMsg::CancelRestore)),
+            danger(t, crate::ui::i18n::tr("Restore"), Message::Git(GitMsg::RestoreCommit(id))),
         ],
         dismiss: Message::Git(GitMsg::CancelRestore),
     }
@@ -396,10 +397,10 @@ pub(super) fn curl_modal(state: &AppState) -> Element<'_, Message> {
         .on_press(Message::Request(RequestMsg::CopyCurlToClipboard));
     Dialog {
         width: WIDE,
-        title: title(t, "Copy as cURL"),
+        title: title(t, crate::ui::i18n::tr("Copy as cURL")),
         subtitle: None,
         body: body.into(),
-        footer: vec![cancel(t, "Close", Message::Request(RequestMsg::CloseCurlModal)), copy.into()],
+        footer: vec![cancel(t, crate::ui::i18n::tr("Close"), Message::Request(RequestMsg::CloseCurlModal)), copy.into()],
         dismiss: Message::Request(RequestMsg::CloseCurlModal),
     }
     .view(t)
@@ -408,13 +409,13 @@ pub(super) fn curl_modal(state: &AppState) -> Element<'_, Message> {
 pub(super) fn import_dialog(state: &AppState) -> Element<'_, Message> {
     let t = state.tokens();
     let close = Message::Request(RequestMsg::CloseImportDialog);
-    let mut footer = vec![cancel(t, "Cancel", close.clone())];
+    let mut footer = vec![cancel(t, crate::ui::i18n::tr("Cancel"), close.clone())];
     let body: Element<'_, Message> = if state.importing {
-        container(paragraph(t, "Reading the command…")).height(OPTION_ROW).center_y(OPTION_ROW).into()
+        container(paragraph(t, crate::ui::i18n::tr("Reading the command…"))).height(OPTION_ROW).center_y(OPTION_ROW).into()
     } else {
         let form = &state.url_import;
         let fetch = (!form.url.trim().is_empty() && !form.fetching).then(|| Message::Import(ImportMsg::Url(UrlMsg::Submitted)));
-        footer.push(confirm(t, "Import URL", fetch));
+        footer.push(confirm(t, crate::ui::i18n::tr("Import URL"), fetch));
         column![
             option(
                 t,
@@ -447,8 +448,8 @@ pub(super) fn import_dialog(state: &AppState) -> Element<'_, Message> {
     };
     Dialog {
         width: MEDIUM,
-        title: title(t, "Import"),
-        subtitle: Some(paragraph(t, "Bring in a request from the command line, or a whole collection from a file or a URL.")),
+        title: title(t, crate::ui::i18n::tr("Import")),
+        subtitle: Some(paragraph(t, crate::ui::i18n::tr("Bring in a request from the command line, or a whole collection from a file or a URL."))),
         body,
         footer,
         dismiss: close,

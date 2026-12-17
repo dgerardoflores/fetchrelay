@@ -1,4 +1,5 @@
 //! Request scripts, with one editor per lifecycle phase.
+use crate::ui::i18n::tr;
 use iced::{
     Alignment, Background, Element, Length,
     widget::{Space, button, column, container, pick_list, row, text},
@@ -32,12 +33,12 @@ pub fn view(tab: &RequestTabState) -> Element<'_, Message> {
         ScriptPhase::PostResponse => POST_SNIPPETS,
     };
     let footer = row![
-        text("JavaScript").size(TEXT_SM).color(t.text_subtle),
+        text(tr("JavaScript")).size(TEXT_SM).color(t.text_subtle),
         Space::new().width(Length::Fill),
-        pick_list(snippets, None::<&str>, move |label| {
-            Message::Request(RequestMsg::ScriptSnippetInserted(phase, snippet_code(label).to_owned()))
+        pick_list(snippets, None::<Snippet>, move |label| {
+            Message::Request(RequestMsg::ScriptSnippetInserted(phase, snippet_code(label.0).to_owned()))
         })
-        .placeholder("Snippets")
+        .placeholder(tr("Snippets"))
         .text_size(TEXT_SM)
         .padding([4, 8])
         .style(styles::pick_list),
@@ -63,7 +64,7 @@ fn phase_button(label: &'static str, phase: ScriptPhase, current: ScriptPhase) -
                     background: selected.then_some(Background::Color(t.tab_accent)),
                     ..Default::default()
                 }),
-            text(label).size(TEXT_SM).color(if selected { t.text } else { t.text_muted }),
+            text(crate::ui::i18n::tr(label)).size(TEXT_SM).color(if selected { t.text } else { t.text_muted }),
         ]
         .spacing(9)
         .align_y(Alignment::Center)
@@ -82,8 +83,17 @@ fn phase_button(label: &'static str, phase: ScriptPhase, current: ScriptPhase) -
     .into()
 }
 
-const PRE_SNIPPETS: &[&str] = &["Set environment variable", "Set local variable", "Log a variable"];
-const POST_SNIPPETS: &[&str] = &["Status code is 200", "Response time is below 500 ms", "Save a response value"];
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+struct Snippet(&'static str);
+
+impl std::fmt::Display for Snippet {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(tr(self.0))
+    }
+}
+
+const PRE_SNIPPETS: &[Snippet] = &[Snippet("Set environment variable"), Snippet("Set local variable"), Snippet("Log a variable")];
+const POST_SNIPPETS: &[Snippet] = &[Snippet("Status code is 200"), Snippet("Response time is below 500 ms"), Snippet("Save a response value")];
 
 fn snippet_code(label: &str) -> &'static str {
     match label {
@@ -104,7 +114,7 @@ mod tests {
     #[test]
     fn every_visible_snippet_has_code() {
         for label in PRE_SNIPPETS.iter().chain(POST_SNIPPETS.iter()) {
-            assert!(!snippet_code(label).is_empty(), "{label}");
+            assert!(!snippet_code(label.0).is_empty(), "{}", label.0);
         }
     }
 }

@@ -1,3 +1,4 @@
+use crate::ui::i18n::tr;
 use iced::{
     Background, Border, Element, Length,
     widget::{column, container, row, text},
@@ -26,7 +27,7 @@ pub fn view(tab: &RequestTabState) -> Element<'_, Message> {
         container(
             row![
                 container(
-                    text("#")
+                    text(tr("#"))
                         .size(10)
                         .color(Palette::text_subtle())
                         .font(crate::ui::theme::MONO),
@@ -34,7 +35,7 @@ pub fn view(tab: &RequestTabState) -> Element<'_, Message> {
                 .width(32)
                 .padding([3, 4]),
                 container(
-                    text("Name")
+                    text(tr("Name"))
                         .size(10)
                         .color(Palette::text_subtle())
                         .font(crate::ui::theme::MONO),
@@ -42,7 +43,7 @@ pub fn view(tab: &RequestTabState) -> Element<'_, Message> {
                 .width(180)
                 .padding([3, 4]),
                 container(
-                    text("Value")
+                    text(tr("Value"))
                         .size(10)
                         .color(Palette::text_subtle())
                         .font(crate::ui::theme::MONO),

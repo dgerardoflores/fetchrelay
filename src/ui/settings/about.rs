@@ -1,3 +1,4 @@
+use crate::ui::i18n::tr;
 use iced::widget::{column, row, svg, text};
 use iced::{Alignment, Element};
 
@@ -22,7 +23,7 @@ pub fn view<'a>(state: &'a AppState, t: &'static Tokens) -> Element<'a, Message>
             svg(svg::Handle::from_memory(LOGO)).width(CONTROL_LG).height(CONTROL_LG),
             column![
                 text(format!("Rustman {}", env!("CARGO_PKG_VERSION"))).size(TEXT_LG).font(UI_FONT_MEDIUM).color(t.text),
-                text("A native API client. Everything stays on this machine: no account, no telemetry.")
+                text(tr("A native API client. Everything stays on this machine: no account, no telemetry."))
                     .size(TEXT_SM)
                     .color(t.on_raised.text_muted),
             ]
@@ -36,7 +37,7 @@ pub fn view<'a>(state: &'a AppState, t: &'static Tokens) -> Element<'a, Message>
             link("Open log folder", state.data_dir.to_string_lossy().into_owned()),
         ]
         .spacing(SPACE_MD),
-        text("Built in Rust with iced").size(TEXT_SM).color(t.text_subtle),
+        text(tr("Built in Rust with iced")).size(TEXT_SM).color(t.text_subtle),
     ]
     .spacing(SPACE_XL);
     #[cfg(feature = "self-update")]
@@ -60,7 +61,7 @@ fn updates<'a>(state: &'a AppState, t: &'static Tokens) -> Element<'a, Message> 
         UpdateState::UpToDate => "You're on the latest version",
         UpdateState::Failed(_) => "The last check failed",
     };
-    let check = button_on(t, Surface::Raised, "Check for updates", Variant::Secondary, Size::Regular)
+    let check = button_on(t, Surface::Raised, tr("Check for updates"), Variant::Secondary, Size::Regular)
         .on_press_maybe((!busy).then_some(Message::Update(UpdateMsg::Check)));
     super::rows(
         t,

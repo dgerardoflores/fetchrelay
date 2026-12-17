@@ -758,6 +758,7 @@ pub enum SettingsMsg {
     PageSelected(crate::ui::settings::Page),
     Closed,
     ThemeChanged(usize),
+    LanguageChanged(crate::ui::i18n::Language),
     LayoutDirectionToggled,
     ZoomSelected(f64),
     DefaultTimeoutChanged(String),

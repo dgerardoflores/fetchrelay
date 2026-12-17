@@ -1,3 +1,4 @@
+use crate::ui::i18n::tr;
 use std::ops::Range;
 use std::sync::LazyLock;
 
@@ -256,7 +257,7 @@ fn actions_button(t: &'static Tokens, item: &Row, open: bool) -> Element<'static
 fn rename_row(cx: &Context<'_>, row: &Row) -> Element<'static, Message> {
     let t = cx.t;
     let indent = SPACE_MD + row.depth as f32 * INDENT;
-    let input = text_input("Name", &row.name)
+    let input = text_input(tr("Name"), &row.name)
         .id(rename_input_id())
         .on_input(|name| Message::Sidebar(SidebarMsg::RenameEdited(name)))
         .on_submit(Message::Sidebar(SidebarMsg::RenameFinished))
@@ -285,7 +286,7 @@ fn empty_row(
 ) -> Element<'static, Message> {
     let content = row![
         icons::plus().size(ICON_SM),
-        text("Add a request").size(TEXT_MD),
+        text(tr("Add a request")).size(TEXT_MD),
     ]
     .spacing(SPACE_XS + 2.0)
     .align_y(Alignment::Center);

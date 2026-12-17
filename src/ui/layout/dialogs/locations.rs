@@ -2,6 +2,7 @@
 //! one location picker of collections, folders and an inline new
 //! collection.
 
+use crate::ui::i18n::tr;
 use iced::widget::{Space, column, container, row, stack, text, text_input};
 use iced::{Alignment, Background, Element, Length, Padding};
 
@@ -148,7 +149,7 @@ fn locations<'a>(state: &'a AppState, t: &'a Tokens, picker: Picker<'a>) -> Elem
         list = folders(state, t, &picker, list, &collection.id, true, 1);
     }
     let new: Element<'a, Message> = if let Some(typed) = picker.new_collection {
-        let input = text_input("Collection name", typed)
+        let input = text_input(tr("Collection name"), typed)
             .on_input(picker.name_new)
             .on_submit(picker.submit)
             .size(TEXT_MD)
@@ -164,7 +165,7 @@ fn locations<'a>(state: &'a AppState, t: &'a Tokens, picker: Picker<'a>) -> Elem
             t,
             row![
                 icon(icons::folder_plus(), t),
-                text("New collection").size(TEXT_MD).color(t.on_raised.text_muted),
+                text(tr("New collection")).size(TEXT_MD).color(t.on_raised.text_muted),
             ]
             .spacing(SPACE_MD)
             .align_y(Alignment::Center),

@@ -10,6 +10,7 @@ mod row;
 pub use cache::TreeCache;
 pub use row::METHOD_COLUMN;
 
+use crate::ui::i18n::tr;
 use std::ops::Range;
 
 use iced::widget::{Space, column, container, responsive, row as hrow, text, text_input};
@@ -39,7 +40,7 @@ pub fn view(state: &AppState) -> Element<'_, Message> {
 }
 
 fn search_field<'a>(state: &'a AppState, t: &'static Tokens) -> Element<'a, Message> {
-    let input = text_input("Search collections", &state.sidebar.collection_search)
+    let input = text_input(tr("Search collections"), &state.sidebar.collection_search)
         .on_input(|value| Message::Sidebar(SidebarMsg::CollectionSearchChanged(value)))
         .size(TEXT_SM)
         .padding(0)
@@ -62,7 +63,7 @@ fn search_field<'a>(state: &'a AppState, t: &'static Tokens) -> Element<'a, Mess
 fn header<'a>(state: &AppState, t: &'static Tokens) -> Element<'a, Message> {
     let open = state.chrome.open_menu == Some(MenuId::SidebarNew);
     let label = hrow![
-        text("New").size(TEXT_SM).font(UI_FONT_MEDIUM),
+        text(tr("New")).size(TEXT_SM).font(UI_FONT_MEDIUM),
         icons::chevron_down().size(ICON_SM).color(t.text_muted),
     ]
     .spacing(SPACE_XS)
@@ -83,7 +84,7 @@ fn header<'a>(state: &AppState, t: &'static Tokens) -> Element<'a, Message> {
     let new = menus::popover(trigger, panel, Align::Start, Message::App(AppMsg::MenuDismissed));
     container(
         hrow![
-            text("Collections").size(TEXT_LG).font(UI_FONT_MEDIUM).color(t.text),
+            text(tr("Collections")).size(TEXT_LG).font(UI_FONT_MEDIUM).color(t.text),
             Space::new().width(Length::Fill),
             new,
         ]
@@ -129,7 +130,7 @@ fn blocks<'a>(state: &'a AppState, t: &'static Tokens, viewport: f32) -> Element
     };
     let kept: Vec<usize> = (0..lines.len()).filter(|&i| keep(&lines[i].row.id)).map(|i| i / BLOCK).collect();
     if lines.is_empty() && !state.sidebar.collection_search.trim().is_empty() {
-        return container(text("No matching collections or requests").size(TEXT_SM).color(t.text_muted))
+        return container(text(tr("No matching collections or requests")).size(TEXT_SM).color(t.text_muted))
             .padding([SPACE_LG, SPACE_LG]).into();
     }
     let near = blocks_near(state.sidebar.tree_scroll, viewport, lines.len());
@@ -175,8 +176,8 @@ fn empty_state(t: &'static Tokens) -> Element<'static, Message> {
         .on_press(Message::Import(ImportMsg::ImportCollectionFile));
     container(
         column![
-            text("No collections yet").size(TEXT_MD).line_height(line(LINE_MD)).font(UI_FONT_MEDIUM).color(t.text),
-            text("Collections group related requests. Save a request into one, or import from Postman or OpenAPI.")
+            text(tr("No collections yet")).size(TEXT_MD).line_height(line(LINE_MD)).font(UI_FONT_MEDIUM).color(t.text),
+            text(tr("Collections group related requests. Save a request into one, or import from Postman or OpenAPI."))
                 .size(TEXT_SM)
                 .line_height(line(LINE_SM))
                 .color(t.text_muted),

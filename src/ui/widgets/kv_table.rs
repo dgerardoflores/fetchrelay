@@ -1,3 +1,4 @@
+use crate::ui::i18n::tr;
 use iced::{
     Alignment, Element, Length,
     widget::{Space, button, column, container, row, text, text_editor},
@@ -30,11 +31,11 @@ pub fn bulk_panel<'a>(
 ) -> Element<'a, Message> {
     let toolbar = container(
         row![
-            text("Key: Value per line · prefix # to disable")
+            text(tr("Key: Value per line · prefix # to disable"))
                 .size(TEXT_CAPTION)
                 .color(Palette::text_subtle()),
             Space::new().width(Length::Fill),
-            button(text("Done").size(TEXT_SM).color(Palette::accent()))
+            button(text(tr("Done")).size(TEXT_SM).color(Palette::accent()))
                 .on_press(on_toggle)
                 .style(iced::widget::button::text)
                 .padding([4, 8]),

@@ -2,6 +2,7 @@
 
 mod model;
 
+use crate::ui::i18n::tr;
 use iced::widget::text::Wrapping;
 use iced::widget::{Space, column, container, row, text};
 use iced::{Alignment, Background, Element, Length, Padding};
@@ -31,11 +32,11 @@ pub fn view(state: &AppState) -> Element<'_, Message> {
 }
 
 fn header<'a>(state: &AppState, t: &'static Tokens) -> Element<'a, Message> {
-    let clear = button(t, "Clear", Variant::Ghost, Size::Compact)
+    let clear = button(t, tr("Clear"), Variant::Ghost, Size::Compact)
         .on_press_maybe((!state.history.is_empty()).then_some(Message::Sidebar(SidebarMsg::ClearHistory)));
     container(
         row![
-            text("History").size(TEXT_LG).font(UI_FONT_MEDIUM).color(t.text),
+            text(tr("History")).size(TEXT_LG).font(UI_FONT_MEDIUM).color(t.text),
             Space::new().width(Length::Fill),
             tooltip::tooltip(t, clear, "Delete all history entries", None),
         ]
@@ -62,7 +63,7 @@ fn list<'a>(state: &'a AppState, t: &'static Tokens) -> Element<'a, Message> {
 }
 
 fn day_header(t: &'static Tokens, label: &str) -> Element<'static, Message> {
-    container(text(label.to_owned()).size(TEXT_CAPTION).font(UI_FONT_MEDIUM).color(t.text_muted))
+    container(text(crate::ui::i18n::tr(label).to_owned()).size(TEXT_CAPTION).font(UI_FONT_MEDIUM).color(t.text_muted))
         .height(CONTROL_SM)
         .padding(Padding {
             left: SPACE_MD,
@@ -120,8 +121,8 @@ fn empty_state(t: &'static Tokens) -> Element<'static, Message> {
         .on_press(Message::Request(RequestMsg::NewTab));
     container(
         column![
-            text("No history yet").size(TEXT_MD).line_height(line(LINE_MD)).font(UI_FONT_MEDIUM).color(t.text),
-            text("Every request you send is listed here, newest first.")
+            text(tr("No history yet")).size(TEXT_MD).line_height(line(LINE_MD)).font(UI_FONT_MEDIUM).color(t.text),
+            text(tr("Every request you send is listed here, newest first."))
                 .size(TEXT_SM)
                 .line_height(line(LINE_SM))
                 .color(t.text_muted),

@@ -1,3 +1,4 @@
+use crate::ui::i18n::tr;
 use iced::{
     Alignment, Element, Length,
     widget::{Space, button, column, container, pick_list, row, text, text_input},
@@ -28,7 +29,7 @@ struct Choice {
 
 impl std::fmt::Display for Choice {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        f.write_str(self.label)
+        f.write_str(crate::ui::i18n::tr(self.label))
     }
 }
 
@@ -214,10 +215,10 @@ fn no_auth() -> Element<'static, Message> {
         column![
             icons::lock().size(20).color(Palette::text_subtle()),
             Space::new().height(crate::ui::theme::SPACE_XS),
-            text("This request does not use authorization")
+            text(tr("This request does not use authorization"))
                 .size(TEXT_MD)
                 .color(Palette::text_muted()),
-            text("Pick a type above to add a bearer token, basic auth, an API key, a signed JWT or a cookie.")
+            text(tr("Pick a type above to add a bearer token, basic auth, an API key, a signed JWT or a cookie."))
                 .size(TEXT_CAPTION)
                 .color(Palette::text_subtle())
                 .align_x(Alignment::Center),
@@ -232,7 +233,7 @@ fn no_auth() -> Element<'static, Message> {
 }
 
 fn field_label(label: &'static str) -> Element<'static, Message> {
-    text(label)
+    text(crate::ui::i18n::tr(label))
         .size(TEXT_SM)
         .color(Palette::text_muted())
         .width(LABEL_WIDTH)
@@ -242,7 +243,7 @@ fn field_label(label: &'static str) -> Element<'static, Message> {
 fn hint(message: &'static str) -> Element<'static, Message> {
     row![
         Space::new().width(LABEL_WIDTH),
-        text(message)
+        text(crate::ui::i18n::tr(message))
             .size(TEXT_CAPTION)
             .color(Palette::text_subtle()),
     ]
@@ -268,7 +269,7 @@ fn labeled_input_secure<'a>(
 ) -> Element<'a, Message> {
     row![
         field_label(label),
-        text_input(placeholder, value)
+        text_input(crate::ui::i18n::tr(placeholder), value)
             .on_input(on_input)
             .on_paste(move |s| on_input(s).pasted())
             .secure(secure)

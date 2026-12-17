@@ -1,6 +1,7 @@
 //! The panel's questions before anything it can't undo, and what the last
 //! refresh had to leave out of git.
 
+use crate::ui::i18n::tr;
 use iced::widget::{Space, column, container, row, text};
 use iced::{Background, Border, Element, Length};
 
@@ -35,9 +36,9 @@ pub fn prompt<'a>(state: &'a AppState, t: &'static Tokens) -> Element<'a, Messag
             ]
             .spacing(SPACE_XS);
             let mut actions = row![
-                button(t, "Initialize", Variant::Primary, Size::Compact)
+                button(t, tr("Initialize"), Variant::Primary, Size::Compact)
                     .on_press_maybe((!busy).then_some(Message::Git(GitMsg::ConfirmInit))),
-                button(t, "Cancel", Variant::Ghost, Size::Compact)
+                button(t, tr("Cancel"), Variant::Ghost, Size::Compact)
                     .on_press(Message::Git(GitMsg::DismissPrompt)),
             ]
             .spacing(SPACE_XS);
@@ -51,7 +52,7 @@ pub fn prompt<'a>(state: &'a AppState, t: &'static Tokens) -> Element<'a, Messag
                     .color(t.text_muted),
                 );
                 actions = actions.push(
-                    button(t, "Open that repository", Variant::Secondary, Size::Compact)
+                    button(t, tr("Open that repository"), Variant::Secondary, Size::Compact)
                         .on_press(Message::Git(GitMsg::FolderPicked(Some(root.clone())))),
                 );
             }
@@ -71,9 +72,9 @@ pub fn prompt<'a>(state: &'a AppState, t: &'static Tokens) -> Element<'a, Messag
                     .color(t.text_muted)
             ];
             let actions = row![
-                button(t, "Commit first", Variant::Primary, Size::Compact)
+                button(t, tr("Commit first"), Variant::Primary, Size::Compact)
                     .on_press(Message::Git(GitMsg::DismissPrompt)),
-                button(t, "Discard changes", Variant::Secondary, Size::Compact).on_press_maybe(
+                button(t, tr("Discard changes"), Variant::Secondary, Size::Compact).on_press_maybe(
                     (!busy).then_some(Message::Git(GitMsg::DiscardAndSwitch(branch.clone())))
                 ),
             ]
@@ -97,11 +98,11 @@ pub fn prompt<'a>(state: &'a AppState, t: &'static Tokens) -> Element<'a, Messag
                 "Its folder and history stay on disk. {collections} collection(s) from {name} are in your workspace: keep them outside git, or remove them too?"
             );
             let actions = row![
-                button(t, "Keep collections", Variant::Primary, Size::Compact)
+                button(t, tr("Keep collections"), Variant::Primary, Size::Compact)
                     .on_press_maybe(confirm(true)),
-                button(t, "Remove them too", Variant::Secondary, Size::Compact)
+                button(t, tr("Remove them too"), Variant::Secondary, Size::Compact)
                     .on_press_maybe(confirm(false)),
-                button(t, "Cancel", Variant::Ghost, Size::Compact)
+                button(t, tr("Cancel"), Variant::Ghost, Size::Compact)
                     .on_press(Message::Git(GitMsg::DismissPrompt)),
             ]
             .spacing(SPACE_XS);
@@ -155,9 +156,9 @@ pub fn changed_upstream<'a>(state: &'a AppState, t: &'static Tokens) -> Element<
             column![
                 text(note).size(TEXT_SM).color(t.text_muted),
                 row![
-                    button(t, "Reload", Variant::Secondary, Size::Compact)
+                    button(t, tr("Reload"), Variant::Secondary, Size::Compact)
                         .on_press(Message::Git(GitMsg::ReloadTab(tab.id.clone()))),
-                    button(t, "Keep mine", Variant::Ghost, Size::Compact)
+                    button(t, tr("Keep mine"), Variant::Ghost, Size::Compact)
                         .on_press(Message::Git(GitMsg::KeepMine(tab.id.clone()))),
                 ]
                 .spacing(SPACE_XS),
@@ -195,7 +196,7 @@ fn card<'a>(
     actions: impl Into<Element<'a, Message>>,
 ) -> Element<'a, Message> {
     let inner = column![
-        text(title).size(TEXT_SM).font(UI_FONT_MEDIUM).color(t.text),
+        text(crate::ui::i18n::tr(title)).size(TEXT_SM).font(UI_FONT_MEDIUM).color(t.text),
         body.into(),
         actions.into()
     ]

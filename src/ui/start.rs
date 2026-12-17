@@ -1,6 +1,7 @@
 //! The first-run Start card, shown in place of the URL row and panes while
 //! the workspace is empty.
 
+use crate::ui::i18n::tr;
 use std::sync::LazyLock;
 
 use iced::widget::{Space, column, container, row, svg, text};
@@ -29,8 +30,8 @@ pub fn view<'a>(t: &'a Tokens) -> Element<'a, Message> {
     let head = row![
         svg(svg::Handle::from_memory(LOGO)).width(CONTROL_LG).height(CONTROL_LG),
         column![
-            text("Get started").size(TEXT_XL).line_height(line(LINE_LG)).font(UI_FONT_MEDIUM).color(t.text),
-            text("Everything stays on this machine. No account, no telemetry.")
+            text(tr("Get started")).size(TEXT_XL).line_height(line(LINE_LG)).font(UI_FONT_MEDIUM).color(t.text),
+            text(tr("Everything stays on this machine. No account, no telemetry."))
                 .size(TEXT_MD)
                 .line_height(line(LINE_MD))
                 .color(t.text_muted),
@@ -79,7 +80,7 @@ pub fn view<'a>(t: &'a Tokens) -> Element<'a, Message> {
         }),
         row![
             kbd(t, KeyCap::Text(&KEYS[2]), Surface::Canvas),
-            text("searches requests and runs any command").size(TEXT_SM).color(t.text_muted),
+            text(tr("searches requests and runs any command")).size(TEXT_SM).color(t.text_muted),
         ]
         .spacing(SPACE_XS + 2.0)
         .align_y(Alignment::Center),
@@ -141,7 +142,7 @@ fn action<'a>(
         });
     let mut content = row![
         tile,
-        column![text(title).size(TEXT_MD).line_height(line(LINE_MD)).font(UI_FONT_MEDIUM).color(t.text), detail].width(Length::Fill),
+        column![text(tr(title)).size(TEXT_MD).line_height(line(LINE_MD)).font(UI_FONT_MEDIUM).color(t.text), detail].width(Length::Fill),
     ]
     .spacing(SPACE_LG)
     .align_y(Alignment::Center);

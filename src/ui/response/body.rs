@@ -1,3 +1,4 @@
+use crate::ui::i18n::tr;
 use std::fmt::Write as _;
 
 use iced::{
@@ -52,7 +53,7 @@ pub fn view(tab: &RequestTabState) -> Element<'_, Message> {
 
 fn text_body<'a>(tab: &'a RequestTabState, resp: &'a HttpResponse) -> Element<'a, Message> {
     let body: Element<Message> = if tab.viewer_processing {
-        container(text("Parsing…").size(TEXT_SM).color(Palette::text_subtle()))
+        container(text(tr("Parsing…")).size(TEXT_SM).color(Palette::text_subtle()))
             .padding([8, 12])
             .width(Length::Fill)
             .height(Length::Fill)
@@ -100,7 +101,7 @@ fn viewer_toolbar(tab: &RequestTabState) -> Element<'_, Message> {
         bar = bar.push(vsep(t, INLINE_SEPARATOR));
     }
     bar = bar.push(text(if json && !raw { "JSON" } else { "Text" }).size(TEXT_SM).color(t.text_muted));
-    let wrap = button::button(t, "Wrap lines", Variant::Ghost, Size::Compact)
+    let wrap = button::button(t, tr("Wrap lines"), Variant::Ghost, Size::Compact)
         .on_press(Message::Response(ResponseMsg::ToggleViewerWrap))
         .style(move |_, status| {
             let mut style = button::style(t, Variant::Ghost, status);
@@ -170,7 +171,7 @@ pub const SEARCH_INPUT_ID: &str = "response-body-search";
 fn find_bar(search: &crate::services::format::BodySearch) -> Element<'_, Message> {
     let has_matches = !search.matches.is_empty();
 
-    let input = text_input("Find in body", &search.query)
+    let input = text_input(tr("Find in body"), &search.query)
         .id(SEARCH_INPUT_ID)
         .on_input(|q| Message::Response(ResponseMsg::SearchQueryChanged(q)))
         // Fallback only: `FindKeys` handles Enter itself so it can tell
@@ -195,7 +196,7 @@ fn find_bar(search: &crate::services::format::BodySearch) -> Element<'_, Message
 
     let case_on = search.case_sensitive;
     let case_toggle = crate::ui::styles::tip(
-        button(text("Aa").size(TEXT_SM).font(MONO))
+        button(text(tr("Aa")).size(TEXT_SM).font(MONO))
             .on_press(Message::Response(ResponseMsg::SearchToggleCase))
             .padding([2, 6])
             .style(move |theme, status| {
@@ -415,7 +416,7 @@ fn simple_html_view<'a>(rendered: &'a str, full_body: bool) -> Element<'a, Messa
     container(
         column![
             row![
-                text("HTML shown as readable text. Open or save the response for the full source.")
+                text(tr("HTML shown as readable text. Open or save the response for the full source."))
                     .size(TEXT_CAPTION)
                     .color(Palette::text_subtle()),
                 Space::new().width(Length::Fill),
@@ -453,7 +454,7 @@ fn open_in_browser_button() -> Element<'static, Message> {
 
 /// Compact text action matching the toolbar's Copy button style.
 fn text_action_button(label: &'static str, msg: Message) -> Element<'static, Message> {
-    button(text(label).size(TEXT_SM).color(Palette::text_muted()))
+    button(text(crate::ui::i18n::tr(label)).size(TEXT_SM).color(Palette::text_muted()))
         .on_press(msg)
         .style(|_t, status| {
             let hovered = matches!(status, iced::widget::button::Status::Hovered);
@@ -518,7 +519,7 @@ fn binary_view_with_note(resp: &HttpResponse, note: &str) -> Element<'static, Me
     };
 
     let mut content = column![
-        text("Binary response")
+        text(tr("Binary response"))
             .size(TEXT_LG)
             .color(Palette::text())
             .font(crate::ui::theme::UI_FONT_MEDIUM),
@@ -539,7 +540,7 @@ fn binary_view_with_note(resp: &HttpResponse, note: &str) -> Element<'static, Me
     // note above says so.
     if resp.binary_data.is_some() {
         content = content.push(Space::new().height(14)).push(
-            button(text("Save response…").size(TEXT_SM).color(Palette::text()))
+            button(text(tr("Save response…")).size(TEXT_SM).color(Palette::text()))
                 .on_press(Message::Response(ResponseMsg::SaveBody))
                 .style(|_t, status| {
                     let hovered = matches!(status, iced::widget::button::Status::Hovered);

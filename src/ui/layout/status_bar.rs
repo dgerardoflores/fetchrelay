@@ -1,3 +1,4 @@
+use crate::ui::i18n::tr;
 use std::time::Duration;
 
 use iced::widget::{container, row, text};
@@ -87,12 +88,12 @@ fn status_line<'a>(msg: &'a str, tone: Tone, t: &'a Tokens) -> Element<'a, Messa
     let multi_line = msg.lines().nth(1).is_some();
     let mut line = row![
         glyph.size(TEXT_SM).color(color),
-        text(first_line).size(TEXT_SM).color(color).wrapping(iced_core::text::Wrapping::None),
+        text(crate::ui::i18n::tr(first_line)).size(TEXT_SM).color(color).wrapping(iced_core::text::Wrapping::None),
     ]
     .spacing(SPACE_XS + 2.0)
     .align_y(Alignment::Center);
     if multi_line {
-        line = line.push(text("…").size(TEXT_SM).color(color));
+        line = line.push(text(tr("…")).size(TEXT_SM).color(color));
     }
     if multi_line || msg.len() > LONG_MESSAGE {
         tooltip_at(

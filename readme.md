@@ -41,6 +41,11 @@ Este fork de Rustman se centra en una experiencia de trabajo familiar para quien
 | Scripts | Pre-request, post-response, `pm.test`, `pm.expect` y `pm.sendRequest` |
 | Git | Historial, ramas, cambios y sincronización de colecciones |
 | CLI | Ejecución de colecciones desde terminal y CI |
+| Idioma | Interfaz en español e inglés |
+
+### Idioma
+
+En **Ajustes → General → Idioma de la interfaz**, selecciona **Español** o **English**. El cambio se aplica al instante y se conserva al reiniciar. Los nombres de tus colecciones, las solicitudes y el código de los scripts se mantienen sin cambios.
 
 ### Requisitos e instalación
 
@@ -138,6 +143,10 @@ Los datos se guardan localmente. Revisa los scripts importados antes de ejecutar
 ---
 
 ## English
+
+### Language
+
+Choose **English** or **Español** under **Settings → General → Interface language**. The change applies immediately and is saved across restarts. Collection names, requests and script code remain unchanged.
 
 ### Overview
 

@@ -1,3 +1,4 @@
+use crate::ui::i18n::tr;
 use iced::{
     Background, Border, Color, Element, Length,
     widget::{Space, button, column, container, row, text},
@@ -14,8 +15,8 @@ pub fn view(tab: &RequestTabState) -> Element<'_, Message> {
     match tab.body_type {
         BodyType::None => container(
             column![
-                text("No body").size(13).color(Palette::text_muted()),
-                text("Select a body type above")
+                text(tr("No body")).size(13).color(Palette::text_muted()),
+                text(tr("Select a body type above"))
                     .size(11)
                     .color(Palette::text_subtle()),
             ]
@@ -36,11 +37,11 @@ pub fn view(tab: &RequestTabState) -> Element<'_, Message> {
         BodyType::Binary => {
             let size = tab.body_editor.content().len().saturating_div(4).saturating_mul(3);
             container(column![
-                text("Binary body").size(15).color(Palette::text()),
+                text(tr("Binary body")).size(15).color(Palette::text()),
                 text(if size == 0 { "Choose a file to send".to_owned() } else {
                     format!("Encoded body · approximately {}", rustman_core::text::human_size(size))
                 }).size(12).color(Palette::text_muted()),
-                button(text("Choose file…").size(13))
+                button(text(tr("Choose file…")).size(13))
                     .on_press(Message::Request(RequestMsg::BinaryPick))
                     .padding([6, 12]),
             ].spacing(8)).padding(16).width(Length::Fill).into()
@@ -193,7 +194,7 @@ fn form_value_viewer<'a>(
 
 /// Section header above a split pane (GraphQL's Query / Variables).
 fn pane_label(label: &'static str) -> Element<'static, Message> {
-    container(text(label).size(10).color(Palette::text_muted()))
+    container(text(crate::ui::i18n::tr(label)).size(10).color(Palette::text_muted()))
         .style(|_| iced::widget::container::Style {
             background: Some(Background::Color(Palette::background())),
             ..Default::default()
@@ -216,7 +217,7 @@ fn form_data_view(tab: &RequestTabState) -> Element<'_, Message> {
     let t = Palette::tokens();
     let multipart = tab.body_type != BodyType::UrlEncoded;
     let heading = |label: &'static str| {
-        container(text(label).size(TEXT_SM).color(t.text_muted))
+        container(text(crate::ui::i18n::tr(label)).size(TEXT_SM).color(t.text_muted))
             .padding([0, 8])
             .center_y(Length::Fill)
     };
@@ -291,8 +292,8 @@ fn form_data_view(tab: &RequestTabState) -> Element<'_, Message> {
     col = col.push(
         button(
             row![
-                text("+").size(14).color(Palette::accent()),
-                text("Add field").size(TEXT_SM).color(Palette::text_muted()),
+                text(tr("+")).size(14).color(Palette::accent()),
+                text(tr("Add field")).size(TEXT_SM).color(Palette::text_muted()),
             ].spacing(5).align_y(iced::Alignment::Center),
         )
         .on_press(Message::Request(RequestMsg::FormFieldAdded))

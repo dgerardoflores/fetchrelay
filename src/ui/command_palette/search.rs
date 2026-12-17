@@ -224,7 +224,7 @@ fn commands(query: &str, browsing: bool) -> Vec<Hit> {
             group: Group::Commands,
             target: Target::Command(index),
             method: None,
-            label: command.label.to_owned(),
+            label: crate::ui::i18n::tr(command.label).to_owned(),
             sub: String::new(),
             host: None,
             end: command.shortcut().map_or(End::None, End::Shortcut),
@@ -236,7 +236,7 @@ fn commands(query: &str, browsing: bool) -> Vec<Hit> {
     let ranked = COMMANDS
         .iter()
         .enumerate()
-        .filter_map(|(i, c)| Some((rank(c.label, &[], query)?, i)))
+        .filter_map(|(i, c)| Some((rank(crate::ui::i18n::tr(c.label), &[c.label], query)?, i)))
         .collect();
     best(ranked, Group::Commands.cap(false)).map(hit).collect()
 }

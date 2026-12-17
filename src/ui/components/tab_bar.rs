@@ -137,7 +137,7 @@ fn tab_view<'a, M: Clone + 'a>(t: &'a Tokens, tab: Tab<'a, M>) -> Element<'a, M>
     if let Some(color) = tab.dot {
         label = label.push(status_dot::dot(color));
     }
-    label = label.push(text(tab.label).size(TEXT_MD));
+    label = label.push(text(crate::ui::i18n::tr(tab.label)).size(TEXT_MD));
     if let Some(n) = tab.count {
         label = label.push(text(crate::ui::format::count(n)).size(TEXT_CAPTION).color(t.text_muted));
     }

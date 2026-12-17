@@ -2,6 +2,7 @@
 //! layout toggles, and the window controls. Empty space drags the window;
 //! a double click maximizes it.
 
+use crate::ui::i18n::tr;
 use iced::widget::{Space, button, container, mouse_area, row, svg, text};
 use iced::{Alignment, Background, Border, Color, Element, Length, Padding};
 
@@ -56,7 +57,7 @@ fn brand(t: &Tokens) -> Element<'_, Message> {
     row![
         lead,
         Space::new().width(SPACE_LG),
-        text("Rustman").size(TEXT_MD).font(UI_FONT_MEDIUM).color(t.text),
+        text(tr("Rustman")).size(TEXT_MD).font(UI_FONT_MEDIUM).color(t.text),
     ]
     .align_y(Alignment::Center)
     .into()
@@ -66,7 +67,7 @@ fn search(t: &Tokens) -> Element<'_, Message> {
     let field = button(
         row![
             container(icons::search().size(TEXT_MD + 1.0)).center(ICON_LG),
-            text("Search or run command").size(TEXT_SM),
+            text(tr("Search or run command")).size(TEXT_SM),
             Space::new().width(Length::Fill),
             kbd(t, KeyCap::Text(PALETTE_KEYS), Surface::Canvas),
         ]

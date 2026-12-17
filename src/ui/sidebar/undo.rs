@@ -1,6 +1,7 @@
 //! The toast that offers to restore the last deleted request or
 //! environment, floating at the bottom of the sidebar panel.
 
+use crate::ui::i18n::tr;
 use iced::widget::{Space, container, row, stack, text};
 use iced::{Alignment, Element, Length, Padding};
 
@@ -33,7 +34,7 @@ fn card<'a>(t: &'a Tokens, name: &'a str) -> Element<'a, Message> {
         .color(t.text)
         .width(Length::Fill)
         .wrapping(iced_core::text::Wrapping::None);
-    let undo = button_on(t, Surface::Raised, "Undo", Variant::Ghost, Size::Compact)
+    let undo = button_on(t, Surface::Raised, tr("Undo"), Variant::Ghost, Size::Compact)
         .on_press(Message::Sidebar(SidebarMsg::UndoDelete));
     container(row![container(label).width(Length::Fill).clip(true), undo].spacing(SPACE_MD).align_y(Alignment::Center))
         .width(Length::Fill)

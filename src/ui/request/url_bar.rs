@@ -2,6 +2,7 @@
 //! Send (or Cancel), the "…" menu for import and cURL export, and the
 //! environment chip.
 
+use crate::ui::i18n::tr;
 use iced::widget::{Space, column, container, row, text, text_editor};
 use iced::{Alignment, Background, Border, Color, Element, Length, Padding};
 
@@ -49,7 +50,7 @@ pub fn view<'a>(
         .padding([SPACE_MD, SPACE_LG]);
     bar = bar.push(if ws { ws_action(tab, t) } else { send_or_cancel(tab, t) });
     if !ws {
-        bar = bar.push(crate::ui::components::button::button(t, "Save", Variant::Secondary, Size::Hero)
+        bar = bar.push(crate::ui::components::button::button(t, tr("Save"), Variant::Secondary, Size::Hero)
             .on_press(Message::Request(RequestMsg::SaveRequest)));
     }
     if !ws {
@@ -157,7 +158,7 @@ fn method_entries<'a>(tab: &RequestTabState, t: &'a Tokens) -> Vec<Entry<'a, Mes
 }
 
 fn ws_badge(t: &Tokens) -> Element<'_, Message> {
-    container(text("WS").font(MONO).size(TEXT_SM).color(t.accent_text))
+    container(text(tr("WS")).font(MONO).size(TEXT_SM).color(t.accent_text))
         .center_y(Length::Fill)
         .width(METHOD_WIDTH)
         .padding(Padding {
@@ -172,7 +173,7 @@ fn send_or_cancel<'a>(tab: &'a RequestTabState, t: &'a Tokens) -> Element<'a, Me
     if tab.is_loading {
         return tooltip(
             t,
-            hero("Cancel", Variant::Secondary).on_press(Message::Request(RequestMsg::Abort)),
+            hero(tr("Cancel"), Variant::Secondary).on_press(Message::Request(RequestMsg::Abort)),
             "Cancel",
             Some("Esc".to_owned()),
         );
@@ -180,7 +181,7 @@ fn send_or_cancel<'a>(tab: &'a RequestTabState, t: &'a Tokens) -> Element<'a, Me
     let ready = !tab.url.trim().is_empty();
     tooltip(
         t,
-        hero("Send", Variant::Primary).on_press_maybe(ready.then_some(Message::Request(RequestMsg::Send))),
+        hero(tr("Send"), Variant::Primary).on_press_maybe(ready.then_some(Message::Request(RequestMsg::Send))),
         "Send",
         Some(shortcut("Enter")),
     )
@@ -194,7 +195,7 @@ fn ws_action<'a>(tab: &'a RequestTabState, t: &'a Tokens) -> Element<'a, Message
     } else {
         ("Connect", Variant::Primary, Some(RequestMsg::WsConnect))
     };
-    button(t, label, variant, Size::Hero)
+    button(t, tr(label), variant, Size::Hero)
         .on_press_maybe(msg.map(Message::Request))
         .into()
 }
@@ -206,11 +207,11 @@ fn actions_menu(open: bool, t: &Tokens) -> Element<'_, Message> {
         menu::panel(
             t,
             vec![
-                Item::new("Import cURL / HTTPie…", Message::Request(RequestMsg::OpenImportDialog))
+                Item::new(tr("Import cURL / HTTPie…"), Message::Request(RequestMsg::OpenImportDialog))
                     .icon(icons::import())
                     .shortcut(shortcut("I"))
                     .into(),
-                Item::new("Copy as cURL", Message::Request(RequestMsg::ExportCurl))
+                Item::new(tr("Copy as cURL"), Message::Request(RequestMsg::ExportCurl))
                     .icon(icons::curl())
                     .shortcut(shortcut("E"))
                     .into(),
@@ -295,18 +296,18 @@ fn env_entries<'a>(active: Option<&AppEnvironment>, environments: &'a [AppEnviro
                 .into()
         })
         .collect();
-    entries.push(Item::new("No environment", select("")).checked(active.is_none()).into());
+    entries.push(Item::new(tr("No environment"), select("")).checked(active.is_none()).into());
     entries.push(Entry::Separator);
     use crate::state::variables::{Scope, VariableMsg};
-    entries.push(Item::new("Global variables…", Message::Variables(VariableMsg::Open(Scope::Global))).into());
+    entries.push(Item::new(tr("Global variables…"), Message::Variables(VariableMsg::Open(Scope::Global))).into());
     if let Some(id) = collection {
-        entries.push(Item::new("Collection variables…", Message::Variables(VariableMsg::Open(Scope::Collection(id.to_owned())))).into());
+        entries.push(Item::new(tr("Collection variables…"), Message::Variables(VariableMsg::Open(Scope::Collection(id.to_owned())))).into());
     }
     if let Some(env) = active {
-        entries.push(Item::new("Edit active environment…", Message::Variables(VariableMsg::Open(Scope::Environment(env.id.clone())))).into());
+        entries.push(Item::new(tr("Edit active environment…"), Message::Variables(VariableMsg::Open(Scope::Environment(env.id.clone())))).into());
     }
     entries.push(
-        Item::new("Manage environments…", Message::Sidebar(SidebarMsg::PanelSelected(SidebarPanel::Environments)))
+        Item::new(tr("Manage environments…"), Message::Sidebar(SidebarMsg::PanelSelected(SidebarPanel::Environments)))
             .icon(icons::environments())
             .into(),
     );

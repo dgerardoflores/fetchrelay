@@ -68,11 +68,11 @@ pub fn failed<'a>(tab: &'a RequestTabState, failure: &'a Failure, status: &'a st
 
 fn prompt<'a>(t: &'a Tokens, title: &'a str, before: &'a str, keys: &'a str, after: &'a str) -> Element<'a, Message> {
     column![
-        text(title).size(TEXT_MD).line_height(line(LINE_MD)).font(UI_FONT_MEDIUM).color(t.text),
+        text(crate::ui::i18n::tr(title)).size(TEXT_MD).line_height(line(LINE_MD)).font(UI_FONT_MEDIUM).color(t.text),
         row![
-            text(before).size(TEXT_SM).color(t.text_muted),
+            text(crate::ui::i18n::tr(before)).size(TEXT_SM).color(t.text_muted),
             kbd(t, KeyCap::Text(keys), Surface::Canvas),
-            text(after).size(TEXT_SM).color(t.text_muted),
+            text(crate::ui::i18n::tr(after)).size(TEXT_SM).color(t.text_muted),
         ]
         .spacing(SPACE_XS + 2.0)
         .align_y(Alignment::Center),

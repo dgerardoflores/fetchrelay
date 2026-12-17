@@ -11,6 +11,10 @@ pub(super) fn handle(state: &mut AppState, msg: SettingsMsg) -> Task<Message> {
     match msg {
         SettingsMsg::PageSelected(page) => state.settings_page = Some(page),
         SettingsMsg::Closed => state.settings_page = None,
+        SettingsMsg::LanguageChanged(language) => {
+            state.language = language;
+            crate::ui::i18n::set_language(language);
+        }
         SettingsMsg::ThemeChanged(idx) => {
             state.theme_idx = idx;
             crate::ui::theme::Palette::set_theme_idx(idx);

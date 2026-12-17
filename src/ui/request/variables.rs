@@ -1,4 +1,5 @@
 //! Variable previews and contextual completions for request editors.
+use crate::ui::i18n::tr;
 use iced::widget::{column, row, text};
 use iced::{Alignment, Element, Length};
 
@@ -62,7 +63,7 @@ pub fn completion<'a>(state: &'a AppState, body: bool) -> Option<Element<'a, Mes
     let keys = variables::candidates(state, &context.prefix);
     if keys.is_empty() { return None; }
     let t = state.tokens();
-    let mut choices = column![text("Variables · ↑ ↓ to select · Tab to insert · Esc to close")
+    let mut choices = column![text(tr("Variables · ↑ ↓ to select · Tab to insert · Esc to close"))
         .size(TEXT_CAPTION).color(t.text_muted)].spacing(SPACE_XS);
     for (i, key) in keys.into_iter().enumerate() {
         let msg = if body { VariableMsg::CompleteBody(key.clone()) } else { VariableMsg::CompleteUrl(key.clone()) };

@@ -7,6 +7,7 @@ mod git;
 pub mod network;
 mod shortcuts;
 
+use crate::ui::i18n::tr;
 use iced::widget::{Space, Text, column, container, row, text, toggler};
 use iced::{Alignment, Background, Border, Element, Length, Padding};
 
@@ -95,7 +96,7 @@ pub fn view(state: &AppState) -> Element<'_, Message> {
 
 fn nav<'a>(t: &'static Tokens, current: Page) -> Element<'a, Message> {
     let mut items = column![
-        container(text("Settings").size(TEXT_XL).line_height(line(LINE_LG)).font(UI_FONT_MEDIUM).color(t.text)).padding(Padding {
+        container(text(tr("Settings")).size(TEXT_XL).line_height(line(LINE_LG)).font(UI_FONT_MEDIUM).color(t.text)).padding(Padding {
             left: SPACE_MD,
             bottom: SPACE_LG,
             ..Padding::ZERO
@@ -116,7 +117,7 @@ fn nav_item<'a>(t: &'static Tokens, page: Page, on: bool) -> Element<'a, Message
     let r = &t.on_raised;
     let content = row![
         container(page.icon().size(ICON_MD).color(if on { t.accent_text } else { r.text_muted })).center_x(ICON_LG),
-        text(page.title()).size(TEXT_MD).line_height(line(LINE_MD)).color(if on { t.text } else { r.text_muted }),
+        text(crate::ui::i18n::tr(page.title())).size(TEXT_MD).line_height(line(LINE_MD)).color(if on { t.text } else { r.text_muted }),
     ]
     .spacing(SPACE_MD)
     .align_y(Alignment::Center);
@@ -148,7 +149,7 @@ fn nav_item<'a>(t: &'static Tokens, page: Page, on: bool) -> Element<'a, Message
 fn body<'a>(state: &'a AppState, t: &'static Tokens, page: Page) -> Element<'a, Message> {
     let close = icon_button(t, icons::close(), IconSize::Medium).on_press(Message::Settings(SettingsMsg::Closed));
     let head = row![
-        text(page.title()).size(TEXT_LG).line_height(line(LINE_LG)).font(UI_FONT_MEDIUM).color(t.text),
+        text(crate::ui::i18n::tr(page.title())).size(TEXT_LG).line_height(line(LINE_LG)).font(UI_FONT_MEDIUM).color(t.text),
         Space::new().width(Length::Fill),
         tooltip::tooltip(t, close, "Close", Some("Esc".to_owned())),
     ]
@@ -202,12 +203,12 @@ fn section<'a>(t: &'static Tokens, title: &'static str, description: &'static st
 
 /// 13/20 body text.
 fn body_text<'a>(t: &'static Tokens, s: &'a str) -> iced::widget::Text<'a> {
-    text(s).size(TEXT_MD).line_height(line(LINE_MD)).color(t.text)
+    text(crate::ui::i18n::tr(s)).size(TEXT_MD).line_height(line(LINE_MD)).color(t.text)
 }
 
 /// 12/18 muted text under a label.
 fn hint<'a>(t: &'static Tokens, s: &'a str) -> iced::widget::Text<'a> {
-    text(s).size(TEXT_SM).line_height(line(LINE_SM)).color(t.on_raised.text_muted)
+    text(crate::ui::i18n::tr(s)).size(TEXT_SM).line_height(line(LINE_SM)).color(t.on_raised.text_muted)
 }
 
 /// A setting with its label and hint on the left and its control on the right.

@@ -1,3 +1,4 @@
+use crate::ui::i18n::tr;
 use iced::widget::{column, row, scrollable, text, text_input};
 use iced::{Alignment, Element, Length};
 
@@ -20,17 +21,17 @@ pub(in crate::ui::layout) fn variables_dialog(state: &AppState) -> Element<'_, M
     };
     let send = Message::Variables;
     let mut rows = column![
-        row![text("Variable").size(TEXT_SM).width(Length::FillPortion(2)),
-             text("Value").size(TEXT_SM).width(Length::FillPortion(3))].spacing(SPACE_MD)
+        row![text(tr("Variable")).size(TEXT_SM).width(Length::FillPortion(2)),
+             text(tr("Value")).size(TEXT_SM).width(Length::FillPortion(3))].spacing(SPACE_MD)
     ].spacing(SPACE_XS);
     for (i, (key, value)) in editor.rows.iter().enumerate() {
         let sensitive = rustman_core::secrets::is_credential_name(key);
         rows = rows.push(row![
-            text_input("Variable name", key).font(MONO).size(TEXT_SM)
+            text_input(tr("Variable name"), key).font(MONO).size(TEXT_SM)
                 .on_input(move |v| send(V::Key(i, v))).width(Length::FillPortion(2)),
-            text_input("Value", value).size(TEXT_SM).secure(sensitive && !editor.reveal)
+            text_input(tr("Value"), value).size(TEXT_SM).secure(sensitive && !editor.reveal)
                 .on_input(move |v| send(V::Value(i, v))).width(Length::FillPortion(3)),
-            button_on(t, Surface::Raised, "Remove", Variant::Ghost, Size::Compact)
+            button_on(t, Surface::Raised, tr("Remove"), Variant::Ghost, Size::Compact)
                 .on_press(send(V::Remove(i))),
         ].spacing(SPACE_MD).align_y(Alignment::Center));
     }
@@ -38,7 +39,7 @@ pub(in crate::ui::layout) fn variables_dialog(state: &AppState) -> Element<'_, M
         paragraph(t, "Changes are saved to this workspace when you select Save."),
         scrollable(rows).height(220),
         row![
-            button_on(t, Surface::Raised, "Add variable", Variant::Secondary, Size::Regular).on_press(send(V::Add)),
+            button_on(t, Surface::Raised, tr("Add variable"), Variant::Secondary, Size::Regular).on_press(send(V::Add)),
             button_on(t, Surface::Raised, if editor.reveal { "Hide sensitive values" } else { "Show sensitive values" },
                 Variant::Ghost, Size::Regular).on_press(send(V::Reveal)),
         ].spacing(SPACE_MD),

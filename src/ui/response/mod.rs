@@ -1,5 +1,6 @@
 //! The response pane.
 
+use crate::ui::i18n::tr;
 use iced::Element;
 use iced::widget::{Space, column, row, text};
 use iced::{Alignment, Length, Padding};
@@ -55,7 +56,7 @@ pub fn pane<'a>(tab: &'a RequestTabState, t: &'a Tokens, side_by_side: bool) -> 
 /// Response metadata stays visible above the response tabs.
 fn section_header<'a>(t: &'a Tokens, trailing: Option<Element<'a, Message>>) -> Element<'a, Message> {
     let mut heading = row![
-        text("Response").size(TEXT_MD).font(UI_FONT_MEDIUM).color(t.text),
+        text(tr("Response")).size(TEXT_MD).font(UI_FONT_MEDIUM).color(t.text),
         Space::new().width(Length::Fill),
     ]
     .align_y(Alignment::Center)

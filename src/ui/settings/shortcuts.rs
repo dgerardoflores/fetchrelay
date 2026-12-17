@@ -45,7 +45,7 @@ pub fn view<'a>(t: &'static Tokens) -> Element<'a, Message> {
         list = list.push(
             container(
                 row![
-                    text(*action).size(TEXT_MD).color(t.text).width(Length::Fill),
+                    text(crate::ui::i18n::tr(action)).size(TEXT_MD).color(t.text).width(Length::Fill),
                     kbd(t, KeyCap::Text(keys), Surface::Raised),
                 ]
                 .align_y(Alignment::Center),

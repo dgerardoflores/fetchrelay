@@ -145,6 +145,7 @@ pub struct AppState {
     pub git_user_email: String,
     pub git_history_search: String,
     pub theme_idx: usize,
+    pub language: crate::ui::i18n::Language,
     /// Split ratio: request panel FillPortion (1-99). Response = 100 - panel_split.
     pub panel_split: u16,
     /// Sidebar content width in px (issue #53: the sidebar used to be a fixed

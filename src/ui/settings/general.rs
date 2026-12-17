@@ -1,4 +1,5 @@
-use iced::widget::{column, container, text, text_editor, text_input};
+use crate::ui::i18n::tr;
+use iced::widget::{column, container, pick_list, text, text_editor, text_input};
 use iced::{Background, Border, Element, Length};
 
 use crate::app::AppState;
@@ -15,7 +16,7 @@ const TIMEOUT_FIELD: f32 = 120.0;
 const SCRIPT_HEIGHT: f32 = 120.0;
 
 pub fn view<'a>(state: &'a AppState, t: &'static Tokens) -> Element<'a, Message> {
-    let timeout = text_input("30000", &state.default_timeout_text)
+    let timeout = text_input(tr("30000"), &state.default_timeout_text)
         .on_input(|v| Message::Settings(SettingsMsg::DefaultTimeoutChanged(v)))
         .size(TEXT_SM)
         .padding([SPACE_XS + 1.0, SPACE_MD])
@@ -34,6 +35,19 @@ pub fn view<'a>(state: &'a AppState, t: &'static Tokens) -> Element<'a, Message>
         rows(
             t,
             vec![
+                setting_row(
+                    t,
+                    "Interface language",
+                    "Choose the language used in the interface.",
+                    pick_list(
+                        &[crate::ui::i18n::Language::English, crate::ui::i18n::Language::Spanish][..],
+                        Some(state.language),
+                        |language| Message::Settings(SettingsMsg::LanguageChanged(language)),
+                    )
+                    .text_size(TEXT_SM)
+                    .padding([5, 10])
+                    .style(crate::ui::styles::pick_list),
+                ),
                 setting_row(
                     t,
                     "Use system title bar",
@@ -85,7 +99,7 @@ fn script<'a>(
             selection: field::selection(t),
         });
     column![
-        text(label).size(TEXT_SM).line_height(line(LINE_SM)).font(UI_FONT_MEDIUM).color(t.on_raised.text_muted),
+        text(crate::ui::i18n::tr(label)).size(TEXT_SM).line_height(line(LINE_SM)).font(UI_FONT_MEDIUM).color(t.on_raised.text_muted),
         container(editor).height(SCRIPT_HEIGHT),
     ]
     .spacing(SPACE_XS + 2.0)

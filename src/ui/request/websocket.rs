@@ -1,3 +1,4 @@
+use crate::ui::i18n::tr;
 use iced::{
     Alignment, Background, Border, Color, Element, Length,
     widget::{Space, button, column, container, row, text, text_input},
@@ -70,7 +71,7 @@ pub fn view(tab: &RequestTabState) -> Element<'_, Message> {
     }
 
     let send_row = row![
-        text_input("Message to send…", &ws.draft)
+        text_input(tr("Message to send…"), &ws.draft)
             .id(DRAFT_INPUT_ID)
             .on_input(|s| Message::Request(RequestMsg::WsMessageChanged(s)))
             .on_submit(Message::Request(RequestMsg::WsSend))
@@ -81,7 +82,7 @@ pub fn view(tab: &RequestTabState) -> Element<'_, Message> {
         button(
             row![
                 icons::send().size(12).color(Color::WHITE),
-                text("Send").size(TEXT_SM).color(Color::WHITE),
+                text(tr("Send")).size(TEXT_SM).color(Color::WHITE),
             ]
             .spacing(6)
             .align_y(Alignment::Center),

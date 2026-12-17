@@ -2,6 +2,7 @@
 //! unsaved dot), the new-request button, an overflow fade, and the
 //! open-tabs menu. The active tab opens into the page below it.
 
+use crate::ui::i18n::tr;
 use std::hash::{Hash, Hasher};
 
 use iced::widget::{Space, button, column, container, hover, mouse_area, row, scrollable, stack, text};
@@ -373,7 +374,7 @@ fn compact_search(t: &Tokens, collapsed: bool) -> Element<'_, Message> {
     let field = button(
         row![
             container(icons::search().size(TEXT_MD + 1.0)).center(ICON_LG),
-            text("Search or run command").size(TEXT_SM),
+            text(tr("Search or run command")).size(TEXT_SM),
             Space::new().width(Length::Fill),
             kbd(t, KeyCap::Text(PALETTE_KEYS), Surface::Canvas),
         ]

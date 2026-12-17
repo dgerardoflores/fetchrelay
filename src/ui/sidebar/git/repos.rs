@@ -1,3 +1,4 @@
+use crate::ui::i18n::tr;
 use iced::widget::{Space, column, container, hover, row, text, text_input};
 use iced::{Alignment, Background, Element, Length, Padding};
 
@@ -37,7 +38,7 @@ pub fn branches<'a>(state: &'a AppState, t: &'static Tokens) -> Element<'a, Mess
         let switch = (idle && !branch.is_head).then(|| Message::Git(GitMsg::SwitchBranch(branch.name.clone())));
         list = list.push(selectable_row(t, content, switch));
     }
-    let name = text_input("New branch", &state.git_new_branch)
+    let name = text_input(tr("New branch"), &state.git_new_branch)
         .on_input(|v| Message::Git(GitMsg::NewBranchNameChanged(v)))
         .on_submit_maybe(idle.then_some(Message::Git(GitMsg::CreateBranch)))
         .size(TEXT_SM)
@@ -71,9 +72,9 @@ pub fn repositories<'a>(state: &'a AppState, t: &'static Tokens) -> Element<'a, 
                 }
                 content = content.push(text(branch.as_str()).size(TEXT_CAPTION).font(MONO).color(t.text_subtle));
             }
-            Some(RepoHealth::Missing) => content = content.push(text("Folder missing").size(TEXT_CAPTION).color(t.status.error)),
-            Some(RepoHealth::NotARepository) => content = content.push(text("Not a repo").size(TEXT_CAPTION).color(t.status.error)),
-            Some(RepoHealth::Failed(_)) => content = content.push(text("Unreadable").size(TEXT_CAPTION).color(t.status.error)),
+            Some(RepoHealth::Missing) => content = content.push(text(tr("Folder missing")).size(TEXT_CAPTION).color(t.status.error)),
+            Some(RepoHealth::NotARepository) => content = content.push(text(tr("Not a repo")).size(TEXT_CAPTION).color(t.status.error)),
+            Some(RepoHealth::Failed(_)) => content = content.push(text(tr("Unreadable")).size(TEXT_CAPTION).color(t.status.error)),
             None => {}
         }
         let row_el = selectable_row(t, content.spacing(SPACE_MD), Some(Message::Git(GitMsg::SelectRepo(repo.id.clone()))));
@@ -94,13 +95,13 @@ pub fn repositories<'a>(state: &'a AppState, t: &'static Tokens) -> Element<'a, 
             list = list.push(hover(row_el, actions));
         }
     }
-    let url = text_input("Clone from URL", &state.git_clone_url)
+    let url = text_input(tr("Clone from URL"), &state.git_clone_url)
         .on_input(|v| Message::Git(GitMsg::CloneUrlChanged(v)))
         .on_submit_maybe(idle.then_some(Message::Git(GitMsg::CloneRepo)))
         .size(TEXT_SM)
         .padding([SPACE_XS, SPACE_MD])
         .style(move |_, s| field::field(t, s));
-    let clone = button(t, "Clone", Variant::Secondary, Size::Compact).on_press_maybe(idle.then_some(Message::Git(GitMsg::CloneRepo)));
+    let clone = button(t, tr("Clone"), Variant::Secondary, Size::Compact).on_press_maybe(idle.then_some(Message::Git(GitMsg::CloneRepo)));
     let open = button_with_icon(t, icons::folder(), "Open folder…", Variant::Ghost, Size::Compact)
         .on_press_maybe(idle.then_some(Message::Git(GitMsg::OpenFolder)));
     list.push(

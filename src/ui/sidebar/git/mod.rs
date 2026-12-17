@@ -5,6 +5,7 @@ mod changes;
 mod prompts;
 mod repos;
 
+use crate::ui::i18n::tr;
 use iced::widget::{Space, column, container, row, text, text_input};
 use iced::{Alignment, Element, Length, Padding};
 
@@ -50,14 +51,14 @@ pub fn view(state: &AppState) -> Element<'_, Message> {
 
 fn header<'a>(state: &AppState, t: &'static Tokens) -> Element<'a, Message> {
     let status: Element<'a, Message> = if state.git.jobs.is_busy() {
-        text("Working…").size(TEXT_SM).color(t.text_muted).into()
+        text(tr("Working…")).size(TEXT_SM).color(t.text_muted).into()
     } else {
         Space::new().into()
     };
     let refresh = icon_button(t, icons::refresh(), IconSize::Small).on_press(Message::Git(GitMsg::Refresh));
     container(
         row![
-            text("Source control").size(TEXT_LG).font(UI_FONT_MEDIUM).color(t.text),
+            text(tr("Source control")).size(TEXT_LG).font(UI_FONT_MEDIUM).color(t.text),
             Space::new().width(Length::Fill),
             status,
             tooltip::tooltip(t, refresh, "Refresh", None),
@@ -95,7 +96,7 @@ fn repository<'a>(state: &'a AppState, t: &'static Tokens) -> Element<'a, Messag
     .align_y(Alignment::Center);
 
     let busy = state.git.jobs.is_busy();
-    let message = text_input("Commit message", &state.git_commit_message)
+    let message = text_input(tr("Commit message"), &state.git_commit_message)
         .id(COMMIT_INPUT_ID)
         .on_input(|v| Message::Git(GitMsg::CommitMessageChanged(v)))
         .on_submit_maybe((!busy).then_some(Message::Git(GitMsg::Commit)))
@@ -135,7 +136,7 @@ fn author<'a>(state: &'a AppState, t: &'static Tokens) -> Element<'a, Message> {
         .style(iced::widget::button::text)
         .on_press(open_settings)
         .into(),
-        None => button(t, "Set your name and email to commit", Variant::Ghost, Size::Compact)
+        None => button(t, tr("Set your name and email to commit"), Variant::Ghost, Size::Compact)
             .on_press(open_settings)
             .into(),
     }
@@ -167,7 +168,7 @@ fn sync_row<'a>(state: &'a AppState, t: &'static Tokens) -> Element<'a, Message>
     if is_local {
         return Space::new().into();
     }
-    let remote = text_input("Remote URL", &state.git_remote_input)
+    let remote = text_input(tr("Remote URL"), &state.git_remote_input)
         .on_input(|v| Message::Git(GitMsg::RemoteUrlChanged(v)))
         .on_submit_maybe(idle.then_some(Message::Git(GitMsg::SetRemote)))
         .size(TEXT_SM)
@@ -175,7 +176,7 @@ fn sync_row<'a>(state: &'a AppState, t: &'static Tokens) -> Element<'a, Message>
         .style(move |_, s| field::field(t, s));
     row![
         remote,
-        button(t, "Set remote", Variant::Secondary, Size::Compact).on_press_maybe(idle.then_some(Message::Git(GitMsg::SetRemote))),
+        button(t, tr("Set remote"), Variant::Secondary, Size::Compact).on_press_maybe(idle.then_some(Message::Git(GitMsg::SetRemote))),
     ]
     .spacing(SPACE_XS)
     .align_y(Alignment::Center)
@@ -194,7 +195,7 @@ fn sync_counts(ahead: usize, behind: usize) -> String {
 
 /// A section title with an optional count: "Changes 5".
 fn section<'a>(t: &'static Tokens, title: &'static str, count: Option<usize>, end: Option<Element<'a, Message>>) -> Element<'a, Message> {
-    let mut head = row![text(title).size(TEXT_CAPTION).font(UI_FONT_MEDIUM).color(t.text_muted)]
+    let mut head = row![text(crate::ui::i18n::tr(title)).size(TEXT_CAPTION).font(UI_FONT_MEDIUM).color(t.text_muted)]
         .spacing(SPACE_XS + 2.0)
         .align_y(Alignment::Center);
     if let Some(n) = count {

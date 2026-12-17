@@ -1,6 +1,7 @@
 //! The request pane's tab bar. On the Body tab its end holds the Format
 //! action and the body-type menu, so the body starts right under the bar.
 
+use crate::ui::i18n::tr;
 use iced::widget::{row, text};
 use iced::{Alignment, Element};
 
@@ -117,7 +118,7 @@ pub fn body_selector<'a>(tab: &'a RequestTabState, t: &'a Tokens, open: bool) ->
         });
         let msg = if active { None } else { Some(Message::Request(RequestMsg::BodyTypeChanged(kind))) };
         controls = controls.push(
-            button(row![dot, text(label).size(TEXT_SM)].spacing(4).align_y(Alignment::Center))
+            button(row![dot, text(crate::ui::i18n::tr(label)).size(TEXT_SM)].spacing(4).align_y(Alignment::Center))
                 .on_press_maybe(msg)
                 .padding([0.0, 2.0])
                 .style(move |_, _| iced::widget::button::Style { text_color: t.text, ..Default::default() })
@@ -154,7 +155,7 @@ fn body_type_entries<'a>(tab: &RequestTabState) -> Vec<Entry<'a, Message>> {
     let mut entries: Vec<Entry<'a, Message>> = BODY_TYPES
         .iter()
         .map(|(kind, label)| {
-            Item::new(*label, Message::Request(RequestMsg::BodyTypeChanged(kind.clone())))
+            Item::new(crate::ui::i18n::tr(label), Message::Request(RequestMsg::BodyTypeChanged(kind.clone())))
                 .checked(&tab.body_type == kind)
                 .into()
         })
@@ -162,7 +163,7 @@ fn body_type_entries<'a>(tab: &RequestTabState) -> Vec<Entry<'a, Message>> {
     if matches!(tab.body_type, BodyType::Json | BodyType::Text) {
         entries.push(Entry::Separator);
         entries.push(
-            Item::new("Indent with tabs", Message::Request(RequestMsg::ToggleBodyIndentStyle))
+            Item::new(tr("Indent with tabs"), Message::Request(RequestMsg::ToggleBodyIndentStyle))
                 .checked(tab.body_indent_tabs)
                 .into(),
         );

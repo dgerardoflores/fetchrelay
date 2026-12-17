@@ -1,3 +1,4 @@
+use crate::ui::i18n::tr;
 use std::collections::HashMap;
 
 use iced::widget::{column, container, hover, row, text, text_input};
@@ -101,7 +102,7 @@ fn diff_view<'a>(t: &'static Tokens, diff: &'a str) -> Element<'a, Message> {
 }
 
 pub fn history<'a>(state: &'a AppState, t: &'static Tokens) -> Element<'a, Message> {
-    let search = text_input("Search commits", &state.git_history_search)
+    let search = text_input(tr("Search commits"), &state.git_history_search)
         .on_input(|v| Message::Git(GitMsg::HistorySearchChanged(v)))
         .size(TEXT_SM)
         .padding([SPACE_XS, SPACE_MD])

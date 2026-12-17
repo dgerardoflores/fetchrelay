@@ -1,3 +1,4 @@
+use crate::ui::i18n::tr;
 use iced::{
     Background, Border, Element, Length,
     widget::{column, container, row, text},
@@ -24,7 +25,7 @@ pub fn view<'a>(tab: &'a RequestTabState, t: &'a Tokens) -> Element<'a, Message>
     if let Some(err) = &tab.script_error {
         col = col.push(
             container(column![
-                text("Script error")
+                text(tr("Script error"))
                     .size(13)
                     .color(Palette::error())
                     .font(crate::ui::theme::UI_FONT_MEDIUM),

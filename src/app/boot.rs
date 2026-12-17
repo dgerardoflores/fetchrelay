@@ -133,6 +133,7 @@ pub(crate) fn load(data_dir: PathBuf) -> AppState {
 
     // The theme must be live before any editor is built below: editors take
     // their colors at construction. `restore_settings` applies the rest.
+    crate::ui::i18n::set_language(session.as_ref().map_or(crate::ui::i18n::Language::default(), |s| s.language));
     if let Some(sess) = &session {
         crate::ui::theme::Palette::set_theme_idx(sess.theme_idx);
     }
@@ -212,6 +213,7 @@ pub(crate) fn load(data_dir: PathBuf) -> AppState {
         // Defaults for a first launch; `restore_settings` below overwrites
         // every one of them from a saved session.
         theme_idx: 0,
+        language: crate::ui::i18n::Language::default(),
         panel_split: crate::state::session::default_panel_split(),
         sidebar_width: crate::state::session::default_sidebar_width(),
         horizontal_layout: false,
