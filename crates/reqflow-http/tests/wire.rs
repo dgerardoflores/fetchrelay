@@ -132,6 +132,7 @@ fn post(url: String, body_type: BodyType) -> SavedRequest {
 
 fn field(key: &str, value: &str) -> FormField {
     FormField {
+        description: String::new(),
         id: key.to_owned(),
         key: key.to_owned(),
         value: value.to_owned(),
@@ -145,6 +146,7 @@ fn field(key: &str, value: &str) -> FormField {
 
 fn file(key: &str, name: &str, bytes: &[u8], mime: &str) -> FormField {
     FormField {
+        description: String::new(),
         field_type: FormFieldType::File,
         file_name: Some(name.to_owned()),
         file_data: Some(general_purpose::STANDARD.encode(bytes)),

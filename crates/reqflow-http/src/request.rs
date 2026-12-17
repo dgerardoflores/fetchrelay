@@ -184,6 +184,7 @@ mod multipart_tests {
         request.url = "https://example.com/upload".into();
         request.body_type = BodyType::FormData;
         request.form_data_fields.push(FormField {
+            description: String::new(),
             id: "f".into(),
             key: "name".into(),
             value: "test".into(),

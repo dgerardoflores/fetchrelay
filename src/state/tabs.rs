@@ -256,6 +256,7 @@ pub enum EditKind {
     /// A form row's field, by the row's id.
     FormKey(String),
     FormValue(String),
+    FormDescription(String),
     /// The body or GraphQL variables editor, which keep their own history.
     Body,
 }
@@ -1286,6 +1287,9 @@ fn floor_char_boundary(text: &str, byte: usize) -> usize {
 pub fn body_syntax(body_type: &BodyType) -> &'static str {
     match body_type {
         BodyType::Json => "json",
+        BodyType::Xml => "xml",
+        BodyType::Html => "html",
+        BodyType::JavaScript => "js",
         // GraphQL has no syntax in the editor's default set, and its queries
         // are brace-delimited — plain text is the honest answer here.
         _ => "txt",
@@ -1301,11 +1305,8 @@ pub fn body_syntax(body_type: &BodyType) -> &'static str {
 /// highlighting follows what is really there, while the declared type still
 /// decides how the request is *sent*.
 pub fn body_syntax_for(body_type: &BodyType, content: &str) -> &'static str {
-    if body_syntax(body_type) == "json" || looks_like_json_body(body_type, content) {
-        "json"
-    } else {
-        "txt"
-    }
+    let syntax = body_syntax(body_type);
+    if syntax == "txt" && looks_like_json_body(body_type, content) { "json" } else { syntax }
 }
 
 /// Whether content-based JSON detection applies. A GraphQL query is itself
@@ -1345,7 +1346,7 @@ pub fn make_code_editor(content: &str, syntax: &str) -> CodeEditor {
     let mut ed = CodeEditor::new(content, syntax);
     ed.set_theme(Palette::code_editor_style());
     ed.set_font(MONO);
-    ed.set_font_size(crate::ui::theme::TEXT_MD, true);
+    ed.set_font_size(crate::ui::theme::EDITOR_FONT_SIZE, true);
     ed.set_line_height(crate::ui::theme::EDITOR_LINE_HEIGHT);
     ed.set_indent_style(iced_code_editor::IndentStyle::Spaces(4));
     ed.set_show_whitespace(false);
@@ -1397,8 +1398,8 @@ impl TabManager {
         self.active = self.tabs.len() - 1;
     }
 
-    /// The workspace is a single untouched tab: show the Start card in
-    /// place of the tab chip, the URL row and the panes.
+    /// The request-tab strip consists of one untouched draft. The layout
+    /// decides whether workspace data means this should show the Start card.
     pub fn shows_start(&self) -> bool {
         matches!(self.tabs.as_slice(), [tab] if tab.is_pristine() && !tab.revealed)
     }
@@ -1734,6 +1735,7 @@ mod viewer_page_tests {
         let value = "v".repeat(VIEWER_PAGE_BYTES + 10);
         let mut tab = RequestTabState::new();
         tab.form_fields.push(FormField {
+            description: String::new(),
             id: "f1".to_owned(),
             key: "doc".to_owned(),
             value: value.clone(),

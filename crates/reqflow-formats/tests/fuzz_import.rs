@@ -917,6 +917,7 @@ fn random_request(rng: &mut Rng, i: usize) -> SavedRequest {
         .map(|j| {
             let file = rng.chance(30);
             FormField {
+                description: String::new(),
                 id: format!("f-{j}"),
                 key: plain(rng),
                 value: if file { String::new() } else { plain(rng) },

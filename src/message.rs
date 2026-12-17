@@ -206,6 +206,8 @@ pub enum RequestMsg {
     BinaryPick,
     BinaryPicked { tab_id: String, file: Result<PickedFile, String> },
     FormFieldAdded,
+    FormFieldAppended(FormColumn, String),
+    FormFieldDescriptionChanged(String, String),
     FormFieldRemoved(String),
     FormFieldKeyChanged(String, String),
     FormFieldValueChanged(String, String),
@@ -383,6 +385,9 @@ pub enum ResponseMsg {
     /// Show or hide the raw error on the failure card.
     FailureDetailsToggled,
 }
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum FormColumn { Key, Value, Description }
 
 /// A cell of a key-value table's placeholder row.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

@@ -246,11 +246,8 @@ fn apply(state: &mut AppState, msg: RequestMsg) -> Task<Message> {
                 // JSON paints the whole buffer as malformed.
                 let looks_json = tab.body_editor.looks_structural()
                     && !matches!(tab.body_type, BodyType::GraphQL);
-                let syntax = if body_syntax(&tab.body_type) == "json" || looks_json {
-                    "json"
-                } else {
-                    "txt"
-                };
+                let declared = body_syntax(&tab.body_type);
+                let syntax = if declared == "txt" && looks_json { "json" } else { declared };
                 tab.body_editor.set_syntax(syntax);
             }
             return for_tab(&tab.id, task, RequestMsg::BodyEdited);
@@ -731,9 +728,31 @@ fn apply(state: &mut AppState, msg: RequestMsg) -> Task<Message> {
                 Err(error) => state.status_message = Some(error),
             }
         }
+        RequestMsg::FormFieldAppended(column, value) => {
+            use crate::message::FormColumn;
+            let _ = handle(state, RequestMsg::FormFieldAdded);
+            let id = state.tabs.active_tab().form_fields.last().map(|f| f.id.clone()).unwrap_or_default();
+            let focus_id = crate::ui::request::body::form_input_id(&id, column);
+            let edit = match column {
+                FormColumn::Key => RequestMsg::FormFieldKeyChanged(id, value),
+                FormColumn::Value => RequestMsg::FormFieldValueChanged(id, value),
+                FormColumn::Description => RequestMsg::FormFieldDescriptionChanged(id, value),
+            };
+            let edited = handle(state, edit);
+            let focus = iced::widget::operation::focus(focus_id.clone())
+                .chain(iced::widget::operation::move_cursor_to_end(focus_id));
+            return Task::batch([edited, focus]);
+        }
+        RequestMsg::FormFieldDescriptionChanged(id, value) => {
+            if let Some(field) = tab.form_fields.iter_mut().find(|f| f.id == id) {
+                field.description = value;
+                tab.modified = true;
+            }
+        }
         RequestMsg::FormFieldAdded => {
             use crate::domain::request::{FormField, FormFieldType};
             tab.form_fields.push(FormField {
+                description: String::new(),
                 id: uuid::Uuid::new_v4().to_string(),
                 key: String::new(),
                 value: String::new(),
@@ -966,7 +985,8 @@ fn edit_class(tab: &RequestTabState, msg: &RequestMsg) -> EditClass {
         {
             EditClass::BodyText
         }
-        M::FormFieldAdded => Discrete(Keeps::Form),
+        M::FormFieldAdded | M::FormFieldAppended(..) => Discrete(Keeps::Form),
+        M::FormFieldDescriptionChanged(id, v) => form(id).map_or(Skip, |f| typed(&f.description, v, K::FormDescription(id.clone()), Keeps::Form)),
         M::FormFieldRemoved(id) | M::FormFieldTypeToggled(id) | M::FormFieldEnabledToggled(id) => picked(form(id).is_some(), Keeps::Form),
         M::FormFieldTypeChanged(id, kind) => picked(form(id).is_some_and(|f| &f.field_type != kind), Keeps::Form),
         M::FormFieldKeyChanged(id, v) => form(id).map_or(Skip, |f| typed(&f.key, v, K::FormKey(id.clone()), Keeps::Form)),
@@ -2434,6 +2454,7 @@ fn form_field_from_command(
     use crate::domain::request::{FormField, FormFieldType};
 
     let mut field = FormField {
+        description: String::new(),
         id: uuid::Uuid::new_v4().to_string(),
         key: f.key,
         value: String::new(),

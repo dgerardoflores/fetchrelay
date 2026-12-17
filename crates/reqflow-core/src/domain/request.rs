@@ -70,6 +70,9 @@ pub enum BodyType {
     None,
     Json,
     Text,
+    Xml,
+    Html,
+    JavaScript,
     FormData,
     UrlEncoded,
     Multipart,
@@ -268,6 +271,8 @@ pub fn reconcile_url_params(url: &str, stored: &[KeyValue]) -> (String, Vec<KeyV
 /// One field of a form-data body: text, or a file carried inline as base64.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct FormField {
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub description: String,
     pub id: String,
     pub key: String,
     pub value: String,

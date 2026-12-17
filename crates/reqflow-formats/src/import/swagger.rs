@@ -492,6 +492,7 @@ fn sample_bounded(doc: &Value, raw: &Value, depth: usize, budget: &mut usize) ->
 
 fn form_field(name: &str, value: &str) -> FormField {
     FormField {
+        description: String::new(),
         id: uuid::Uuid::new_v4().to_string(),
         key: name.to_owned(),
         value: value.to_owned(),

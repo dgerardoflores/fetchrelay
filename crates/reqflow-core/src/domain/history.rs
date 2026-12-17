@@ -142,6 +142,7 @@ mod tests {
         request.form_data_fields = files
             .iter()
             .map(|(key, data)| FormField {
+                description: String::new(),
                 id: (*key).to_owned(),
                 key: (*key).to_owned(),
                 value: String::new(),

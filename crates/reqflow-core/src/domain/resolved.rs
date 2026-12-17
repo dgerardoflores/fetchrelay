@@ -135,6 +135,9 @@ impl<'a> Sendable<'a> {
         let implied_type = match self.body {
             Body::Json(_) | Body::GraphQl { .. } => Some("application/json"),
             Body::Text(_) => Some("text/plain"),
+            Body::Xml(_) => Some("application/xml"),
+            Body::Html(_) => Some("text/html"),
+            Body::JavaScript(_) => Some("application/javascript"),
             Body::Binary(_) => Some("application/octet-stream"),
             Body::UrlEncoded(_) => Some("application/x-www-form-urlencoded"),
             Body::None | Body::Form(_) | Body::Multipart(_) => None,
@@ -161,7 +164,7 @@ fn resolve_body<'a>(body: Body<'a>, env: Option<&AppEnvironment>) -> ResolvedBod
     match body {
         Body::None => ResolvedBody::None,
         Body::Json(text) => ResolvedBody::Json(sub(text)),
-        Body::Text(text) => ResolvedBody::Text(sub(text)),
+        Body::Text(text) | Body::Xml(text) | Body::Html(text) | Body::JavaScript(text) => ResolvedBody::Text(sub(text)),
         Body::GraphQl { query, variables } => ResolvedBody::GraphQl {
             query: sub(query),
             variables: sub(variables),
@@ -338,6 +341,16 @@ mod tests {
     }
 
     #[test]
+    fn raw_languages_imply_their_content_types() {
+        let mut req = request();
+        for (kind, mime) in [(BodyKind::Xml, "application/xml"), (BodyKind::Html, "text/html"), (BodyKind::JavaScript, "application/javascript")] {
+            req.body.kind = kind;
+            req.body.text = "body".into();
+            assert_eq!(req.resolve(None).headers.get("Content-Type"), Some(mime));
+        }
+    }
+
+    #[test]
     fn a_text_body_is_sent_as_plain_text_unless_a_type_is_set() {
         let mut req = request();
         req.body.kind = BodyKind::Text;
@@ -408,6 +421,7 @@ mod tests {
         req.body.kind = BodyKind::Form;
         req.body.form = vec![
             FormField {
+                description: String::new(),
                 id: "1".into(),
                 key: "{{k}}".into(),
                 value: "{{v}}".into(),
@@ -418,6 +432,7 @@ mod tests {
                 mime_type: None,
             },
             FormField {
+                description: String::new(),
                 id: "2".into(),
                 key: "off".into(),
                 value: String::new(),

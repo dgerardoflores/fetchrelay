@@ -273,6 +273,7 @@ struct PostmanHeader {
 #[derive(Deserialize)]
 struct PostmanParam {
     key: String,
+    description: Option<Value>,
     value: Option<String>,
     #[serde(default)]
     disabled: bool,
@@ -314,6 +315,7 @@ struct PostmanGraphQl {
 #[serde(rename_all = "camelCase")]
 struct PostmanFormField {
     key: String,
+    description: Option<Value>,
     value: Option<String>,
     #[serde(rename = "type", default)]
     field_type: String,
@@ -637,6 +639,7 @@ fn key_value(key: &str, value: &str, disabled: bool) -> KeyValue {
 
 fn form_field(key: &str, value: Option<&str>, disabled: bool) -> FormField {
     FormField {
+        description: String::new(),
         id: uuid::Uuid::new_v4().to_string(),
         key: key.to_owned(),
         value: value.unwrap_or_default().to_owned(),
@@ -653,6 +656,7 @@ fn form_field(key: &str, value: Option<&str>, disabled: bool) -> FormField {
 fn formdata_field(f: &PostmanFormField) -> FormField {
     let file = f.field_type == "file";
     FormField {
+        description: f.description.as_ref().and_then(|d| d.as_str().or_else(|| d.get("content").and_then(Value::as_str))).unwrap_or_default().to_owned(),
         field_type: if file {
             FormFieldType::File
         } else {
@@ -716,7 +720,10 @@ impl ImportedBody {
                 ..Self::form(body.urlencoded
                     .iter()
                     .flatten()
-                    .map(|p| form_field(&p.key, p.value.as_deref(), p.disabled))
+                    .map(|p| FormField {
+                        description: p.description.as_ref().and_then(|d| d.as_str().or_else(|| d.get("content").and_then(Value::as_str))).unwrap_or_default().to_owned(),
+                        ..form_field(&p.key, p.value.as_deref(), p.disabled)
+                    })
                     .collect())
             },
             _ => Self::new(BodyType::None, String::new()),
@@ -752,14 +759,14 @@ impl ImportedBody {
 /// (text, xml, html, javascript) is text ReqFlow sends as is. Older exports
 /// have no language, so then the text itself decides.
 fn raw_body_type(language: Option<&str>, text: &str) -> BodyType {
-    let is_json = match language {
-        Some(language) => language == "json",
-        None => is_json_document(text),
-    };
-    if is_json {
-        BodyType::Json
-    } else {
-        BodyType::Text
+    match language {
+        Some("json") => BodyType::Json,
+        Some("xml") => BodyType::Xml,
+        Some("html") => BodyType::Html,
+        Some("javascript") => BodyType::JavaScript,
+        Some(_) => BodyType::Text,
+        None if is_json_document(text) => BodyType::Json,
+        None => BodyType::Text,
     }
 }
 
@@ -975,6 +982,9 @@ fn export_body(req: &SavedRequest) -> Value {
     match req.body_type {
         BodyType::Json => raw_body(&req.body, "json"),
         BodyType::Text => raw_body(&req.body, "text"),
+        BodyType::Xml => raw_body(&req.body, "xml"),
+        BodyType::Html => raw_body(&req.body, "html"),
+        BodyType::JavaScript => raw_body(&req.body, "javascript"),
         BodyType::FormData => export_form(&req.form_data_fields),
         BodyType::Multipart => {
             let mut value = export_form(&req.form_data_fields);
@@ -985,7 +995,7 @@ fn export_body(req: &SavedRequest) -> Value {
             }
             value
         }
-        BodyType::UrlEncoded => json!({ "mode": "urlencoded", "urlencoded": req.form_data_fields.iter().map(|f| json!({"key": f.key, "value": f.value, "disabled": !f.enabled})).collect::<Vec<_>>() }),
+        BodyType::UrlEncoded => json!({ "mode": "urlencoded", "urlencoded": req.form_data_fields.iter().map(|f| json!({"key": f.key, "value": f.value, "disabled": !f.enabled, "description": f.description})).collect::<Vec<_>>() }),
         BodyType::Binary => json!({ "mode": "file", "file": { "src": null }, "x-reqflow-base64": req.body }),
         BodyType::GraphQL => json!({
             "mode": "graphql",
@@ -1013,7 +1023,7 @@ fn export_form(fields: &[FormField]) -> Value {
     if !fields.iter().any(|f| f.field_type == FormFieldType::File) {
         let rows: Vec<Value> = fields
             .iter()
-            .map(|f| json!({ "key": f.key, "value": f.value, "disabled": !f.enabled }))
+            .map(|f| json!({ "key": f.key, "value": f.value, "disabled": !f.enabled, "description": f.description }))
             .collect();
         return json!({ "mode": "urlencoded", "urlencoded": rows });
     }
@@ -1025,7 +1035,7 @@ fn export_form(fields: &[FormField]) -> Value {
                 FormFieldType::Text => "text",
             };
             let mut row =
-                json!({ "key": f.key, "value": f.value, "type": field_type, "disabled": !f.enabled });
+                json!({ "key": f.key, "value": f.value, "type": field_type, "disabled": !f.enabled, "description": f.description });
             if f.field_type == FormFieldType::File
                 && let Some(name) = &f.file_name
             {
@@ -1896,10 +1906,10 @@ mod import_export_tests {
     #[test]
     fn raw_body_type_follows_the_language_then_the_text() {
         assert_eq!(raw_body_type(Some("json"), "{{payload}}"), BodyType::Json);
-        for language in ["text", "xml", "html", "javascript"] {
+        for (language, kind) in [("text", BodyType::Text), ("xml", BodyType::Xml), ("html", BodyType::Html), ("javascript", BodyType::JavaScript)] {
             assert_eq!(
                 raw_body_type(Some(language), "{\"a\": 1}"),
-                BodyType::Text,
+                kind,
                 "{language}"
             );
         }
@@ -1951,6 +1961,28 @@ mod import_export_tests {
         let got = round_trip(login.clone());
         assert_eq!(got.body_type, BodyType::UrlEncoded);
         assert_eq!(form_rows(&got), form_rows(&login));
+    }
+
+    #[test]
+    fn raw_languages_and_form_descriptions_round_trip() {
+        let mut req = blank_request("req-raw", "Raw body");
+        req.method = HttpMethod::Post;
+        req.body = "<example />".into();
+        for kind in [BodyType::Text, BodyType::Json, BodyType::Xml, BodyType::Html, BodyType::JavaScript] {
+            req.body_type = kind.clone();
+            let got = round_trip(req.clone());
+            assert_eq!(got.body_type, kind);
+            assert_eq!(got.body, req.body);
+        }
+        for kind in [BodyType::Multipart, BodyType::UrlEncoded] {
+            req.body_type = kind.clone();
+            let mut field = form_fields().remove(0);
+            field.description = "Field description".into();
+            req.form_data_fields = vec![field];
+            let got = round_trip(req.clone());
+            assert_eq!(got.body_type, kind);
+            assert_eq!(got.form_data_fields[0].description, "Field description");
+        }
     }
 
     #[test]

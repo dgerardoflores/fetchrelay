@@ -10,7 +10,7 @@ use crate::{
         icons, request, response, sidebar,
         styles::tip_at,
         components::{hairline, vhairline},
-        theme::{HAIRLINE, ICON_LG, Palette, RADIUS_SM, RAIL_WIDTH, REQUEST_PANE, Tokens},
+        theme::{HAIRLINE, Palette, RADIUS_SM, RAIL_WIDTH, REQUEST_PANE, Tokens},
         widgets::panel_splitter::{Orientation, pane_extent, panel_splitter},
     },
 };
@@ -215,33 +215,22 @@ fn icon_btn(
 ) -> Element<'static, Message> {
     let t = Palette::tokens();
     let color = if active { t.text } else { t.text_muted };
-    let btn = button(
-        container(column![
-            icon.size(ICON_LG).color(color),
-            iced::widget::text(crate::ui::i18n::tr(if label == "Source Control" { "Git" } else { label }))
-                .size(if label == "Environments" { 9 } else { 10 }).color(color),
-        ]
-        .spacing(2)
-        .align_x(iced::Alignment::Center))
-        .center(Length::Fill),
-    )
-    .on_press(on_press)
-    .style(move |t, s| icon_btn_style(t, s, active))
-    .width(56)
-    .height(48)
-    .padding(0);
-    // The tooltip supplies the full panel name when its caption is abbreviated.
+    let btn = button(container(icon.size(18).color(color)).center(Length::Fill))
+        .on_press(on_press)
+        .style(move |theme, status| icon_btn_style(theme, status, active))
+        .width(38)
+        .height(38)
+        .padding(0);
     let btn = tip_at(btn, label, iced::widget::tooltip::Position::Right);
-
     container(btn)
         .width(RAIL_WIDTH - HAIRLINE)
-        .height(52)
-        .align_x(iced::alignment::Horizontal::Center)
-        .align_y(iced::alignment::Vertical::Center)
+        .height(44)
+        .center(Length::Fill)
         .into()
 }
 
 fn main_area<'a>(state: &'a AppState, t: &'a Tokens) -> Element<'a, Message> {
+    let show_start = shows_welcome(state);
     let active_tab = state.tabs.active_tab();
     let url_bar = request::url_bar::view(state, active_tab, state.chrome.open_menu, t);
 
@@ -262,7 +251,7 @@ fn main_area<'a>(state: &'a AppState, t: &'a Tokens) -> Element<'a, Message> {
     let modal_open = state.modal_open();
 
     container(crate::ui::widgets::key_guard::key_guard(
-        if state.tabs.shows_start() {
+        if show_start {
             column![tab_bar::multi_tab_bar(state, !custom_frame(state), t), crate::ui::start::view(t)]
         } else {
             column![tab_bar::multi_tab_bar(state, !custom_frame(state), t), url_bar, panes(state, t)]
@@ -276,7 +265,7 @@ fn main_area<'a>(state: &'a AppState, t: &'a Tokens) -> Element<'a, Message> {
     .on_idle_undo(undo_delete)
     .untracked(&UNTRACKED_INPUTS)
     .enabled(!modal_open)
-    .completion((!modal_open && !state.tabs.shows_start()).then(|| request::variables::shortcut(state)).flatten())
+    .completion((!modal_open && !show_start).then(|| request::variables::shortcut(state)).flatten())
     .shortcuts((!modal_open).then_some(if active_tab.is_loading {
         loading_shortcuts as _
     } else {
@@ -285,6 +274,19 @@ fn main_area<'a>(state: &'a AppState, t: &'a Tokens) -> Element<'a, Message> {
     .width(Length::Fill)
     .height(Length::Fill)
     .into()
+}
+
+/// Keep the first-run welcome card for a genuinely empty workspace. If
+/// collections or request history already exist, a pristine tab should open
+/// straight into the request editor so the workbench stays ready to use.
+fn shows_welcome(state: &AppState) -> bool {
+    state.tabs.shows_start()
+        && state.collections.is_empty()
+        && state.groups.is_empty()
+        && state.requests.values().all(|requests| requests.is_empty())
+        && state.history.is_empty()
+        && state.environments.is_empty()
+        && state.script_globals.is_empty()
 }
 
 /// Main-area inputs no undo step records: the find bar, the socket draft and
@@ -390,7 +392,7 @@ fn request_pane<'a>(state: &'a AppState, t: &'a Tokens) -> Element<'a, Message> 
         pane = pane.push(request::tabs::body_selector(tab, t, state.chrome.open_menu == Some(crate::message::MenuId::BodyType)));
     }
     if tab.active_request_tab == RequestTab::Body
-        && matches!(tab.body_type, crate::domain::request::BodyType::Json | crate::domain::request::BodyType::Text | crate::domain::request::BodyType::GraphQL)
+        && matches!(tab.body_type, crate::domain::request::BodyType::Json | crate::domain::request::BodyType::Text | crate::domain::request::BodyType::Xml | crate::domain::request::BodyType::Html | crate::domain::request::BodyType::JavaScript | crate::domain::request::BodyType::GraphQL)
         && let Some(hints) = request::variables::hints(state, &tab.body_editor.content(), true)
     {
         pane = pane.push(hints);

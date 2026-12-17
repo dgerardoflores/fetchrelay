@@ -184,6 +184,9 @@ pub fn every_body_type() -> Vec<BodyType> {
         BodyType::None,
         BodyType::Json,
         BodyType::Text,
+        BodyType::Xml,
+        BodyType::Html,
+        BodyType::JavaScript,
         BodyType::FormData,
         BodyType::GraphQL,
     ];
@@ -192,6 +195,9 @@ pub fn every_body_type() -> Vec<BodyType> {
             BodyType::None
             | BodyType::Json
             | BodyType::Text
+            | BodyType::Xml
+            | BodyType::Html
+            | BodyType::JavaScript
             | BodyType::FormData
             | BodyType::UrlEncoded
             | BodyType::Multipart
@@ -251,6 +257,7 @@ pub fn blank_request(id: &str, name: &str) -> SavedRequest {
 pub fn form_fields() -> Vec<FormField> {
     vec![
         FormField {
+            description: String::new(),
             id: "ff-text".into(),
             key: "caption".into(),
             value: "Front view".into(),
@@ -261,6 +268,7 @@ pub fn form_fields() -> Vec<FormField> {
             mime_type: None,
         },
         FormField {
+            description: String::new(),
             id: "ff-file".into(),
             key: "image".into(),
             value: String::new(),

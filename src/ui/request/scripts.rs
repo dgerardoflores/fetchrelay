@@ -1,85 +1,117 @@
-//! Request scripts, with one editor per lifecycle phase.
+//! Request scripts, with both lifecycle editors visible together.
 use crate::ui::i18n::tr;
 use iced::{
-    Alignment, Background, Element, Length,
-    widget::{Space, button, column, container, pick_list, row, text},
+    Alignment, Background, Element, Length, Padding,
+    widget::{Space, column, container, pick_list, row, text},
 };
 
 use crate::{
     message::{Message, RequestMsg, ScriptPhase},
     state::tabs::RequestTabState,
-    ui::{components::{hairline, vhairline}, styles, theme::{Palette, TEXT_SM}},
+    ui::{
+        components::hairline,
+        styles,
+        theme::{Palette, SPACE_LG, SPACE_MD, TEXT_CAPTION, TEXT_SM, UI_FONT_MEDIUM},
+    },
 };
 
 pub fn view(tab: &RequestTabState) -> Element<'_, Message> {
     let t = Palette::tokens();
-    let phase = tab.script_phase;
-    let navigation = column![
-        phase_button("Pre-request", ScriptPhase::PreRequest, phase),
-        phase_button("Post-response", ScriptPhase::PostResponse, phase),
-    ]
-    .spacing(2)
-    .padding([8, 0])
-    .width(142);
+    let pre_request = tab
+        .pre_request_editor
+        .view()
+        .map(|m| Message::Request(RequestMsg::PreRequestScriptEdited(m)));
+    let tests = tab
+        .test_editor
+        .view()
+        .map(|m| Message::Request(RequestMsg::TestScriptEdited(m)));
+    let pre_request = script_section(
+        "Pre-request Script",
+        "Before sending · pm.variables / pm.environment",
+        ScriptPhase::PreRequest,
+        PRE_SNIPPETS,
+        pre_request,
+        t,
+    );
+    let tests = script_section(
+        "Test Script",
+        "After response · pm.test(name, fn)",
+        ScriptPhase::PostResponse,
+        POST_SNIPPETS,
+        tests,
+        t,
+    );
 
-    let editor: Element<Message> = match phase {
-        ScriptPhase::PreRequest => tab.pre_request_editor.view()
-            .map(|m| Message::Request(RequestMsg::PreRequestScriptEdited(m))),
-        ScriptPhase::PostResponse => tab.test_editor.view()
-            .map(|m| Message::Request(RequestMsg::TestScriptEdited(m))),
-    };
-    let snippets = match phase {
-        ScriptPhase::PreRequest => PRE_SNIPPETS,
-        ScriptPhase::PostResponse => POST_SNIPPETS,
-    };
-    let footer = row![
-        text(tr("JavaScript")).size(TEXT_SM).color(t.text_subtle),
-        Space::new().width(Length::Fill),
-        pick_list(snippets, None::<Snippet>, move |label| {
-            Message::Request(RequestMsg::ScriptSnippetInserted(phase, snippet_code(label.0).to_owned()))
-        })
-        .placeholder(tr("Snippets"))
-        .text_size(TEXT_SM)
-        .padding([4, 8])
-        .style(styles::pick_list),
+    column![
+        container(pre_request)
+            .height(Length::FillPortion(1))
+            .width(Length::Fill),
+        hairline(t),
+        container(tests)
+            .height(Length::FillPortion(1))
+            .width(Length::Fill),
     ]
-    .align_y(Alignment::Center)
-    .padding([6, 12]);
-    let workspace = column![container(editor).height(Length::Fill), hairline(t), footer]
-        .width(Length::Fill)
-        .height(Length::Fill);
-    row![navigation, vhairline(t), workspace]
-        .height(Length::Fill)
-        .width(Length::Fill)
-        .into()
+    .height(Length::Fill)
+    .width(Length::Fill)
+    .into()
 }
 
-fn phase_button(label: &'static str, phase: ScriptPhase, current: ScriptPhase) -> Element<'static, Message> {
-    let t = Palette::tokens();
-    let selected = phase == current;
-    button(
-        row![
-            container(Space::new()).width(3).height(Length::Fill)
-                .style(move |_| container::Style {
-                    background: selected.then_some(Background::Color(t.tab_accent)),
-                    ..Default::default()
-                }),
-            text(crate::ui::i18n::tr(label)).size(TEXT_SM).color(if selected { t.text } else { t.text_muted }),
-        ]
-        .spacing(9)
-        .align_y(Alignment::Center)
-    )
-    .on_press(Message::Request(RequestMsg::ScriptPhaseSelected(phase)))
-    .width(Length::Fill)
-    .height(34)
-    .padding(0)
-    .style(move |_, status| iced::widget::button::Style {
-        background: if selected { Some(t.tab_soft.into()) }
-            else if matches!(status, iced::widget::button::Status::Hovered) { Some(t.hover.into()) }
-            else { None },
-        text_color: t.text,
-        ..Default::default()
+fn script_section<'a>(
+    title: &'static str,
+    hint: &'static str,
+    phase: ScriptPhase,
+    snippets: &'static [Snippet],
+    editor: Element<'a, Message>,
+    t: &'static crate::ui::theme::Tokens,
+) -> Element<'a, Message> {
+    let menu = pick_list(snippets, None::<Snippet>, move |label| {
+        Message::Request(RequestMsg::ScriptSnippetInserted(
+            phase,
+            snippet_code(label.0).to_owned(),
+        ))
     })
+    .placeholder(tr("Snippets"))
+    .text_size(TEXT_CAPTION)
+    .padding([2, 6])
+    .style(styles::pick_list);
+    let header = row![
+        text(tr(title))
+            .size(TEXT_SM)
+            .font(UI_FONT_MEDIUM)
+            .color(t.text),
+        Space::new().width(Length::Fill),
+        text(tr("JavaScript"))
+            .size(TEXT_CAPTION)
+            .color(t.text_subtle),
+        text(tr(hint))
+            .size(TEXT_CAPTION)
+            .color(t.text_muted),
+        menu,
+    ]
+    .spacing(SPACE_MD)
+    .align_y(Alignment::Center);
+    let header = container(header)
+        .height(32)
+        .width(Length::Fill)
+        .padding(Padding {
+            left: SPACE_LG,
+            right: SPACE_MD,
+            ..Padding::ZERO
+        })
+        .style(move |_| container::Style {
+            background: Some(Background::Color(t.chrome)),
+            ..Default::default()
+        });
+
+    column![
+        header,
+        hairline(t),
+        container(editor)
+            .height(Length::Fill)
+            .width(Length::Fill),
+    ]
+    .height(Length::Fill)
+    .width(Length::Fill)
     .into()
 }
 
@@ -92,17 +124,33 @@ impl std::fmt::Display for Snippet {
     }
 }
 
-const PRE_SNIPPETS: &[Snippet] = &[Snippet("Set environment variable"), Snippet("Set local variable"), Snippet("Log a variable")];
-const POST_SNIPPETS: &[Snippet] = &[Snippet("Status code is 200"), Snippet("Response time is below 500 ms"), Snippet("Save a response value")];
+const PRE_SNIPPETS: &[Snippet] = &[
+    Snippet("Set environment variable"),
+    Snippet("Set local variable"),
+    Snippet("Log a variable"),
+];
+const POST_SNIPPETS: &[Snippet] = &[
+    Snippet("Status code is 200"),
+    Snippet("Response time is below 500 ms"),
+    Snippet("Save a response value"),
+];
 
 fn snippet_code(label: &str) -> &'static str {
     match label {
-        "Set environment variable" => "pm.environment.set(\"variable_key\", \"variable_value\");\n",
+        "Set environment variable" => {
+            "pm.environment.set(\"variable_key\", \"variable_value\");\n"
+        }
         "Set local variable" => "pm.variables.set(\"variable_key\", \"variable_value\");\n",
         "Log a variable" => "console.log(pm.variables.get(\"variable_key\"));\n",
-        "Status code is 200" => "pm.test(\"Status code is 200\", function () {\n    pm.response.to.have.status(200);\n});\n",
-        "Response time is below 500 ms" => "pm.test(\"Response time is below 500 ms\", function () {\n    pm.expect(pm.response.responseTime).to.be.below(500);\n});\n",
-        "Save a response value" => "const data = pm.response.json();\npm.environment.set(\"variable_key\", data.value);\n",
+        "Status code is 200" => {
+            "pm.test(\"Status code is 200\", function () {\n    pm.response.to.have.status(200);\n});\n"
+        }
+        "Response time is below 500 ms" => {
+            "pm.test(\"Response time is below 500 ms\", function () {\n    pm.expect(pm.response.responseTime).to.be.below(500);\n});\n"
+        }
+        "Save a response value" => {
+            "const data = pm.response.json();\npm.environment.set(\"variable_key\", data.value);\n"
+        }
         _ => "",
     }
 }
