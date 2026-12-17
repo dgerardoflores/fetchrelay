@@ -735,8 +735,12 @@ mod tests {
                 .all_requests()
                 .iter()
                 .any(|r| r.method.as_str() == "GET"
-                    && r.url.contains("petstore.swagger.io")
+                    && r.url.contains("{{baseUrl}}")
                     && r.url.contains("/pets"))
+        );
+        assert!(
+            super::import(spec).unwrap().environments[0].variables["baseUrl"]
+                .contains("petstore.swagger.io")
         );
     }
 
@@ -796,8 +800,14 @@ paths:
 "#;
         let outcome = super::import(spec).unwrap();
         assert_eq!(outcome.environments.len(), 1);
-        assert_eq!(outcome.environments[0].variables["baseUrl"], "https://api.example.com/v1");
-        assert_eq!(outcome.collections[0].all_requests()[0].url, "{{baseUrl}}/items");
+        assert_eq!(
+            outcome.environments[0].variables["baseUrl"],
+            "https://api.example.com/v1"
+        );
+        assert_eq!(
+            outcome.collections[0].all_requests()[0].url,
+            "{{baseUrl}}/items"
+        );
     }
 
     #[test]
@@ -893,7 +903,11 @@ paths:
         let reqs = ic.all_requests();
         assert_eq!(col.name, "User API");
         assert_eq!(reqs.len(), 1);
-        assert!(reqs[0].url.starts_with("https://api.example.com/v1/users"));
+        assert!(reqs[0].url.starts_with("{{baseUrl}}/users"));
+        assert_eq!(
+            super::import(json).unwrap().environments[0].variables["baseUrl"],
+            "https://api.example.com/v1"
+        );
     }
 
     #[test]
