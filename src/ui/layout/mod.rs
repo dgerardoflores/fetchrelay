@@ -275,6 +275,7 @@ fn main_area<'a>(state: &'a AppState, t: &'a Tokens) -> Element<'a, Message> {
     .on_idle_undo(undo_delete)
     .untracked(&UNTRACKED_INPUTS)
     .enabled(!modal_open)
+    .completion((!modal_open && !state.tabs.shows_start()).then(|| request::variables::shortcut(state)).flatten())
     .shortcuts((!modal_open).then_some(if active_tab.is_loading {
         loading_shortcuts as _
     } else {

@@ -204,6 +204,8 @@ pub(crate) fn load(data_dir: PathBuf) -> AppState {
         refresh: None,
         flow: None,
         variable_editor: None,
+        completion_selected: 0,
+        completion_dismissed: None,
         git_history_search: String::new(),
         git_user_name: String::new(),
         git_user_email: String::new(),

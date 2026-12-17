@@ -17,6 +17,7 @@ pub struct KeyGuard<'a, Message, Theme, Renderer> {
     untracked: &'a [Id],
     on_send: Message,
     shortcuts: Option<ShortcutMap<Message>>,
+    completion: Option<(Option<Id>, Message, Message, Message, Message)>,
 }
 
 /// `on_undo` and `on_redo` are `None` while a focused code editor keeps
@@ -36,6 +37,7 @@ pub fn key_guard<'a, Message, Theme, Renderer>(
         untracked: &[],
         on_send,
         shortcuts: None,
+        completion: None,
     }
 }
 
@@ -72,6 +74,12 @@ impl<'a, Message, Theme, Renderer> KeyGuard<'a, Message, Theme, Renderer> {
     /// untouched, so nothing reaches the request behind the modal.
     pub fn enabled(mut self, enabled: bool) -> Self {
         self.enabled = enabled;
+        self
+    }
+
+    /// Offer completion keys only while the designated editor has focus.
+    pub fn completion(mut self, completion: Option<(Option<Id>, Message, Message, Message, Message)>) -> Self {
+        self.completion = completion;
         self
     }
 
@@ -142,6 +150,21 @@ where
             && let Event::Keyboard(keyboard::Event::KeyPressed { key, physical_key, modifiers, .. }) = event
         {
             use keyboard::key::Named;
+            if modifiers.is_empty()
+                && let Some((target, accept, previous, next, dismiss)) = &self.completion
+                && let Some(message) = match key {
+                    keyboard::Key::Named(keyboard::key::Named::Tab) => Some(accept),
+                    keyboard::Key::Named(keyboard::key::Named::Escape) => Some(dismiss),
+                    keyboard::Key::Named(keyboard::key::Named::ArrowUp) => Some(previous),
+                    keyboard::Key::Named(keyboard::key::Named::ArrowDown) => Some(next),
+                    _ => None,
+                }
+                && (target.is_none() || focused_in(&mut self.content, &mut tree.children[0], layout, renderer).flatten().as_ref() == target.as_ref())
+            {
+                shell.publish(message.clone());
+                shell.capture_event();
+                return;
+            }
             // Always intercept Cmd+Enter so body editors don't also insert a newline.
             if *key == keyboard::Key::Named(Named::Enter) && modifiers.command() {
                 shell.publish(self.on_send.clone());

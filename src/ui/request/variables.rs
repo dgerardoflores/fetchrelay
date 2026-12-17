@@ -1,6 +1,6 @@
 //! Variable previews and contextual completions for request editors.
 use iced::widget::{column, row, text};
-use iced::{Alignment, Element};
+use iced::{Alignment, Element, Length};
 
 use crate::app::AppState;
 use crate::message::Message;
@@ -44,7 +44,7 @@ pub fn hints<'a>(state: &'a AppState, value: &str, body: bool) -> Option<Element
         count += 1;
         if count == 8 { break; }
     }
-    let completion = completion(state, value, body);
+    let completion = completion(state, body);
     if count == 0 { return completion; }
     let mut content = column![chips].spacing(SPACE_XS);
     if let Some(completion) = completion { content = content.push(completion); }
@@ -52,21 +52,42 @@ pub fn hints<'a>(state: &'a AppState, value: &str, body: bool) -> Option<Element
 }
 
 /// Offer matching variables when the user has typed an unfinished reference.
-pub fn completion<'a>(state: &'a AppState, value: &str, body: bool) -> Option<Element<'a, Message>> {
-    let prefix = variables::completion_prefix(value)?;
+pub fn completion<'a>(state: &'a AppState, body: bool) -> Option<Element<'a, Message>> {
+    let tab = state.tabs.active_tab();
+    let body_focused = tab.active_request_tab == crate::message::RequestTab::Body
+        && tab.body_editor.has_keyboard_focus();
+    if !body && body_focused { return None; }
+    if body && !body_focused { return None; }
+    let context = variables::visible_context(state, body)?;
+    let keys = variables::candidates(state, &context.prefix);
+    if keys.is_empty() { return None; }
     let t = state.tokens();
-    let mut choices = row![text("Variables").size(TEXT_CAPTION).color(t.text_muted)]
-        .spacing(SPACE_XS).align_y(Alignment::Center);
-    let mut count = 0;
-    let mut keys: Vec<String> = variables::available(state).into_keys().collect();
-    keys.extend(variables::DYNAMIC_VARIABLES.iter().filter(|key| !keys.iter().any(|k| k == **key)).map(|key| (*key).to_owned()).collect::<Vec<_>>());
-    for key in keys.into_iter()
-        .filter(|k| k.to_lowercase().starts_with(&prefix.to_lowercase())).take(8)
-    {
+    let mut choices = column![text("Variables · ↑ ↓ to select · Tab to insert · Esc to close")
+        .size(TEXT_CAPTION).color(t.text_muted)].spacing(SPACE_XS);
+    for (i, key) in keys.into_iter().enumerate() {
         let msg = if body { VariableMsg::CompleteBody(key.clone()) } else { VariableMsg::CompleteUrl(key.clone()) };
-        choices = choices.push(button(t, key, Variant::Secondary, Size::Compact).on_press(Message::Variables(msg)));
-        count += 1;
+        let style = if i == state.completion_selected { Variant::Primary } else { Variant::Ghost };
+        choices = choices.push(button(t, key, style, Size::Compact)
+            .width(Length::Fill).on_press(Message::Variables(msg)));
     }
-    if count == 0 { return None; }
-    Some(choices.into())
+    Some(iced::widget::container(choices).padding(8).width(340)
+        .style(move |_| iced::widget::container::Style {
+            background: Some(iced::Background::Color(t.raised)),
+            border: iced::Border { color: t.border_strong, width: 1.0, radius: 6.0.into() },
+            ..Default::default()
+        }).into())
+}
+
+/// Keyboard commands are enabled only for the editor that owns the caret.
+pub fn shortcut(state: &AppState) -> Option<(Option<iced::widget::Id>, Message, Message, Message, Message)> {
+    let tab = state.tabs.active_tab();
+    let body = tab.active_request_tab == crate::message::RequestTab::Body
+        && matches!(tab.body_type, crate::domain::request::BodyType::Json | crate::domain::request::BodyType::Text | crate::domain::request::BodyType::GraphQL)
+        && tab.body_editor.has_keyboard_focus();
+    let context = variables::visible_context(state, body)?;
+    let keys = variables::candidates(state, &context.prefix);
+    let key = keys.get(state.completion_selected).or_else(|| keys.first())?.clone();
+    let accept = if body { VariableMsg::CompleteBody(key) } else { VariableMsg::CompleteUrl(key) };
+    let target = (!body).then(|| iced::widget::Id::new(super::url_bar::URL_EDITOR_ID));
+    Some((target, Message::Variables(accept), Message::Variables(VariableMsg::Move(body, -1)), Message::Variables(VariableMsg::Move(body, 1)), Message::Variables(VariableMsg::Dismiss(body))))
 }

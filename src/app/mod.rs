@@ -139,6 +139,8 @@ pub struct AppState {
     pub refresh: Option<crate::state::source::SourceRefresh>,
     pub flow: Option<crate::state::flow::FlowState>,
     pub variable_editor: Option<crate::state::variables::Editor>,
+    pub completion_selected: usize,
+    pub completion_dismissed: Option<(bool, crate::state::variables::Completion)>,
     pub git_user_name: String,
     pub git_user_email: String,
     pub git_history_search: String,

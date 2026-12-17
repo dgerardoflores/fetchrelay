@@ -163,6 +163,8 @@ fn apply(state: &mut AppState, msg: RequestMsg) -> Task<Message> {
             show_rows_in_bulk_editors(tab);
         }
         RequestMsg::UrlEdited(action) => {
+            state.completion_selected = 0;
+            state.completion_dismissed = None;
             tab.revealed = true;
             use iced::widget::text_editor::{Action as UrlAction, Edit as UrlEdit};
             match action {
@@ -217,6 +219,10 @@ fn apply(state: &mut AppState, msg: RequestMsg) -> Task<Message> {
         }
         RequestMsg::TabSelected(t) => tab.active_request_tab = t,
         RequestMsg::BodyEdited(msg) => {
+            if !matches!(msg, iced_code_editor::Message::Tick | iced_code_editor::Message::Scrolled(_) | iced_code_editor::Message::HorizontalScrolled(_) | iced_code_editor::Message::MouseHover(_) | iced_code_editor::Message::MouseRelease) {
+                state.completion_selected = 0;
+                state.completion_dismissed = None;
+            }
             let content_changed = editor_message_edits_content(&msg);
             if content_changed {
                 tab.modified = true;
