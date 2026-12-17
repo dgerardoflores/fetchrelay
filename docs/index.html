@@ -5,6 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="ReqFlow es un espacio de trabajo local para explorar y automatizar APIs.">
   <meta name="theme-color" content="#ff6c37">
+  <meta property="og:title" content="ReqFlow · API workspace">
+  <meta property="og:description" content="A local desktop workspace and CLI for exploring and automating APIs.">
+  <meta property="og:type" content="website">
   <title>ReqFlow · API workspace</title>
   <link rel="icon" href="reqflow-logo.svg" type="image/svg+xml">
   <style>
@@ -113,7 +116,8 @@
       .wrap { width: calc(100% - 32px); }
       .cards { grid-template-columns: 1fr; }
       .band { padding: 38px 0; }
-      nav { justify-content: space-between; gap: 8px; }
+      nav { flex-wrap: wrap; justify-content: flex-start; gap: 8px 14px; }
+      section { scroll-margin-top: 140px; }
       .preview-body { padding: 14px; }
     }
     @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
