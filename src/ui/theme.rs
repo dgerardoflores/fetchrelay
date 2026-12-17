@@ -3,20 +3,20 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 use iced::font::Weight;
 use iced::{Color, Font};
 
-pub const MONO: Font = Font::with_name("JetBrains Mono");
+pub const MONO: Font = Font::with_name("IBM Plex Mono");
 
-pub const UI_FONT: Font = Font::with_name("Noto Sans");
+pub const UI_FONT: Font = Font::with_name("Inter");
 pub const UI_FONT_MEDIUM: Font = Font {
     weight: Weight::Medium,
     ..UI_FONT
 };
 
 // ── Type scale ──────────────────────────────────────────────────────────────
-// Nothing renders below 11 px: smaller text is unreadable at 1x.
-pub const TEXT_CAPTION: f32 = 11.0; // meta: timestamps, hashes, hints, section labels
-pub const TEXT_SM: f32 = 13.0; // tabs, tables, buttons, secondary labels
+// Compact labels and primary controls share a consistent type scale.
+pub const TEXT_CAPTION: f32 = 12.0; // meta: timestamps, hashes, hints, section labels
+pub const TEXT_SM: f32 = 14.0; // tabs, tables, buttons, secondary labels
 pub const TEXT_MD: f32 = 14.0; // body text, inputs, the editor
-pub const TEXT_LG: f32 = 15.0; // panel titles
+pub const TEXT_LG: f32 = 16.0; // panel titles
 pub const TEXT_XL: f32 = 18.0; // dialog and page titles
 
 // Explicit line heights: iced's default is 1.3× the size, which leaves
@@ -52,13 +52,13 @@ pub const SPACE_2XL: f32 = 24.0;
 
 // ── Control heights ─────────────────────────────────────────────────────────
 /// The icon rail, including its hairline.
-pub const RAIL_WIDTH: f32 = 64.0;
-/// Tree rows.
-pub const ROW_HEIGHT: f32 = 30.0;
+pub const RAIL_WIDTH: f32 = 52.0;
+/// Sidebar rows, including the collections tree.
+pub const ROW_HEIGHT: f32 = 32.0;
 /// Editable table rows (params, headers, cookies).
-pub const TABLE_ROW_HEIGHT: f32 = 32.0;
+pub const TABLE_ROW_HEIGHT: f32 = 36.0;
 /// Every per-pane tab bar (request tabs, response tabs).
-pub const TAB_BAR_HEIGHT: f32 = 36.0;
+pub const TAB_BAR_HEIGHT: f32 = 40.0;
 /// The status bar, including its top hairline.
 pub const STATUS_BAR_HEIGHT: f32 = 28.0;
 /// The open-request tab strip.
@@ -73,10 +73,11 @@ pub const REFERENCE_PANES: iced::Size = iced::Size::new(1136.0, 748.0);
 /// The code editors' line-number gutter, and the space above the first
 /// line and below the last.
 pub const GUTTER_WIDTH: f32 = 52.0;
-pub const GUTTER_NUMBER_SIZE: f32 = TEXT_SM;
+pub const GUTTER_NUMBER_SIZE: f32 = TEXT_CAPTION;
 pub const GUTTER_NUMBER_PADDING: f32 = SPACE_XL;
 pub const EDITOR_PADDING: f32 = SPACE_MD;
-/// Line height of the code editors and viewers (13 px text).
+/// Font size and line height of code editors and viewers.
+pub const EDITOR_FONT_SIZE: f32 = 13.0;
 pub const EDITOR_LINE_HEIGHT: f32 = LINE_MD;
 /// Thickness of the active-tab indicator and the loading bar.
 pub const TAB_INDICATOR: f32 = 3.0;
@@ -226,19 +227,19 @@ pub const THEMES: &[ThemeSpec] = &[
     ThemeSpec {
         name: "ReqFlow Dark",
         dark: true,
-        background: Color::from_rgb(0.102, 0.102, 0.102),
-        surface: Color::from_rgb(0.141, 0.141, 0.141),
-        surface_high: Color::from_rgb(0.176, 0.176, 0.176),
-        surface_raised: Color::from_rgb(0.200, 0.200, 0.200),
-        row_odd: Color::from_rgb(0.149, 0.149, 0.149),
-        border: Color::from_rgb(0.282, 0.282, 0.282),
-        border_subtle: Color::from_rgb(0.235, 0.235, 0.235),
-        text: Color::from_rgb(0.910, 0.910, 0.910),
-        text_muted: Color::from_rgb(0.690, 0.690, 0.690),
-        text_subtle: Color::from_rgb(0.533, 0.533, 0.533),
+        background: Color::from_rgb(0.125, 0.165, 0.184),
+        surface: Color::from_rgb(0.149, 0.196, 0.216),
+        surface_high: Color::from_rgb(0.188, 0.247, 0.267),
+        surface_raised: Color::from_rgb(0.208, 0.271, 0.290),
+        row_odd: Color::from_rgb(0.161, 0.208, 0.227),
+        border: Color::from_rgb(0.267, 0.337, 0.357),
+        border_subtle: Color::from_rgb(0.208, 0.275, 0.298),
+        text: Color::from_rgb(0.914, 0.933, 0.937),
+        text_muted: Color::from_rgb(0.675, 0.737, 0.749),
+        text_subtle: Color::from_rgb(0.518, 0.604, 0.624),
         accent: Color::from_rgb(1.0, 0.424, 0.216),
-        hover: Color::from_rgb(0.188, 0.188, 0.188),
-        chrome: Color::from_rgb(0.102, 0.102, 0.102),
+        hover: Color::from_rgb(0.188, 0.247, 0.267),
+        chrome: Color::from_rgb(0.125, 0.165, 0.184),
         methods: DARK_METHODS,
         status: DARK_STATUS,
         accent_text: None,
@@ -373,19 +374,19 @@ pub const THEMES: &[ThemeSpec] = &[
     ThemeSpec {
         name: "ReqFlow Light",
         dark: false,
-        background: Color::from_rgb(0.961, 0.961, 0.961),
-        surface: Color::from_rgb(1.000, 1.000, 1.000),
-        surface_high: Color::from_rgb(0.969, 0.969, 0.969),
+        background: Color::from_rgb(0.941, 0.949, 0.957),
+        surface: Color::from_rgb(0.992, 0.992, 0.996),
+        surface_high: Color::from_rgb(0.961, 0.969, 0.976),
         surface_raised: Color::from_rgb(1.000, 1.000, 1.000),
-        row_odd: Color::from_rgb(0.980, 0.980, 0.980),
-        border: Color::from_rgb(0.816, 0.816, 0.816),
-        border_subtle: Color::from_rgb(0.878, 0.878, 0.878),
+        row_odd: Color::from_rgb(0.973, 0.976, 0.980),
+        border: Color::from_rgb(0.804, 0.824, 0.843),
+        border_subtle: Color::from_rgb(0.878, 0.890, 0.902),
         text: Color::from_rgb(0.129, 0.129, 0.129),
         text_muted: Color::from_rgb(0.333, 0.333, 0.333),
         text_subtle: Color::from_rgb(0.439, 0.439, 0.439),
         accent: Color::from_rgb(1.0, 0.424, 0.216),
-        hover: Color::from_rgb(0.941, 0.941, 0.941),
-        chrome: Color::from_rgb(0.961, 0.961, 0.961),
+        hover: Color::from_rgb(0.929, 0.937, 0.949),
+        chrome: Color::from_rgb(0.941, 0.949, 0.957),
         methods: LIGHT_METHODS,
         status: LIGHT_STATUS,
         accent_text: Some(Color::from_rgb(0.70, 0.24, 0.06)), // accessible orange
@@ -440,7 +441,7 @@ pub struct Tokens {
     pub text: Color,
     pub text_muted: Color,
     pub text_subtle: Color,
-    /// Fills and indicators: Send, the active-tab underline, focus rings.
+    /// Brand and focus accents; the active-tab underline uses `tab_accent`.
     pub accent: Color,
     /// Highlight used for active workbench tabs and selected requests.
     pub tab_accent: Color,
@@ -454,9 +455,13 @@ pub struct Tokens {
     pub on_accent: Color,
     pub methods: MethodColors,
     pub status: StatusColors,
-    /// Fill of primary buttons: the accent deepened until a white label
-    /// reaches 4.5:1 (light accents keep their dark label instead).
+    /// Fill for accent widgets such as toggles and selected checkboxes.
     pub accent_fill: Color,
+    /// Fill and label colors for primary actions such as Send. ReqFlow keeps
+    /// these Postman blue, separate from its orange brand accent.
+    pub primary_action_fill: Color,
+    pub primary_action_hover: Color,
+    pub on_primary_action: Color,
     /// Fill of danger buttons, under a white label: the error color made
     /// deep enough for 5.5:1, so the translucent hover still clears 4.5:1.
     pub error_fill: Color,
@@ -522,6 +527,12 @@ impl Tokens {
         } else {
             spec.accent
         };
+        let reqflow_theme = spec.name.starts_with("ReqFlow ");
+        let primary_action_fill = if reqflow_theme {
+            Color::from_rgb(0.086, 0.471, 0.824)
+        } else {
+            accent_fill(spec)
+        };
         Tokens {
             dark: spec.dark,
             canvas,
@@ -545,6 +556,17 @@ impl Tokens {
             methods: spec.methods,
             status: spec.status,
             accent_fill: accent_fill(spec),
+            primary_action_fill,
+            primary_action_hover: if reqflow_theme {
+                mix(primary_action_fill, Color::BLACK, 0.08)
+            } else {
+                spec.accent
+            },
+            on_primary_action: if reqflow_theme {
+                Color::WHITE
+            } else {
+                on_accent_color(spec.accent)
+            },
             error_fill: error_fill(spec),
             error_soft: soft(spec.status.error, spec.dark),
             surface_hover: mix(spec.surface_high, spec.text, if spec.dark { 0.05 } else { 0.035 }),
@@ -1089,12 +1111,12 @@ mod contrast_tests {
         }
     }
 
-    /// Filled buttons carry 12–13 px labels, so the label needs 4.5:1.
+    /// Filled primary buttons carry 12–13 px labels, so the label needs 4.5:1.
     #[test]
     fn primary_button_labels_clear_4_5() {
         for (name, t) in tokens() {
-            let ratio = contrast(t.on_accent, t.accent_fill);
-            assert!(ratio >= 4.5, "{name}: on_accent on accent_fill {ratio:.2}:1");
+            let ratio = contrast(t.on_primary_action, t.primary_action_fill);
+            assert!(ratio >= 4.5, "{name}: primary action label on fill {ratio:.2}:1");
         }
     }
 

@@ -1,4 +1,4 @@
-//! The 32 px underline tab bar used by each pane: tabs on the left, an
+//! The 36 px underline tab bar used by each pane: tabs on the left, an
 //! optional trailing area (status, actions, a body-type menu) on the right,
 //! a hairline along the bottom that the active tab's 2 px accent covers.
 
@@ -9,8 +9,12 @@ use iced::{Alignment, Background, Color, Element, Length, Padding};
 
 use crate::ui::components::{hairline, progress, status_dot};
 use crate::ui::theme::{
-    SPACE_LG, SPACE_MD, TAB_BAR_HEIGHT, TAB_INDICATOR, TEXT_CAPTION, TEXT_MD, Tokens,
+    SPACE_LG, SPACE_MD, SPACE_XS, TAB_BAR_HEIGHT, TEXT_CAPTION, TEXT_MD, Tokens,
 };
+
+/// Postman's active tab underline is thinner than the general accent marks
+/// used for loading progress and selected sidebar rows.
+const TAB_UNDERLINE_HEIGHT: f32 = 2.0;
 
 pub struct Tab<'a, M> {
     label: &'a str,
@@ -142,7 +146,7 @@ fn tab_view<'a, M: Clone + 'a>(t: &'a Tokens, tab: Tab<'a, M>) -> Element<'a, M>
         label = label.push(text(crate::ui::format::count(n)).size(TEXT_CAPTION).color(t.text_muted));
     }
     let active = tab.active;
-    let indicator = container(Space::new().height(TAB_INDICATOR).width(Length::Fill)).style(move |_| {
+    let indicator = container(Space::new().height(TAB_UNDERLINE_HEIGHT).width(Length::Fill)).style(move |_| {
         container::Style {
             background: active.then_some(Background::Color(t.tab_accent)),
             ..Default::default()
@@ -154,7 +158,12 @@ fn tab_view<'a, M: Clone + 'a>(t: &'a Tokens, tab: Tab<'a, M>) -> Element<'a, M>
     ];
     button(content)
         .height(TAB_BAR_HEIGHT)
-        .padding(0)
+        .padding(Padding {
+            left: SPACE_XS + 2.0,
+            right: SPACE_XS + 2.0,
+            top: 0.0,
+            bottom: 0.0,
+        })
         .on_press_maybe(tab.on_press)
         .style(move |_, status| style(t, status, active))
         .into()

@@ -28,7 +28,7 @@ pub fn view(tab: &RequestTabState) -> Element<'_, Message> {
             row![
                 container(
                     text(tr("#"))
-                        .size(10)
+                        .size(crate::ui::theme::TEXT_CAPTION)
                         .color(Palette::text_subtle())
                         .font(crate::ui::theme::MONO),
                 )
@@ -36,7 +36,7 @@ pub fn view(tab: &RequestTabState) -> Element<'_, Message> {
                 .padding([3, 4]),
                 container(
                     text(tr("Name"))
-                        .size(10)
+                        .size(crate::ui::theme::TEXT_CAPTION)
                         .color(Palette::text_subtle())
                         .font(crate::ui::theme::MONO),
                 )
@@ -44,7 +44,7 @@ pub fn view(tab: &RequestTabState) -> Element<'_, Message> {
                 .padding([3, 4]),
                 container(
                     text(tr("Value"))
-                        .size(10)
+                        .size(crate::ui::theme::TEXT_CAPTION)
                         .color(Palette::text_subtle())
                         .font(crate::ui::theme::MONO),
                 )
@@ -80,7 +80,7 @@ pub fn view(tab: &RequestTabState) -> Element<'_, Message> {
                 row![
                     container(
                         text(format!("{}", i + 1))
-                            .size(10)
+                            .size(crate::ui::theme::TEXT_CAPTION)
                             .color(Palette::text_subtle())
                             .font(crate::ui::theme::MONO),
                     )
@@ -88,7 +88,7 @@ pub fn view(tab: &RequestTabState) -> Element<'_, Message> {
                     .padding([2, 4]),
                     container(
                         text(name)
-                            .size(11)
+                            .size(crate::ui::theme::TEXT_MD)
                             .color(Palette::accent())
                             .font(crate::ui::theme::MONO),
                     )
@@ -96,7 +96,7 @@ pub fn view(tab: &RequestTabState) -> Element<'_, Message> {
                     .padding([2, 4]),
                     container(
                         text(value)
-                            .size(11)
+                            .size(crate::ui::theme::TEXT_MD)
                             .color(Palette::text())
                             .font(crate::ui::theme::MONO),
                     )

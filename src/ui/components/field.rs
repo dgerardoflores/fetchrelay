@@ -18,7 +18,7 @@ pub fn field_on(t: &Tokens, status: Status, surface: Surface) -> Style {
     Style {
         background: Background::Color(t.surface),
         border: Border {
-            color: field_border(t, surface, !matches!(status, Status::Active | Status::Disabled)),
+            color: if matches!(status, Status::Focused { .. }) { t.accent } else { field_border(t, surface, matches!(status, Status::Hovered)) },
             width: 1.0,
             radius: RADIUS_SM.into(),
         },
@@ -55,12 +55,12 @@ mod tests {
     use super::*;
 
     #[test]
-    fn focus_strengthens_the_border_without_an_accent_ring() {
+    fn focus_uses_the_accent_and_hover_strengthens_the_border() {
         let t = Tokens::for_theme(0);
         assert_eq!(field(t, Status::Active).border.color, t.border);
         assert_eq!(field(t, Status::Hovered).border.color, t.border_strong);
         let focused = field(t, Status::Focused { is_hovered: false });
-        assert_eq!(focused.border.color, t.border_strong);
+        assert_eq!(focused.border.color, t.accent);
         assert!((focused.border.width - 1.0).abs() < f32::EPSILON);
         assert_eq!(focused.background, field(t, Status::Active).background, "no fill change");
     }
@@ -69,7 +69,7 @@ mod tests {
     fn raised_fields_use_the_raised_border_at_rest() {
         let t = Tokens::for_theme(3);
         assert_eq!(field_on(t, Status::Active, Surface::Raised).border.color, t.on_raised.border);
-        assert_eq!(field_on(t, Status::Focused { is_hovered: false }, Surface::Raised).border.color, t.border_strong);
+        assert_eq!(field_on(t, Status::Focused { is_hovered: false }, Surface::Raised).border.color, t.accent);
     }
 
     #[test]

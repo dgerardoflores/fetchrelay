@@ -87,7 +87,7 @@ pub fn kv_table<'a, M: Clone + 'a>(
     table = table.push(placeholder_row(t, actions, placeholder));
     let mut content = column![table];
     if let (true, Some(help)) = (empty, help) {
-        content = content.push(container(text(help).size(TEXT_SM).line_height(line(LINE_SM)).color(t.text_muted)).padding(SPACE_LG));
+        content = content.push(container(text(crate::ui::i18n::tr(help)).size(TEXT_SM).line_height(line(LINE_SM)).color(t.text_muted)).padding(SPACE_LG));
     }
     content.into()
 }
@@ -163,7 +163,7 @@ fn cell<'a, M: Clone + 'a>(
     if !crate::ui::request::cell::is_inline(value) {
         return crate::ui::request::cell::preview(value, t);
     }
-    let mut input = text_input(placeholder, value);
+    let mut input = text_input(crate::ui::i18n::tr(placeholder), value);
     if let Some(id) = id {
         input = input.id(id);
     }
@@ -177,17 +177,17 @@ fn cell<'a, M: Clone + 'a>(
         .into()
 }
 
-fn checkbox_style(t: &Tokens, status: iced::widget::checkbox::Status) -> iced::widget::checkbox::Style {
+pub(crate) fn checkbox_style(t: &Tokens, status: iced::widget::checkbox::Status) -> iced::widget::checkbox::Style {
     use iced::widget::checkbox::Status;
     let checked = matches!(
         status,
         Status::Active { is_checked: true } | Status::Hovered { is_checked: true } | Status::Disabled { is_checked: true }
     );
     iced::widget::checkbox::Style {
-        background: Background::Color(if checked { t.accent_fill } else { t.surface }),
-        icon_color: t.on_accent,
+        background: Background::Color(if checked { t.primary_action_fill } else { t.surface }),
+        icon_color: t.on_primary_action,
         border: Border {
-            color: if checked { t.accent_fill } else { t.border_strong },
+            color: if checked { t.primary_action_fill } else { t.border_strong },
             width: if checked { 0.0 } else { HAIRLINE },
             radius: RADIUS_XS.into(),
         },
@@ -204,7 +204,7 @@ mod tests {
     fn checked_boxes_use_the_primary_fill() {
         let t = Tokens::for_theme(0);
         let on = checkbox_style(t, Status::Active { is_checked: true });
-        assert_eq!(on.background, Background::Color(t.accent_fill));
+        assert_eq!(on.background, Background::Color(t.primary_action_fill));
         let off = checkbox_style(t, Status::Active { is_checked: false });
         assert_eq!(off.border.color, t.border_strong);
     }

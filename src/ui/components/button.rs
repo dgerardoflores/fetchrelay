@@ -179,8 +179,12 @@ pub fn style_on(
     let hovered = matches!(status, Status::Hovered | Status::Pressed);
     let (background, text_color, border_color) = match variant {
         Variant::Primary => (
-            Some(if hovered { t.accent } else { t.accent_fill }),
-            t.on_accent,
+            Some(if hovered {
+                t.primary_action_hover
+            } else {
+                t.primary_action_fill
+            }),
+            t.on_primary_action,
             Color::TRANSPARENT,
         ),
         Variant::Secondary => (
@@ -222,11 +226,11 @@ mod tests {
     use iced::widget::button::Status;
 
     #[test]
-    fn primary_uses_the_deepened_fill_and_ghost_has_no_resting_fill() {
+    fn primary_uses_its_action_fill_and_ghost_has_no_resting_fill() {
         let t = Tokens::for_theme(0);
         let primary = style(t, Variant::Primary, Status::Active);
-        assert_eq!(primary.background, Some(Background::Color(t.accent_fill)));
-        assert_eq!(primary.text_color, t.on_accent);
+        assert_eq!(primary.background, Some(Background::Color(t.primary_action_fill)));
+        assert_eq!(primary.text_color, t.on_primary_action);
         assert_eq!(primary.shadow, iced::Shadow::default(), "no glow");
         assert!(style(t, Variant::Ghost, Status::Active).background.is_none());
         assert!(style(t, Variant::Ghost, Status::Hovered).background.is_some());

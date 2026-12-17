@@ -64,7 +64,7 @@ pub fn text_cell<'a>(
             container(text(head).size(size).color(Palette::text()).width(Length::Fill))
                 .width(Length::Fill),
             text(reqflow_core::text::human_size(value.len()))
-                .size(10)
+                .size(crate::ui::theme::TEXT_CAPTION)
                 .color(Palette::text_subtle()),
         ]
         .spacing(6)

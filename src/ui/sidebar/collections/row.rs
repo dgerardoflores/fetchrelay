@@ -27,7 +27,7 @@ use super::model::{Row, RowKind};
 /// The chevron box in front of collection and folder names.
 const DISCLOSURE: f32 = ICON_LG;
 /// One level of nesting: children start under their parent's name.
-const INDENT: f32 = DISCLOSURE + SPACE_XS;
+const INDENT: f32 = DISCLOSURE + SPACE_MD + SPACE_XS;
 /// Room kept free at the right for the "…" button.
 const ACTIONS: f32 = CONTROL_SM + SPACE_MD;
 
@@ -217,9 +217,13 @@ fn body(t: &'static Tokens, line: &Line) -> Element<'static, Message> {
             .width(*METHOD_COLUMN)
             .into(),
         RowKind::Collection { expanded, .. } | RowKind::Folder { expanded } => {
-            let chevron = if *expanded { icons::chevron_down() } else { icons::chevron_right() };
+            let chevron = if *expanded {
+                icons::chevron_down()
+            } else {
+                icons::chevron_right()
+            };
             row![
-                container(chevron.size(ICON_SM).color(t.text_muted))
+                container(chevron.size(ICON_SM - 2.0).color(t.text_muted))
                     .center_x(DISCLOSURE)
                     .center_y(DISCLOSURE),
                 Space::new().width(INDENT - DISCLOSURE),

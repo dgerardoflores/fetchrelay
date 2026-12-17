@@ -21,9 +21,9 @@ use crate::ui::theme::{MONO, TEXT_MD, UI_FONT};
 
 const FONTS: [&[u8]; 4] = [
     include_bytes!("../../../../assets/fonts/lucide.ttf"),
-    include_bytes!("../../../../assets/fonts/JetBrainsMono-Regular.ttf"),
-    include_bytes!("../../../../assets/fonts/NotoSans-Regular.ttf"),
-    include_bytes!("../../../../assets/fonts/NotoSans-Medium.ttf"),
+    include_bytes!("../../../../assets/fonts/IBMPlexMono-Regular.ttf"),
+    include_bytes!("../../../../assets/fonts/Inter-Regular.ttf"),
+    include_bytes!("../../../../assets/fonts/Inter-Medium.ttf"),
 ];
 const VIEWPORT: Size = Size::new(1280.0, 800.0);
 /// The body pane's width in a 1280-wide window, for the wrap pass.
@@ -115,7 +115,7 @@ fn editor_parts(large: &str) {
     let mut editor = iced_code_editor::CodeEditor::new("", "json");
     time("part: set_theme", || editor.set_theme(crate::ui::theme::Palette::code_editor_style()));
     time("part: set_font", || editor.set_font(MONO));
-    time("part: set_font_size", || editor.set_font_size(TEXT_MD, true));
+    time("part: set_font_size", || editor.set_font_size(crate::ui::theme::EDITOR_FONT_SIZE, true));
     time("part: make_code_editor(empty)", || make_code_editor("", "json"));
     time("part: CodeEditor::new(large)", || iced_code_editor::CodeEditor::new(large, "json"));
     let editor = time("part: make_code_editor(large)", || make_code_editor(large, "json"));

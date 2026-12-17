@@ -23,7 +23,7 @@ pub const CONSOLE_ID: &str = "script-console";
 /// The console's header and its lines, at most `max_height` tall.
 pub fn view<'a>(tab: &'a RequestTabState, t: &'a Tokens, max_height: f32) -> Element<'a, Message> {
     let header = row![
-        text(tr("Console")).size(11).color(t.text_muted).font(UI_FONT_MEDIUM),
+        text(tr("Console")).size(crate::ui::theme::TEXT_CAPTION).color(t.text_muted).font(UI_FONT_MEDIUM),
         Space::new().width(Length::Fill),
         button(t, tr("Copy"), Variant::Ghost, Size::Compact).on_press(Message::Response(ResponseMsg::CopyConsole)),
         button(t, tr("Clear"), Variant::Ghost, Size::Compact).on_press(Message::Response(ResponseMsg::ClearConsole)),
@@ -35,7 +35,7 @@ pub fn view<'a>(tab: &'a RequestTabState, t: &'a Tokens, max_height: f32) -> Ele
         .id(CONSOLE_ID)
         .on_action(|a| Message::Response(ResponseMsg::ConsoleEdited(a)))
         .font(MONO)
-        .size(12)
+        .size(crate::ui::theme::EDITOR_FONT_SIZE)
         .height(height)
         .style(|_theme, _status| text_editor::Style {
             background: Background::Color(Palette::surface()),

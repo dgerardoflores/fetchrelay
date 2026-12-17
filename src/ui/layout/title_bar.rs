@@ -21,7 +21,7 @@ use crate::ui::theme::{
 /// The row's height without its bottom hairline.
 const HEIGHT: f32 = TAB_STRIP_HEIGHT - 1.0;
 /// Width of the centered search field.
-const SEARCH_WIDTH: f32 = 280.0;
+const SEARCH_WIDTH: f32 = 340.0;
 /// The logo cell lines up with the 48 px rail below it.
 const LOGO_CELL: f32 = 64.0;
 const LOGO: f32 = 20.0;
