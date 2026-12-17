@@ -1,6 +1,6 @@
 //! Where the time goes when a history entry opens, against a copy of a real
 //! profile:
-//! `RM_BENCH_DATA=<dir holding rustman.db> cargo test bench_history_open -- --ignored --nocapture`
+//! `RM_BENCH_DATA=<dir holding reqflow.db> cargo test bench_history_open -- --ignored --nocapture`
 
 use std::borrow::Cow;
 use std::path::Path;

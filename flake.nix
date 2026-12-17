@@ -1,5 +1,5 @@
 {
-  description = "Rustman native API client and command-line runner";
+  description = "ReqFlow native API client and command-line runner";
 
   # Pin the revision so builds use the same package set without a moving channel.
   inputs.nixpkgs.url = "github:NixOS/nixpkgs/082643466abda56ec087bdb1279e1e1777d9c5ca";
@@ -18,7 +18,7 @@
           ];
           tools = with pkgs; [ cargo rustc cmake pkg-config perl clang ];
           package = pkgs.rustPlatform.buildRustPackage {
-            pname = "rustman";
+            pname = "reqflow";
             version = (builtins.fromTOML (builtins.readFile ./Cargo.toml)).package.version;
             src = lib.cleanSource self;
             cargoLock = {
@@ -30,23 +30,23 @@
             };
             nativeBuildInputs = with pkgs; [ cmake pkg-config perl clang makeWrapper ];
             buildInputs = linuxLibraries;
-            cargoBuildFlags = [ "--package" "rustman" "--package" "rustman-cli" ];
+            cargoBuildFlags = [ "--package" "reqflow" "--package" "reqflow-cli" ];
             buildNoDefaultFeatures = true;
             # Use the vendored libraries selected by Cargo.toml.
             dontCargoUseSystemLibs = true;
             # The upstream test suite includes network and desktop integration tests.
             doCheck = false;
             postInstall = lib.optionalString pkgs.stdenv.isLinux ''
-              install -Dm644 public/icon.png "$out/share/icons/hicolor/256x256/apps/org.rustman.Rustman.png"
-              install -Dm644 packaging/linux/org.rustman.Rustman.desktop "$out/share/applications/org.rustman.Rustman.desktop"
+              install -Dm644 public/icon.png "$out/share/icons/hicolor/256x256/apps/io.reqflow.ReqFlow.png"
+              install -Dm644 packaging/linux/io.reqflow.ReqFlow.desktop "$out/share/applications/io.reqflow.ReqFlow.desktop"
             '';
             postFixup = lib.optionalString pkgs.stdenv.isLinux ''
-              wrapProgram "$out/bin/rustman" --prefix LD_LIBRARY_PATH : "${lib.makeLibraryPath linuxLibraries}"
+              wrapProgram "$out/bin/reqflow" --prefix LD_LIBRARY_PATH : "${lib.makeLibraryPath linuxLibraries}"
             '';
             meta = {
               description = "Native API client and collection runner";
               license = lib.licenses.mit;
-              mainProgram = "rustman";
+              mainProgram = "reqflow";
               platforms = systems;
             };
           };
@@ -60,7 +60,7 @@
     in {
       packages = forAllSystems (system: {
         default = (packageSet system).package;
-        rustman = (packageSet system).package;
+        reqflow = (packageSet system).package;
       });
       devShells = forAllSystems (system: { default = (packageSet system).shell; });
       checks = forAllSystems (system: { package = (packageSet system).package; });

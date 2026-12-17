@@ -224,7 +224,7 @@ const LIGHT_STATUS: StatusColors = StatusColors {
 
 pub const THEMES: &[ThemeSpec] = &[
     ThemeSpec {
-        name: "Postman Dark",
+        name: "ReqFlow Dark",
         dark: true,
         background: Color::from_rgb(0.102, 0.102, 0.102),
         surface: Color::from_rgb(0.141, 0.141, 0.141),
@@ -236,7 +236,7 @@ pub const THEMES: &[ThemeSpec] = &[
         text: Color::from_rgb(0.910, 0.910, 0.910),
         text_muted: Color::from_rgb(0.690, 0.690, 0.690),
         text_subtle: Color::from_rgb(0.533, 0.533, 0.533),
-        accent: Color::from_rgb(0.086, 0.467, 0.784),
+        accent: Color::from_rgb(1.0, 0.424, 0.216),
         hover: Color::from_rgb(0.188, 0.188, 0.188),
         chrome: Color::from_rgb(0.102, 0.102, 0.102),
         methods: DARK_METHODS,
@@ -371,7 +371,7 @@ pub const THEMES: &[ThemeSpec] = &[
         syntax_theme: Some("Solarized (dark)"),
     },
     ThemeSpec {
-        name: "Postman Light",
+        name: "ReqFlow Light",
         dark: false,
         background: Color::from_rgb(0.961, 0.961, 0.961),
         surface: Color::from_rgb(1.000, 1.000, 1.000),
@@ -383,12 +383,12 @@ pub const THEMES: &[ThemeSpec] = &[
         text: Color::from_rgb(0.129, 0.129, 0.129),
         text_muted: Color::from_rgb(0.333, 0.333, 0.333),
         text_subtle: Color::from_rgb(0.439, 0.439, 0.439),
-        accent: Color::from_rgb(0.086, 0.467, 0.784),
+        accent: Color::from_rgb(1.0, 0.424, 0.216),
         hover: Color::from_rgb(0.941, 0.941, 0.941),
         chrome: Color::from_rgb(0.961, 0.961, 0.961),
         methods: LIGHT_METHODS,
         status: LIGHT_STATUS,
-        accent_text: Some(Color::from_rgb(0.067, 0.404, 0.659)), // #1167a8
+        accent_text: Some(Color::from_rgb(0.70, 0.24, 0.06)), // accessible orange
         syntax_theme: Some("InspiredGitHub"),
     },
     ThemeSpec {
@@ -517,7 +517,7 @@ impl Tokens {
         let accent_text = spec
             .accent_text
             .unwrap_or_else(|| readable(spec.accent, canvas, 4.5));
-        let tab_accent = if spec.name.starts_with("Postman ") {
+        let tab_accent = if spec.name.starts_with("ReqFlow ") {
             Color::from_rgb(1.0, 0.424, 0.216)
         } else {
             spec.accent
@@ -536,16 +536,12 @@ impl Tokens {
             text_subtle: spec.text_subtle,
             accent: spec.accent,
             tab_accent,
-            tab_soft: if spec.name.starts_with("Postman ") {
+            tab_soft: if spec.name.starts_with("ReqFlow ") {
                 mix(canvas, tab_accent, if spec.dark { 0.16 } else { 0.10 })
             } else { soft(tab_accent, spec.dark) },
             accent_text,
             accent_soft: soft(spec.accent, spec.dark),
-            on_accent: if contrast(Color::WHITE, spec.accent) >= 3.0 {
-                Color::WHITE
-            } else {
-                spec.chrome
-            },
+            on_accent: on_accent_color(spec.accent),
             methods: spec.methods,
             status: spec.status,
             accent_fill: accent_fill(spec),
@@ -667,6 +663,14 @@ fn from_hsl(hue: f32, saturation: f32, lightness: f32) -> Color {
     };
     let m = lightness - chroma / 2.0;
     Color::from_rgb(r + m, g + m, b + m)
+}
+
+fn on_accent_color(accent: Color) -> Color {
+    if contrast(Color::WHITE, accent) >= 3.0 {
+        Color::WHITE
+    } else {
+        Color::from_rgb(0.10, 0.10, 0.10)
+    }
 }
 
 fn accent_fill(spec: &ThemeSpec) -> Color {
@@ -969,11 +973,7 @@ mod contrast_tests {
     #[test]
     fn on_accent_text_is_readable_in_every_theme() {
         for t in THEMES {
-            let fg = if contrast(Color::WHITE, t.accent) >= 3.0 {
-                Color::WHITE
-            } else {
-                t.chrome
-            };
+            let fg = on_accent_color(t.accent);
             let ratio = contrast(fg, t.accent);
             assert!(ratio >= 3.0, "{}: on-accent text {ratio:.2}:1", t.name);
         }
@@ -1118,14 +1118,15 @@ mod contrast_tests {
         }
     }
 
-    /// Postman Dark uses the same blue for the Send button and active controls.
+    /// The branded theme uses an accessible fill for its orange accent.
     #[test]
     fn accent_fill_deepens_only_white_label_accents() {
         let hex = |c: Color| {
             let [r, g, b, _] = c.into_rgba8();
             format!("#{r:02x}{g:02x}{b:02x}")
         };
-        assert_eq!(hex(Tokens::for_theme(0).accent_fill), "#1677c8");
+        assert_eq!(hex(THEMES[0].accent), "#ff6c37");
+        assert!(contrast(Tokens::for_theme(0).on_accent, Tokens::for_theme(0).accent_fill) >= 4.5);
         for (i, spec) in THEMES.iter().enumerate() {
             let t = Tokens::for_theme(i);
             if t.on_accent != Color::WHITE {

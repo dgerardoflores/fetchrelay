@@ -582,8 +582,8 @@ mod undo_key_tests {
 
         let tab = state.tabs.active_tab_mut();
         tab.active_response_tab = crate::message::ResponseTab::Tests;
-        tab.set_script_logs(vec![rustman_core::script::ScriptLog {
-            source: rustman_core::script::ScriptSource::Test,
+        tab.set_script_logs(vec![reqflow_core::script::ScriptLog {
+            source: reqflow_core::script::ScriptSource::Test,
             text: "printed".into(),
         }]);
         assert!(!undoes_request(&ctrl_z(&state, Some(crate::ui::response::console::CONSOLE_ID))), "console");

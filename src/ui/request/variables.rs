@@ -33,8 +33,8 @@ pub fn hints<'a>(state: &'a AppState, value: &str, body: bool) -> Option<Element
             chip.on_press(Message::Variables(VariableMsg::Open(scope.clone())))
         } else { chip };
         let hint = match found {
-            Some((_, _)) if rustman_core::secrets::is_credential_name(key) => "Sensitive variable · click to edit".to_owned(),
-            Some((value, _)) => format!("{} · click to edit", rustman_core::text::head_capped(value, 100)),
+            Some((_, _)) if reqflow_core::secrets::is_credential_name(key) => "Sensitive variable · click to edit".to_owned(),
+            Some((value, _)) => format!("{} · click to edit", reqflow_core::text::head_capped(value, 100)),
             None if dynamic => "Generated when the request is sent".to_owned(),
             None => "Unresolved variable".to_owned(),
         };

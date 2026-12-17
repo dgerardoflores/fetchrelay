@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 340 80" role="img" aria-label="ReqFlow">
+  <rect x="4" y="4" width="72" height="72" rx="17" fill="#FF6C37"/>
+  <g transform="translate(4 4) scale(.36)" fill="none" stroke="#FFF" stroke-width="13" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M43 66h32c24 0 31 34 56 34h25"/><path d="M43 134h32c24 0 31-34 56-34"/><path d="m138 82 19 18-19 18"/>
+  </g>
+  <text x="91" y="56" font-family="Inter, -apple-system, Segoe UI, sans-serif" font-weight="700" font-size="46" letter-spacing="-2" fill="#FF6C37">ReqFlow</text>
+</svg>

@@ -1,5 +1,8 @@
 name: Release
 
+env:
+  REQFLOW_RELEASE_REPOSITORY: ${{ github.repository }}
+
 on:
   push:
     tags: ["v*"]
@@ -70,9 +73,9 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ steps.ver.outputs.tag }}
-          name: "Rustman ${{ steps.ver.outputs.tag }}"
+          name: "ReqFlow ${{ steps.ver.outputs.tag }}"
           body: |
-            **Rustman ${{ steps.ver.outputs.tag }}**
+            **ReqFlow ${{ steps.ver.outputs.tag }}**
 
             Built from commit [`${{ github.sha }}`](${{ github.server_url }}/${{ github.repository }}/commit/${{ github.sha }}).
 
@@ -81,9 +84,9 @@ jobs:
           prerelease: false
           generate_release_notes: true
 
-  # ── Rustman iced · Linux binary ───────────────────────────────────────────────
+  # ── ReqFlow iced · Linux binary ───────────────────────────────────────────────
   build-linux-iced:
-    name: Build · Rustman iced · Linux ${{ matrix.arch }}
+    name: Build · ReqFlow iced · Linux ${{ matrix.arch }}
     needs: prepare
     permissions:
       contents: write
@@ -134,40 +137,40 @@ jobs:
       - name: Build (release)
         run: |
           cargo build --release
-          cargo build --release -p rustman-cli
+          cargo build --release -p reqflow-cli
 
       - name: Package binary
         # Ship the desktop entry, icon and installer alongside the binary. A
         # bare binary has no icon anywhere in a Linux desktop: Wayland
         # compositors resolve a window's icon by matching its app id against an
         # installed .desktop file, and X11 launchers need one too. Users ran
-        # Rustman with the generic placeholder icon because the tarball had
+        # ReqFlow with the generic placeholder icon because the tarball had
         # nothing to install.
         run: |
-          mkdir -p dist/rustman
-          cp target/release/rustman dist/rustman/
-          cp public/icon.png dist/rustman/
-          cp packaging/linux/org.rustman.Rustman.desktop dist/rustman/
-          cp packaging/linux/install-desktop-entry.sh dist/rustman/
-          chmod +x dist/rustman/install-desktop-entry.sh dist/rustman/rustman
-          tar czf rustman-linux-${{ matrix.arch }}.tar.gz -C dist rustman
+          mkdir -p dist/reqflow
+          cp target/release/reqflow dist/reqflow/
+          cp public/icon.png dist/reqflow/
+          cp packaging/linux/io.reqflow.ReqFlow.desktop dist/reqflow/
+          cp packaging/linux/install-desktop-entry.sh dist/reqflow/
+          chmod +x dist/reqflow/install-desktop-entry.sh dist/reqflow/reqflow
+          tar czf reqflow-linux-${{ matrix.arch }}.tar.gz -C dist reqflow
 
       - name: Package CLI
         # Arch before OS, so the in-app updater (which matches "linux-<arch>")
         # can never pick the CLI archive instead of the app.
-        run: tar czf rustman-cli-${{ matrix.arch }}-linux.tar.gz -C target/release rustman-cli
+        run: tar czf reqflow-cli-${{ matrix.arch }}-linux.tar.gz -C target/release reqflow-cli
 
       - name: Upload to GitHub Release
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ needs.prepare.outputs.tag }}
           files: |
-            rustman-linux-${{ matrix.arch }}.tar.gz
-            rustman-cli-${{ matrix.arch }}-linux.tar.gz
+            reqflow-linux-${{ matrix.arch }}.tar.gz
+            reqflow-cli-${{ matrix.arch }}-linux.tar.gz
 
-  # ── Rustman iced · macOS universal binary ────────────────────────────────────
+  # ── ReqFlow iced · macOS universal binary ────────────────────────────────────
   build-macos-iced:
-    name: Build · Rustman iced · macOS universal
+    name: Build · ReqFlow iced · macOS universal
     needs: prepare
     permissions:
       contents: write
@@ -194,54 +197,54 @@ jobs:
       - name: Build arm64
         run: |
           cargo build --release --target aarch64-apple-darwin
-          cargo build --release --target aarch64-apple-darwin -p rustman-cli
+          cargo build --release --target aarch64-apple-darwin -p reqflow-cli
 
       - name: Build x86_64
         run: |
           cargo build --release --target x86_64-apple-darwin
-          cargo build --release --target x86_64-apple-darwin -p rustman-cli
+          cargo build --release --target x86_64-apple-darwin -p reqflow-cli
 
       - name: Create universal binary
         run: |
           lipo -create \
-            target/aarch64-apple-darwin/release/rustman \
-            target/x86_64-apple-darwin/release/rustman \
-            -output rustman-universal
+            target/aarch64-apple-darwin/release/reqflow \
+            target/x86_64-apple-darwin/release/reqflow \
+            -output reqflow-universal
 
       - name: Package CLI
         run: |
           lipo -create \
-            target/aarch64-apple-darwin/release/rustman-cli \
-            target/x86_64-apple-darwin/release/rustman-cli \
-            -output rustman-cli
-          tar czf rustman-cli-universal-macos.tar.gz rustman-cli
+            target/aarch64-apple-darwin/release/reqflow-cli \
+            target/x86_64-apple-darwin/release/reqflow-cli \
+            -output reqflow-cli
+          tar czf reqflow-cli-universal-macos.tar.gz reqflow-cli
 
       - name: Package universal binary (for in-app self-update)
         run: |
-          cp rustman-universal rustman
-          tar czf Rustman-macos-universal.tar.gz rustman
+          cp reqflow-universal reqflow
+          tar czf ReqFlow-macos-universal.tar.gz reqflow
 
       - name: Build .app bundle
         env:
           VERSION: ${{ needs.prepare.outputs.version }}
         run: |
-          mkdir -p Rustman.app/Contents/MacOS
-          mkdir -p Rustman.app/Contents/Resources
-          cp rustman-universal Rustman.app/Contents/MacOS/rustman
+          mkdir -p ReqFlow.app/Contents/MacOS
+          mkdir -p ReqFlow.app/Contents/Resources
+          cp reqflow-universal ReqFlow.app/Contents/MacOS/reqflow
 
-          cat > Rustman.app/Contents/Info.plist << EOF
+          cat > ReqFlow.app/Contents/Info.plist << EOF
           <?xml version="1.0" encoding="UTF-8"?>
           <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
           <plist version="1.0">
           <dict>
             <key>CFBundleExecutable</key>
-            <string>rustman</string>
+            <string>reqflow</string>
             <key>CFBundleIdentifier</key>
-            <string>org.rustman.Rustman</string>
+            <string>io.reqflow.ReqFlow</string>
             <key>CFBundleName</key>
-            <string>Rustman</string>
+            <string>ReqFlow</string>
             <key>CFBundleDisplayName</key>
-            <string>Rustman</string>
+            <string>ReqFlow</string>
             <key>CFBundleVersion</key>
             <string>${VERSION}</string>
             <key>CFBundleShortVersionString</key>
@@ -268,34 +271,37 @@ jobs:
           sips -z 128  128  public/icon.png --out AppIcon.iconset/icon_128x128.png
           sips -z 256  256  public/icon.png --out AppIcon.iconset/icon_128x128@2x.png
           sips -z 256  256  public/icon.png --out AppIcon.iconset/icon_256x256.png
-          iconutil -c icns AppIcon.iconset -o Rustman.app/Contents/Resources/AppIcon.icns
+          sips -z 512  512  public/icon.png --out AppIcon.iconset/icon_256x256@2x.png
+          sips -z 512  512  public/icon.png --out AppIcon.iconset/icon_512x512.png
+          sips -z 1024 1024 public/icon.png --out AppIcon.iconset/icon_512x512@2x.png
+          iconutil -c icns AppIcon.iconset -o ReqFlow.app/Contents/Resources/AppIcon.icns
 
       - name: Create DMG
         run: |
           brew install create-dmg
           create-dmg \
-            --volname "Rustman" \
-            --volicon "Rustman.app/Contents/Resources/AppIcon.icns" \
+            --volname "ReqFlow" \
+            --volicon "ReqFlow.app/Contents/Resources/AppIcon.icns" \
             --window-size 800 400 \
             --icon-size 120 \
-            --icon "Rustman.app" 200 185 \
+            --icon "ReqFlow.app" 200 185 \
             --app-drop-link 600 185 \
-            --hide-extension "Rustman.app" \
-            "Rustman-macos-universal.dmg" \
-            "Rustman.app"
+            --hide-extension "ReqFlow.app" \
+            "ReqFlow-macos-universal.dmg" \
+            "ReqFlow.app"
 
       - name: Upload to GitHub Release
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ needs.prepare.outputs.tag }}
           files: |
-            Rustman-macos-universal.dmg
-            Rustman-macos-universal.tar.gz
-            rustman-cli-universal-macos.tar.gz
+            ReqFlow-macos-universal.dmg
+            ReqFlow-macos-universal.tar.gz
+            reqflow-cli-universal-macos.tar.gz
 
-  # ── Rustman iced · Windows ───────────────────────────────────────────────────
+  # ── ReqFlow iced · Windows ───────────────────────────────────────────────────
   build-windows-iced:
-    name: Build · Rustman iced · Windows ${{ matrix.arch }}
+    name: Build · ReqFlow iced · Windows ${{ matrix.arch }}
     needs: prepare
     permissions:
       contents: write
@@ -329,21 +335,21 @@ jobs:
       - name: Build (release)
         run: |
           cargo build --release
-          cargo build --release -p rustman-cli
+          cargo build --release -p reqflow-cli
 
       - name: Package binary
         shell: pwsh
         run: |
-          Compress-Archive -Path target\release\rustman.exe -DestinationPath rustman-windows-${{ matrix.arch }}.zip
-          Compress-Archive -Path target\release\rustman-cli.exe -DestinationPath rustman-cli-${{ matrix.arch }}-windows.zip
+          Compress-Archive -Path target\release\reqflow.exe -DestinationPath reqflow-windows-${{ matrix.arch }}.zip
+          Compress-Archive -Path target\release\reqflow-cli.exe -DestinationPath reqflow-cli-${{ matrix.arch }}-windows.zip
 
       - name: Upload to GitHub Release
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ needs.prepare.outputs.tag }}
           files: |
-            rustman-windows-${{ matrix.arch }}.zip
-            rustman-cli-${{ matrix.arch }}-windows.zip
+            reqflow-windows-${{ matrix.arch }}.zip
+            reqflow-cli-${{ matrix.arch }}-windows.zip
 
   # ── Checksums the in-app updater verifies downloads against ──────────────────
   checksums:

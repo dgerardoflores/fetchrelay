@@ -1,5 +1,5 @@
-pub use rustman_core::text::{head_capped, pretty_json};
-pub use rustman_formats::html::html_preview_text;
+pub use reqflow_core::text::{head_capped, pretty_json};
+pub use reqflow_formats::html::html_preview_text;
 
 // ── Response body search ──────────────────────────────────────────────────────
 //

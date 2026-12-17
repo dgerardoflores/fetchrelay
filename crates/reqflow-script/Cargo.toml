@@ -1,0 +1,17 @@
+[package]
+name = "reqflow-script"
+description = "ReqFlow's pre-request and test scripts, run by rustman-engine"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+reqflow-core.workspace = true
+rustman-engine.workspace = true
+serde_json.workspace = true
+rquickjs = "0.9"
+reqwest = { workspace = true, features = ["blocking"] }
+
+[lints]
+workspace = true

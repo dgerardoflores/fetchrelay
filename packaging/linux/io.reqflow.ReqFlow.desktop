@@ -1,0 +1,13 @@
+[Desktop Entry]
+Type=Application
+Name=ReqFlow
+GenericName=API Client
+Comment=Native API testing tool built with Rust and iced
+Exec=reqflow %U
+TryExec=reqflow
+Icon=io.reqflow.ReqFlow
+Terminal=false
+Categories=Development;
+Keywords=API;REST;HTTP;WebSocket;testing;client;curl;
+StartupNotify=true
+StartupWMClass=io.reqflow.ReqFlow

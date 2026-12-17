@@ -1,5 +1,5 @@
-//! The app's log: warnings and errors from Rustman's own crates, appended to
-//! `rustman.log` in the data directory and echoed to stderr. A Windows build
+//! The app's log: warnings and errors from ReqFlow's own crates, appended to
+//! `reqflow.log` in the data directory and echoed to stderr. A Windows build
 //! has no console, so the file is the only place they can be read.
 
 use std::fs::{self, File, OpenOptions};
@@ -9,8 +9,8 @@ use std::sync::{Mutex, OnceLock};
 
 use log::{Level, LevelFilter, Log, Metadata, Record};
 
-const FILE: &str = "rustman.log";
-const ROTATED: &str = "rustman.log.1";
+const FILE: &str = "reqflow.log";
+const ROTATED: &str = "reqflow.log.1";
 /// A log past this size at startup moves to [`ROTATED`], replacing it.
 const ROTATE_BYTES: u64 = 1024 * 1024;
 
@@ -20,7 +20,7 @@ struct Logger {
 
 impl Log for Logger {
     fn enabled(&self, metadata: &Metadata<'_>) -> bool {
-        metadata.level() <= Level::Warn && metadata.target().starts_with("rustman")
+        metadata.level() <= Level::Warn && metadata.target().starts_with("reqflow")
     }
 
     fn log(&self, record: &Record<'_>) {
@@ -92,13 +92,13 @@ mod tests {
     }
 
     #[test]
-    fn only_rustmans_own_warnings_and_errors_are_written() {
+    fn only_reqflows_own_warnings_and_errors_are_written() {
         let dir = TempDir::new("log-filter");
         let logger = Logger { file: Some(Mutex::new(open(dir.path()).unwrap())) };
         for (level, target) in [
-            (Level::Warn, "rustman_store::rows"),
-            (Level::Error, "rustman::app::boot"),
-            (Level::Info, "rustman::app"),
+            (Level::Warn, "reqflow_store::rows"),
+            (Level::Error, "reqflow::app::boot"),
+            (Level::Info, "reqflow::app"),
             (Level::Warn, "wgpu_core::device"),
         ] {
             logger.log(&Record::builder().level(level).target(target).args(format_args!("{target}")).build());
@@ -108,7 +108,7 @@ mod tests {
         let lines: Vec<_> = written.lines().map(|l| l.split_once(' ').unwrap().1.split_once(' ').unwrap().1).collect();
         assert_eq!(
             lines,
-            ["WARN rustman_store::rows: rustman_store::rows", "ERROR rustman::app::boot: rustman::app::boot"]
+            ["WARN reqflow_store::rows: reqflow_store::rows", "ERROR reqflow::app::boot: reqflow::app::boot"]
         );
     }
 }

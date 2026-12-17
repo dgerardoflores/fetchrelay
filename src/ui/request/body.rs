@@ -39,7 +39,7 @@ pub fn view(tab: &RequestTabState) -> Element<'_, Message> {
             container(column![
                 text(tr("Binary body")).size(15).color(Palette::text()),
                 text(if size == 0 { "Choose a file to send".to_owned() } else {
-                    format!("Encoded body · approximately {}", rustman_core::text::human_size(size))
+                    format!("Encoded body · approximately {}", reqflow_core::text::human_size(size))
                 }).size(12).color(Palette::text_muted()),
                 button(text(tr("Choose file…")).size(13))
                     .on_press(Message::Request(RequestMsg::BinaryPick))
@@ -163,8 +163,8 @@ fn form_value_viewer<'a>(
                     Space::new().width(Length::Fill),
                     text(format!(
                         "{} of {}",
-                        rustman_core::text::human_size(end - start),
-                        rustman_core::text::human_size(field.value.len())
+                        reqflow_core::text::human_size(end - start),
+                        reqflow_core::text::human_size(field.value.len())
                     ))
                     .size(10)
                     .color(Palette::text_subtle()),

@@ -1,0 +1,17 @@
+[package]
+name = "reqflow-testkit"
+description = "Shared test fixtures for the ReqFlow crates (dev-dependency only)"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+reqflow-core.workspace = true
+
+serde.workspace = true
+serde_json.workspace = true
+uuid.workspace = true
+
+[lints]
+workspace = true

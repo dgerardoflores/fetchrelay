@@ -6,14 +6,14 @@ pub mod format;
 pub mod source;
 pub mod spreadsheet;
 
-pub use rustman_formats::{curl, import};
-pub use rustman_git::{repos, vcs};
-pub use rustman_http::websocket;
+pub use reqflow_formats::{curl, import};
+pub use reqflow_git::{repos, vcs};
+pub use reqflow_http::websocket;
 #[cfg(feature = "self-update")]
-pub use rustman_update as update;
+pub use reqflow_update as update;
 
 pub mod http {
-    pub use rustman_http::*;
+    pub use reqflow_http::*;
 
     use crate::domain::model::Request;
     use crate::domain::response::HttpResponse;
@@ -26,7 +26,7 @@ pub mod http {
         /// whichever is active by the time the response lands.
         pub env_id: Option<String>,
         pub locals: Vec<(String, String)>,
-        pub scopes: rustman_core::script::ScriptScopes,
+        pub scopes: reqflow_core::script::ScriptScopes,
         /// The request as sent, after the pre-request scripts' changes.
         pub request: Request,
         pub response: HttpResponse,
@@ -34,11 +34,11 @@ pub mod http {
 }
 
 pub mod storage {
-    pub use rustman_store::*;
+    pub use reqflow_store::*;
 
     use crate::state::session::AppSession;
 
     pub fn load_session(conn: &Connection) -> Result<Option<AppSession>, String> {
-        rustman_store::load_session(conn)
+        reqflow_store::load_session(conn)
     }
 }

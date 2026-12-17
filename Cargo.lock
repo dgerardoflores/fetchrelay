@@ -4521,6 +4521,170 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "19b30a45b0cd0bcca8037f3d0dc3421eaf95327a17cad11964fb8179b4fc4832"
 
 [[package]]
+name = "reqflow"
+version = "0.4.1"
+dependencies = [
+ "base64 0.23.0",
+ "calamine",
+ "chrono",
+ "dirs",
+ "futures-util",
+ "iced",
+ "iced-code-editor",
+ "iced_core",
+ "iced_runtime",
+ "image",
+ "log",
+ "open",
+ "reqflow-core",
+ "reqflow-formats",
+ "reqflow-git",
+ "reqflow-http",
+ "reqflow-script",
+ "reqflow-store",
+ "reqflow-testkit",
+ "reqflow-update",
+ "reqwest",
+ "rfd",
+ "rusqlite",
+ "serde",
+ "serde_json",
+ "tokio",
+ "tokio-util",
+ "ttf-parser",
+ "uuid",
+ "winresource",
+ "zip",
+]
+
+[[package]]
+name = "reqflow-cli"
+version = "0.4.1"
+dependencies = [
+ "csv",
+ "dirs",
+ "log",
+ "reqflow-core",
+ "reqflow-formats",
+ "reqflow-http",
+ "reqflow-script",
+ "reqflow-store",
+ "reqflow-testkit",
+ "serde",
+ "serde_json",
+ "tokio",
+]
+
+[[package]]
+name = "reqflow-core"
+version = "0.4.1"
+dependencies = [
+ "base64 0.23.0",
+ "hmac",
+ "serde",
+ "serde_json",
+ "sha2 0.11.0",
+ "uuid",
+]
+
+[[package]]
+name = "reqflow-formats"
+version = "0.4.1"
+dependencies = [
+ "base64 0.23.0",
+ "log",
+ "reqflow-core",
+ "reqflow-testkit",
+ "serde",
+ "serde_json",
+ "serde_yaml",
+ "uuid",
+]
+
+[[package]]
+name = "reqflow-git"
+version = "0.4.1"
+dependencies = [
+ "git2",
+ "log",
+ "reqflow-core",
+ "reqflow-testkit",
+ "serde",
+ "serde_json",
+ "thiserror 2.0.18",
+]
+
+[[package]]
+name = "reqflow-http"
+version = "0.4.1"
+dependencies = [
+ "async-compression",
+ "base64 0.23.0",
+ "futures-util",
+ "http",
+ "log",
+ "reqflow-core",
+ "reqwest",
+ "rustls",
+ "thiserror 2.0.18",
+ "tokio",
+ "tokio-tungstenite",
+ "tokio-util",
+]
+
+[[package]]
+name = "reqflow-script"
+version = "0.4.1"
+dependencies = [
+ "reqflow-core",
+ "reqwest",
+ "rquickjs",
+ "rustman-engine",
+ "serde_json",
+]
+
+[[package]]
+name = "reqflow-store"
+version = "0.4.1"
+dependencies = [
+ "dirs",
+ "log",
+ "reqflow-core",
+ "reqflow-testkit",
+ "rusqlite",
+ "serde",
+ "serde_json",
+ "thiserror 2.0.18",
+ "tokio",
+]
+
+[[package]]
+name = "reqflow-testkit"
+version = "0.4.1"
+dependencies = [
+ "reqflow-core",
+ "serde",
+ "serde_json",
+ "uuid",
+]
+
+[[package]]
+name = "reqflow-update"
+version = "0.4.1"
+dependencies = [
+ "flate2",
+ "log",
+ "reqwest",
+ "self-replace",
+ "serde",
+ "sha2 0.11.0",
+ "tar",
+ "thiserror 2.0.18",
+ "tokio",
+ "zip",
+]
+
+[[package]]
 name = "reqwest"
 version = "0.13.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -4868,73 +5032,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "rustman"
-version = "0.4.1"
-dependencies = [
- "base64 0.23.0",
- "calamine",
- "chrono",
- "dirs",
- "futures-util",
- "iced",
- "iced-code-editor",
- "iced_core",
- "iced_runtime",
- "image",
- "log",
- "open",
- "reqwest",
- "rfd",
- "rusqlite",
- "rustman-core",
- "rustman-formats",
- "rustman-git",
- "rustman-http",
- "rustman-script",
- "rustman-store",
- "rustman-testkit",
- "rustman-update",
- "serde",
- "serde_json",
- "tokio",
- "tokio-util",
- "ttf-parser",
- "uuid",
- "winresource",
- "zip",
-]
-
-[[package]]
-name = "rustman-cli"
-version = "0.4.1"
-dependencies = [
- "csv",
- "dirs",
- "log",
- "rustman-core",
- "rustman-formats",
- "rustman-http",
- "rustman-script",
- "rustman-store",
- "rustman-testkit",
- "serde",
- "serde_json",
- "tokio",
-]
-
-[[package]]
-name = "rustman-core"
-version = "0.4.1"
-dependencies = [
- "base64 0.23.0",
- "hmac",
- "serde",
- "serde_json",
- "sha2 0.11.0",
- "uuid",
-]
-
-[[package]]
 name = "rustman-engine"
 version = "0.1.1"
 source = "git+https://github.com/rust-man-org/rustman-engine?tag=v0.1.1#2f481d70fe34afeff3ecde3c7a855b4e13b57698"
@@ -4943,102 +5040,6 @@ dependencies = [
  "base64 0.23.0",
  "serde_json",
  "sha2 0.10.9",
-]
-
-[[package]]
-name = "rustman-formats"
-version = "0.4.1"
-dependencies = [
- "base64 0.23.0",
- "log",
- "rustman-core",
- "rustman-testkit",
- "serde",
- "serde_json",
- "serde_yaml",
- "uuid",
-]
-
-[[package]]
-name = "rustman-git"
-version = "0.4.1"
-dependencies = [
- "git2",
- "log",
- "rustman-core",
- "rustman-testkit",
- "serde",
- "serde_json",
- "thiserror 2.0.18",
-]
-
-[[package]]
-name = "rustman-http"
-version = "0.4.1"
-dependencies = [
- "async-compression",
- "base64 0.23.0",
- "futures-util",
- "http",
- "log",
- "reqwest",
- "rustls",
- "rustman-core",
- "thiserror 2.0.18",
- "tokio",
- "tokio-tungstenite",
- "tokio-util",
-]
-
-[[package]]
-name = "rustman-script"
-version = "0.4.1"
-dependencies = [
- "reqwest",
- "rquickjs",
- "rustman-core",
- "rustman-engine",
- "serde_json",
-]
-
-[[package]]
-name = "rustman-store"
-version = "0.4.1"
-dependencies = [
- "log",
- "rusqlite",
- "rustman-core",
- "rustman-testkit",
- "serde",
- "serde_json",
- "thiserror 2.0.18",
- "tokio",
-]
-
-[[package]]
-name = "rustman-testkit"
-version = "0.4.1"
-dependencies = [
- "rustman-core",
- "serde",
- "serde_json",
- "uuid",
-]
-
-[[package]]
-name = "rustman-update"
-version = "0.4.1"
-dependencies = [
- "flate2",
- "log",
- "reqwest",
- "self-replace",
- "serde",
- "sha2 0.11.0",
- "tar",
- "thiserror 2.0.18",
- "tokio",
- "zip",
 ]
 
 [[package]]

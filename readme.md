@@ -1,8 +1,8 @@
 <p align="center">
-  <img src="public/rustman-logo.svg" alt="Rustman" width="180">
+  <img src="public/reqflow-logo.svg" alt="ReqFlow" width="180">
 </p>
 
-<h1 align="center">Rustman</h1>
+<h1 align="center">ReqFlow</h1>
 
 <p align="center">
   Cliente de APIs de escritorio en Rust con interfaz nativa y scripts JavaScript estilo Postman.<br>
@@ -28,7 +28,7 @@
 
 ### Descripción
 
-Este fork de Rustman se centra en una experiencia de trabajo familiar para quienes usan Postman. Incluye ajustes visuales, temas claros y oscuros, y compatibilidad con una parte de la API de scripting `pm.*`. La aplicación utiliza Rust e iced para la interfaz y SQLite para guardar el espacio de trabajo local.
+ReqFlow se centra en una experiencia de trabajo familiar para quienes usan Postman. Incluye ajustes visuales, temas claros y oscuros, y compatibilidad con una parte de la API de scripting `pm.*`. La aplicación utiliza Rust e iced para la interfaz y SQLite para guardar el espacio de trabajo local.
 
 ### Características principales
 
@@ -36,7 +36,7 @@ Este fork de Rustman se centra en una experiencia de trabajo familiar para quien
 | --- | --- |
 | Peticiones | HTTP, WebSocket, parámetros, headers, body y autenticación |
 | Colecciones | Carpetas, historial, pestañas y búsqueda de comandos |
-| Importación | Postman, OpenAPI, cURL, HTTPie y formato Rustman |
+| Importación | Postman, OpenAPI, cURL, HTTPie y formato ReqFlow |
 | Variables | Ámbitos global, colección, entorno, datos de iteración y local |
 | Scripts | Pre-request, post-response, `pm.test`, `pm.expect` y `pm.sendRequest` |
 | Git | Historial, ramas, cambios y sincronización de colecciones |
@@ -55,7 +55,7 @@ En **Ajustes → General → Idioma de la interfaz**, selecciona **Español** o 
 
 ```bash
 git clone <repository-url>
-cd rustman
+cd reqflow
 cargo run
 ```
 
@@ -63,10 +63,14 @@ Para compilar la aplicación y la CLI en modo release:
 
 ```bash
 cargo build --release
-cargo build --release -p rustman-cli
+cargo build --release -p reqflow-cli
 ```
 
 Los ejecutables quedan en `target/release/`. Para una instalación gestionada manualmente, `cargo build --release --no-default-features` excluye el actualizador integrado.
+
+### Actualizaciones y datos existentes
+
+ReqFlow reutiliza la base de datos de Rustman si todavía no existe una base de datos de ReqFlow. Conserva el archivo y su bloqueo para evitar escrituras simultáneas. Para publicar actualizaciones propias, compila con `REQFLOW_RELEASE_REPOSITORY=owner/repo`. Sin esa configuración, la comprobación de versiones queda deshabilitada.
 
 ### Scripts y variables
 
@@ -93,11 +97,11 @@ Las escrituras de entorno requieren un entorno activo. Los datos de iteración s
 ### Ejecutar colecciones
 
 ```bash
-cargo run -p rustman-cli -- run collection.json --var baseUrl=https://example.com
-cargo run -p rustman-cli -- run collection.json --env Development --iteration-data rows.csv --json
+cargo run -p reqflow-cli -- run collection.json --var baseUrl=https://example.com
+cargo run -p reqflow-cli -- run collection.json --env Development --iteration-data rows.csv --json
 ```
 
-La CLI devuelve `0` si todo termina correctamente, `1` si falla una petición o prueba y `2` si no puede ejecutar la colección. Usa `cargo run -p rustman-cli -- --help` para ver las opciones.
+La CLI devuelve `0` si todo termina correctamente, `1` si falla una petición o prueba y `2` si no puede ejecutar la colección. Usa `cargo run -p reqflow-cli -- --help` para ver las opciones.
 
 ### Flujos de pruebas
 
@@ -116,7 +120,7 @@ La CLI ejecuta pasos en el orden indicado y puede extraer valores JSON para usar
 ```
 
 ```sh
-rustman-cli run collection.json --flow flow.json --json
+reqflow-cli run collection.json --flow flow.json --json
 ```
 
 Usa `{{token}}` en la segunda petición. Los nombres deben ser únicos o puedes usar el ID. La extracción usa punteros JSON. Por defecto se detiene al fallar un paso. Con `stop_on_failure: false` continúa. Los planes se validan antes de enviar peticiones.
@@ -128,7 +132,7 @@ nix build
 nix develop
 ```
 
-El paquete incluye `rustman` y `rustman-cli`.
+El paquete incluye `reqflow` y `reqflow-cli`.
 
 ### Desarrollo y seguridad
 
@@ -150,7 +154,7 @@ Choose **English** or **Español** under **Settings → General → Interface la
 
 ### Overview
 
-This Rustman fork focuses on a familiar Postman-style workflow. It includes interface adjustments, light and dark themes, and support for a subset of the `pm.*` scripting API. The desktop interface uses Rust and iced, with SQLite for local workspace storage.
+ReqFlow focuses on a familiar Postman-style workflow. It includes interface adjustments, light and dark themes, and support for a subset of the `pm.*` scripting API. The desktop interface uses Rust and iced, with SQLite for local workspace storage.
 
 ### Main features
 
@@ -158,7 +162,7 @@ This Rustman fork focuses on a familiar Postman-style workflow. It includes inte
 | --- | --- |
 | Requests | HTTP, WebSocket, parameters, headers, bodies and authentication |
 | Collections | Folders, history, tabs and command search |
-| Import | Postman, OpenAPI, cURL, HTTPie and Rustman formats |
+| Import | Postman, OpenAPI, cURL, HTTPie and ReqFlow formats |
 | Variables | Global, collection, environment, iteration data and local scopes |
 | Scripts | Pre-request, post-response, `pm.test`, `pm.expect` and `pm.sendRequest` |
 | Git | History, branches, changes and collection synchronization |
@@ -172,7 +176,7 @@ This Rustman fork focuses on a familiar Postman-style workflow. It includes inte
 
 ```bash
 git clone <repository-url>
-cd rustman
+cd reqflow
 cargo run
 ```
 
@@ -180,10 +184,14 @@ Build the desktop app and CLI in release mode:
 
 ```bash
 cargo build --release
-cargo build --release -p rustman-cli
+cargo build --release -p reqflow-cli
 ```
 
 Executables are written to `target/release/`. For a manually managed installation, `cargo build --release --no-default-features` excludes the built-in updater.
+
+### Updates and existing data
+
+ReqFlow reuses the Rustman database when no ReqFlow database exists yet. It retains the original database and lock to prevent simultaneous writes. Build with `REQFLOW_RELEASE_REPOSITORY=owner/repo` to enable checks for your own releases.
 
 ### Scripts and variables
 
@@ -210,11 +218,11 @@ Environment writes require an active environment. The CLI supplies iteration dat
 ### Run collections
 
 ```bash
-cargo run -p rustman-cli -- run collection.json --var baseUrl=https://example.com
-cargo run -p rustman-cli -- run collection.json --env Development --iteration-data rows.csv --json
+cargo run -p reqflow-cli -- run collection.json --var baseUrl=https://example.com
+cargo run -p reqflow-cli -- run collection.json --env Development --iteration-data rows.csv --json
 ```
 
-The CLI returns `0` on success, `1` when a request or test fails, and `2` when nothing can be run. Use `cargo run -p rustman-cli -- --help` for available options.
+The CLI returns `0` on success, `1` when a request or test fails, and `2` when nothing can be run. Use `cargo run -p reqflow-cli -- --help` for available options.
 
 ### API test flows
 
@@ -233,7 +241,7 @@ The CLI runs steps in order and can extract JSON values for later requests. Save
 ```
 
 ```sh
-rustman-cli run collection.json --flow flow.json --json
+reqflow-cli run collection.json --flow flow.json --json
 ```
 
 Use `{{token}}` in the second request. Names must be unique, or use request IDs. Extraction uses JSON pointers. A failed step stops the flow by default. Set `stop_on_failure: false` to continue. Plans are validated before any requests are sent.
@@ -245,7 +253,7 @@ nix build
 nix develop
 ```
 
-The package includes `rustman` and `rustman-cli`.
+The package includes `reqflow` and `reqflow-cli`.
 
 ### Development and security
 

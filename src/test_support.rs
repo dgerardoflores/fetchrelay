@@ -1,4 +1,4 @@
-//! The app's test fixtures: everything in `rustman_testkit`, plus golden-file
+//! The app's test fixtures: everything in `reqflow_testkit`, plus golden-file
 //! helpers and builders for the app's own types (tabs, the session, the git
 //! repo registry).
 
@@ -12,7 +12,7 @@ use crate::services::repos::GitRepo;
 use crate::state::session::AppSession;
 use crate::state::tabs::TabSnapshot;
 
-pub use rustman_testkit::*;
+pub use reqflow_testkit::*;
 
 // ── Golden files ──────────────────────────────────────────────────────────────
 
@@ -23,7 +23,7 @@ pub use rustman_testkit::*;
 ///
 /// 1. Copy each golden it changes to `legacy/<name>_<yyyy_mm>.json`, so the
 ///    files users already have keep being tested for loading.
-/// 2. Rewrite the goldens with `RUSTMAN_BLESS=1 cargo test` (refused in CI).
+/// 2. Rewrite the goldens with `REQFLOW_BLESS=1 cargo test` (refused in CI).
 /// 3. Run `cargo test` once more without it (tests that read a golden may
 ///    have seen the old file during the blessing run), and review the diff
 ///    under `tests/fixtures/golden/` before committing it.
@@ -37,10 +37,10 @@ pub fn golden_path(name: &str) -> PathBuf {
 }
 
 fn blessing() -> bool {
-    let bless = std::env::var_os("RUSTMAN_BLESS").is_some_and(|v| v == "1");
+    let bless = std::env::var_os("REQFLOW_BLESS").is_some_and(|v| v == "1");
     assert!(
         !(bless && std::env::var_os("CI").is_some()),
-        "RUSTMAN_BLESS is refused in CI: bless locally and commit the reviewed diff"
+        "REQFLOW_BLESS is refused in CI: bless locally and commit the reviewed diff"
     );
     bless
 }
@@ -50,7 +50,7 @@ pub fn read_golden(name: &str) -> String {
     let path = golden_path(name);
     std::fs::read_to_string(&path).unwrap_or_else(|e| {
         panic!(
-            "golden file {} is unreadable ({e}). Generate it with RUSTMAN_BLESS=1 cargo test",
+            "golden file {} is unreadable ({e}). Generate it with REQFLOW_BLESS=1 cargo test",
             path.display()
         )
     })
@@ -63,7 +63,7 @@ pub fn golden_json(name: &str) -> Value {
 }
 
 /// Assert that `actual` matches the golden file `name`, compared as JSON
-/// values (key order and whitespace don't matter). With `RUSTMAN_BLESS=1`
+/// values (key order and whitespace don't matter). With `REQFLOW_BLESS=1`
 /// the file is rewritten instead, but only when its content changed, so
 /// re-blessing doesn't churn `HashMap` key order. The write goes through a
 /// rename so a test reading the same golden never sees half a file.
@@ -104,7 +104,7 @@ pub fn bench_data() -> Option<PathBuf> {
         use std::io::Write as _;
         let _ = writeln!(
             std::io::stderr(),
-            "skipped: set RM_BENCH_DATA to a directory holding rustman.db"
+            "skipped: set RM_BENCH_DATA to a directory holding reqflow.db"
         );
     }
     data
@@ -216,14 +216,14 @@ pub fn git_repos() -> Vec<GitRepo> {
         GitRepo {
             id: crate::services::repos::LOCAL_ID.into(),
             name: "Local".into(),
-            path: PathBuf::from("/data/rustman/collections"),
+            path: PathBuf::from("/data/reqflow/collections"),
             remote_url: None,
             collection_ids: vec![COLLECTION_ID.into()],
         },
         GitRepo {
             id: "team-api".into(),
             name: "team-api".into(),
-            path: PathBuf::from("/data/rustman/repos/team-api"),
+            path: PathBuf::from("/data/reqflow/repos/team-api"),
             remote_url: Some("https://example.invalid/team/api.git".into()),
             collection_ids: vec!["col-auth".into(), "col-billing".into()],
         },

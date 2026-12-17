@@ -91,7 +91,7 @@ pub struct AppState {
     pub http_client: OnceCell<reqwest::Client>,
     /// The storage thread; `None` when the database couldn't be opened.
     pub store: Option<store::Store>,
-    /// Keeps other Rustman processes from writing `data_dir` while this one
+    /// Keeps other ReqFlow processes from writing `data_dir` while this one
     /// runs.
     pub _data_lock: Option<crate::services::storage::DataDirLock>,
     pub data_dir: PathBuf,
@@ -238,7 +238,7 @@ impl AppState {
     /// and text included).
     pub(crate) fn request_timeout(&self) -> std::time::Duration {
         let typed = std::time::Duration::from_millis(self.default_timeout_ms);
-        if typed >= MIN_TIMEOUT { typed } else { rustman_core::run::SendOptions::default().timeout }
+        if typed >= MIN_TIMEOUT { typed } else { reqflow_core::run::SendOptions::default().timeout }
     }
 
     /// Whether the typed timeout is being replaced by the stock one.
@@ -251,7 +251,7 @@ impl AppState {
     }
 
     /// Queues `changes` on the storage thread, as one transaction.
-    pub(crate) fn write(&self, changes: Vec<rustman_core::store::Change>) {
+    pub(crate) fn write(&self, changes: Vec<reqflow_core::store::Change>) {
         if let Some(store) = &self.store {
             store.write(changes);
         }
@@ -355,15 +355,15 @@ impl AppState {
 }
 
 /// Reverse-DNS application id, and the basename of the installed
-/// `.desktop` file (`packaging/linux/org.rustman.Rustman.desktop`).
+/// `.desktop` file (`packaging/linux/io.reqflow.ReqFlow.desktop`).
 ///
 /// On Wayland this is the *only* way a window gets an icon: the compositor
 /// ignores the pixel buffer set via `window::Settings::icon` (that is an X11 /
 /// Windows mechanism) and instead looks up an installed icon by matching the
 /// app id against a `.desktop` file. With this unset — it defaults to an empty
-/// string — Rustman showed the generic placeholder icon in the dock, task
+/// string — ReqFlow showed the generic placeholder icon in the dock, task
 /// switcher and window list on every Wayland desktop (GNOME, KDE, Sway).
-pub const APP_ID: &str = "org.rustman.Rustman";
+pub const APP_ID: &str = "io.reqflow.ReqFlow";
 
 /// The window's size on first open.
 pub const WINDOW_SIZE: Size = Size::new(1280.0, 800.0);
@@ -389,7 +389,7 @@ pub fn run() -> iced::Result {
         ..iced::window::Settings::default()
     };
     iced::application(boot::init, update::update, view)
-        .title("Rustman")
+        .title("ReqFlow")
         .font(include_bytes!("../../assets/fonts/lucide.ttf").as_slice())
         .font(include_bytes!("../../assets/fonts/JetBrainsMono-Regular.ttf").as_slice())
         .font(include_bytes!("../../assets/fonts/NotoSans-Regular.ttf").as_slice())
