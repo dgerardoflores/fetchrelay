@@ -264,6 +264,26 @@ fn apply(state: &mut AppState, msg: RequestMsg) -> Task<Message> {
             let task = tab.graphql_variables_editor.update(&msg);
             return for_tab(&tab.id, task, RequestMsg::GraphQLVariablesEdited);
         }
+        RequestMsg::ScriptPhaseSelected(phase) => tab.script_phase = phase,
+        RequestMsg::ScriptSnippetInserted(phase, snippet) => {
+            use crate::message::ScriptPhase;
+            let editor = match phase {
+                ScriptPhase::PreRequest => &mut tab.pre_request_editor,
+                ScriptPhase::PostResponse => &mut tab.test_editor,
+            };
+            let mut content = editor.content();
+            if !content.is_empty() && !content.ends_with('\n') {
+                content.push('\n');
+            }
+            content.push_str(&snippet);
+            let _ = editor.update(&iced_code_editor::Message::SelectAll);
+            let task = editor.update(&iced_code_editor::Message::Paste(content));
+            tab.modified = true;
+            return match phase {
+                ScriptPhase::PreRequest => for_tab(&tab.id, task, RequestMsg::PreRequestScriptEdited),
+                ScriptPhase::PostResponse => for_tab(&tab.id, task, RequestMsg::TestScriptEdited),
+            };
+        }
         RequestMsg::PreRequestScriptEdited(msg) => {
             if editor_message_edits_content(&msg) {
                 tab.modified = true;
@@ -913,7 +933,8 @@ fn edit_class(tab: &RequestTabState, msg: &RequestMsg) -> EditClass {
         M::UrlChanged(v) => field(&tab.url, v, K::Url),
         // The edit lands through `UrlChanged`; an imported command
         // checkpoints itself.
-        M::UrlEdited(Action::Edit(Edit::Paste(_))) | M::Pasted(_) | M::Send | M::TabSelected(_) => Break,
+        M::UrlEdited(Action::Edit(Edit::Paste(_))) | M::Pasted(_) | M::Send | M::TabSelected(_) | M::ScriptPhaseSelected(_) => Break,
+        M::ScriptSnippetInserted(_, _) => Break,
         M::MethodChanged(m) => picked(tab.method != *m, Keeps::Fields),
         M::HeaderAdded | M::ParamAdded => Discrete(Keeps::Fields),
         M::HeaderRemoved(id) | M::HeaderToggled(id) => picked(row(&tab.headers, id).is_some(), Keeps::Fields),
@@ -2658,6 +2679,29 @@ mod stale_row_tests {
         assert_eq!((tab.headers.len(), tab.params.len()), (1, 1), "the double remove took one row each");
         let untouched = |r: &crate::domain::request::KeyValue| r.enabled && r.key.is_empty() && r.value.is_empty();
         assert!(untouched(&tab.headers[0]) && untouched(&tab.params[0]), "the next row was left alone");
+    }
+
+    #[test]
+    fn script_phases_and_snippets_keep_their_own_content() {
+        use crate::message::ScriptPhase;
+        let dir = TempDir::new("script-phases");
+        let mut state = crate::app::scratch_state(dir.path().to_path_buf());
+        let _ = handle(&mut state, RequestMsg::ScriptSnippetInserted(
+            ScriptPhase::PreRequest, "pm.variables.set(\"a\", 1);".into()
+        ));
+        let _ = handle(&mut state, RequestMsg::ScriptPhaseSelected(ScriptPhase::PostResponse));
+        let _ = handle(&mut state, RequestMsg::ScriptSnippetInserted(
+            ScriptPhase::PostResponse, "pm.test(\"ok\", function () {});".into()
+        ));
+        let _ = handle(&mut state, RequestMsg::ScriptSnippetInserted(
+            ScriptPhase::PreRequest, "console.log(1);".into()
+        ));
+        let tab = state.tabs.active_tab();
+        assert_eq!(tab.script_phase, ScriptPhase::PostResponse);
+        assert_eq!(tab.pre_request_editor.content(), "pm.variables.set(\"a\", 1);
+console.log(1);");
+        assert_eq!(tab.test_editor.content(), "pm.test(\"ok\", function () {});");
+        assert!(tab.modified);
     }
 
     #[test]

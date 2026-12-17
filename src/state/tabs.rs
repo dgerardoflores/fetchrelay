@@ -159,6 +159,7 @@ pub struct RequestTabState {
     pub jwt_secret: String,
     pub jwt_subject: String,
     pub jwt_algo: String,
+    pub script_phase: crate::message::ScriptPhase,
     pub pre_request_editor: CodeEditor,
     pub test_editor: CodeEditor,
     pub active_request_tab: crate::message::RequestTab,
@@ -485,8 +486,9 @@ impl RequestTabState {
             jwt_secret: String::new(),
             jwt_subject: String::new(),
             jwt_algo: "HS256".to_owned(),
-            pre_request_editor: make_code_editor(text.pre_request_script, "txt"),
-            test_editor: make_code_editor(text.test_script, "txt"),
+            script_phase: crate::message::ScriptPhase::PreRequest,
+            pre_request_editor: make_code_editor(text.pre_request_script, "js"),
+            test_editor: make_code_editor(text.test_script, "js"),
             active_request_tab: crate::message::RequestTab::Params,
             active_response_tab: crate::message::ResponseTab::Body,
             ws: WsState::default(),
@@ -943,6 +945,7 @@ impl RequestTabState {
         let old = std::mem::replace(self, Self::from_saved(req));
         self.id = old.id;
         self.active_request_tab = old.active_request_tab;
+        self.script_phase = old.script_phase;
         self.active_response_tab = old.active_response_tab;
         self.response = old.response;
         self.response_view = old.response_view;

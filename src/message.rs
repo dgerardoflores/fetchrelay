@@ -253,6 +253,8 @@ pub enum RequestMsg {
         file: Result<PickedFile, String>,
     },
     // Scripts
+    ScriptPhaseSelected(ScriptPhase),
+    ScriptSnippetInserted(ScriptPhase, String),
     PreRequestScriptEdited(iced_code_editor::Message),
     TestScriptEdited(iced_code_editor::Message),
     // WebSocket
@@ -321,6 +323,13 @@ pub enum RequestMsg {
     /// task sends back (a Ctrl+V clipboard read) can arrive after a tab
     /// switch. Dropped once that tab is closed.
     ForTab(String, Box<RequestMsg>),
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum ScriptPhase {
+    #[default]
+    PreRequest,
+    PostResponse,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize, Default)]
