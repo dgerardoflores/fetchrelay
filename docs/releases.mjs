@@ -8,7 +8,8 @@ export function releasePackages(release, repository) {
         !asset.browser_download_url.toLowerCase().startsWith(prefix.toLowerCase())) continue;
     const name = asset.name.toLowerCase();
     if (name === "reqflow.exe") result.windows.push({ label: "Windows x64 (.exe)", url: asset.browser_download_url });
-    if (name === "reqflow-macos-universal.dmg") result.macos.push({ label: "macOS (.dmg)", url: asset.browser_download_url });
+    if (name === "reqflow-macos-x86_64.dmg") result.macos.push({ label: "macOS Intel (.dmg)", url: asset.browser_download_url });
+    if (name === "reqflow-macos-universal.dmg") result.macos.push({ label: "macOS universal (.dmg)", url: asset.browser_download_url });
     const match = /^reqflow-windows-(x86_64|aarch64)\.zip$/.exec(name);
     if (match) result.windows.push({ label: match[1] === "x86_64" ? "Windows x64 (ZIP)" : "Windows ARM64 (ZIP)", url: asset.browser_download_url });
     if (/^reqflow[-_].*\.apk$/.test(name)) result.android.push({ label: "Android (APK)", url: asset.browser_download_url });
