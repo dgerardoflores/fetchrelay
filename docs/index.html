@@ -8,6 +8,7 @@
   <meta property="og:title" content="ReqFlow · API workspace">
   <meta property="og:description" content="A local desktop workspace and CLI for exploring and automating APIs.">
   <meta property="og:type" content="website">
+  <meta name="reqflow-repository" content="__REQFLOW_REPOSITORY__">
   <title>ReqFlow · API workspace</title>
   <link rel="icon" href="reqflow-logo.svg" type="image/svg+xml">
   <style>
@@ -100,6 +101,11 @@
     .roadmap article { display: flex; align-items: baseline; gap: 16px; padding: 16px 20px; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; }
     .roadmap strong { min-width: 155px; color: var(--ink); }
     .roadmap span { color: var(--muted); }
+    .platforms { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr)); gap: 16px; margin-top: 24px; }
+    .platform { border: 1px solid var(--line); border-radius: 12px; padding: 20px; }
+    .platform p, .release-status { color: var(--muted); font-size: .92rem; }
+    .platform .actions { margin-top: 14px; }
+    .platform [hidden] { display: none; }
     .download-box { padding: clamp(24px, 5vw, 48px); border: 1px solid var(--line); border-radius: 18px; background: var(--surface); }
     section { scroll-margin-top: 90px; }
     footer { border-top: 1px solid var(--line); padding: 26px 0; font-size: .88rem; }
@@ -203,10 +209,31 @@
       <div class="download-box">
         <div class="eyebrow" data-en="Downloads">Descargas</div>
         <h2 data-en="Get ReqFlow">Obtén ReqFlow</h2>
-        <p class="section-lead" data-en="Build the desktop app from source, or check the releases page for macOS, Windows and Linux packages as they become available.">Compila la aplicación desde el código o consulta las versiones para obtener paquetes de macOS, Windows y Linux cuando estén disponibles.</p>
+        <p class="section-lead" data-en="Find the latest published release and installation options for your device.">Consulta la última versión publicada y las opciones de instalación para tu dispositivo.</p>
+        <p id="release-status" class="release-status" role="status" aria-live="polite" data-en="Checking published releases…">Consultando versiones publicadas…</p>
+        <div class="platforms">
+          <article class="platform">
+            <h3>Windows</h3>
+            <p data-en="Download the .exe directly, or extract the ZIP and run reqflow.exe.">Descarga el .exe directamente o extrae el ZIP y ejecuta reqflow.exe.</p>
+            <div class="actions" id="windows-downloads"></div>
+            <p id="windows-status" data-en="A Windows package will appear here when published.">El paquete de Windows aparecerá aquí cuando se publique.</p>
+          </article>
+          <article class="platform">
+            <h3>macOS</h3>
+            <p data-en="Open the DMG and drag ReqFlow into Applications. Check the download label for your processor.">Abre el DMG y arrastra ReqFlow a Aplicaciones. Comprueba la etiqueta de tu procesador.</p>
+            <div class="actions" id="macos-downloads"></div>
+            <p id="macos-status" data-en="The macOS package will appear here when published.">El paquete de macOS aparecerá aquí cuando se publique.</p>
+          </article>
+          <article class="platform">
+            <h3>Android</h3>
+            <p data-en="When an APK is available, download it from the official release and open it to install. Android may ask you to allow installation from this source.">Cuando haya un APK disponible, descárgalo desde la versión oficial y ábrelo para instalarlo. Android puede pedir permiso para instalar desde esta fuente.</p>
+            <div class="actions" id="android-downloads"></div>
+            <p id="android-status" data-en="No Android APK is currently provided by the release workflow.">El flujo de versiones aún no ofrece un APK para Android.</p>
+          </article>
+        </div>
         <div class="actions">
-          <a class="button primary" href="#start" data-en="Build from source">Compilar desde el código</a>
-          <a class="button" href="../../releases" data-en="View releases">Ver versiones</a>
+          <a class="button" href="../../releases" data-release-link data-en="All releases">Todas las versiones</a>
+          <a class="button" href="#start" data-en="Build from source">Compilar desde el código</a>
         </div>
       </div>
     </section>
@@ -276,5 +303,6 @@
       if (localStorage.getItem("reqflow-theme") === "light") setTheme("light");
     } catch (_) {}
   </script>
+  <script type="module" src="releases.mjs"></script>
 </body>
 </html>
