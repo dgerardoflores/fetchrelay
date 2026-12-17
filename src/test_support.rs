@@ -200,7 +200,7 @@ pub fn full_session() -> AppSession {
         default_timeout_ms: 45_000,
         global_pre_request_script: GLOBAL_PRE_REQUEST_SCRIPT.into(),
         global_test_script: GLOBAL_TEST_SCRIPT.into(),
-        git_user_name: Some("Ada Lovelace".into()),
+        git_user_name: Some("Example User".into()),
         git_user_email: Some("ada@example.invalid".into()),
         tls_accept_invalid_certs: true,
         tls_http1_only: true,

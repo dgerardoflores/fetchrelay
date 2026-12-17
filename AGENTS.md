@@ -9,3 +9,8 @@
 - Never commit credentials, private collection data, local databases, build output, or personal configuration.
 - Run relevant checks and report failures or checks that could not run. Do not hide existing failures.
 - Preserve other people's changes. Do not amend published commits, rewrite shared history, or push without authorization.
+
+## Person-neutral repository
+
+- Keep product UI, documentation, package metadata, and installation identifiers independent of individual names and accounts.
+- Use generic example identities and reserved domains in fixtures. Keep required third-party copyright and license notices intact.

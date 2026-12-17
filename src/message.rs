@@ -750,8 +750,6 @@ pub enum SettingsMsg {
     GlobalTestScriptEdited(iced::widget::text_editor::Action),
     /// Toggle one of the TLS/connection workarounds (issue #40).
     TlsOptionToggled(TlsOption),
-    /// Three taps on the About footer reveal the creator card.
-    CreatorTapped,
     #[cfg(feature = "self-update")]
     AutoCheckUpdatesToggled,
 }

@@ -109,10 +109,6 @@ pub struct AppState {
     pub palette_results: crate::ui::command_palette::Results,
     /// The open Settings page; `None` when Settings is closed.
     pub settings_page: Option<crate::ui::settings::Page>,
-    /// Footer taps toward the creator easter egg (resets on unlock).
-    pub creator_taps: u8,
-    /// Triple-tapped footer: show the hidden creator card.
-    pub creator_unlocked: bool,
     pub export_dialog_collection: Option<String>,
     pub save_dialog: Option<crate::state::sidebar::SaveDialog>,
     pub git_log: Vec<crate::services::vcs::CommitInfo>,
@@ -354,7 +350,7 @@ impl AppState {
 }
 
 /// Reverse-DNS application id, and the basename of the installed
-/// `.desktop` file (`packaging/linux/io.github.animeshchaudhri.rustman.desktop`).
+/// `.desktop` file (`packaging/linux/org.rustman.Rustman.desktop`).
 ///
 /// On Wayland this is the *only* way a window gets an icon: the compositor
 /// ignores the pixel buffer set via `window::Settings::icon` (that is an X11 /
@@ -362,7 +358,7 @@ impl AppState {
 /// app id against a `.desktop` file. With this unset — it defaults to an empty
 /// string — Rustman showed the generic placeholder icon in the dock, task
 /// switcher and window list on every Wayland desktop (GNOME, KDE, Sway).
-pub const APP_ID: &str = "io.github.animeshchaudhri.rustman";
+pub const APP_ID: &str = "org.rustman.Rustman";
 
 /// The window's size on first open.
 pub const WINDOW_SIZE: Size = Size::new(1280.0, 800.0);

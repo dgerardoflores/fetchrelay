@@ -295,11 +295,11 @@ pub fn full_saved_request() -> SavedRequest {
         body_type: BodyType::GraphQL,
         graphql_variables: "{\n  \"id\": \"42\"\n}".into(),
         auth_type: AuthType::JwtUser,
-        bearer_token: "bearer-token-123".into(),
+        bearer_token: "TEST_ONLY_BEARER_VALUE".into(),
         basic_user: "alice".into(),
-        basic_pass: "s3cret: with spaces".into(),
+        basic_pass: "TEST_ONLY_PASSWORD: with spaces".into(),
         api_key_name: "X-Api-Key".into(),
-        api_key_value: "key-456".into(),
+        api_key_value: "TEST_ONLY_API_KEY".into(),
         api_key_location: ApiKeyLocation::Query,
         form_data_fields: form_fields(),
         cookie_string: "session=abc; theme=dark".into(),
@@ -307,7 +307,7 @@ pub fn full_saved_request() -> SavedRequest {
             kv("c-session", "session", "abc", true),
             kv("c-theme", "theme", "dark", false),
         ],
-        jwt_secret: "jwt-signing-secret".into(),
+        jwt_secret: "TEST_ONLY_JWT_VALUE".into(),
         jwt_subject: "user-42".into(),
         jwt_algo: "HS256".into(),
         pre_request_script: "env.set(\"started\", now())\n".into(),
@@ -327,7 +327,7 @@ pub fn request_variants() -> Vec<SavedRequest> {
     basic.url = "{{base_url}}/products".into();
     basic.auth_type = AuthType::Basic;
     basic.basic_user = "admin".into();
-    basic.basic_pass = "hunter2".into();
+    basic.basic_pass = "TEST_ONLY_PASSWORD_VALUE".into();
     basic.body_type = BodyType::Json;
     basic.body = "{\n  \"name\": \"Lamp\",\n  \"price\": 12.5\n}".into();
     basic.headers = vec![kv("h-ct", "Content-Type", "application/json", true)];
@@ -345,7 +345,7 @@ pub fn request_variants() -> Vec<SavedRequest> {
     api_key_header.url = "{{base_url}}/products/1/image".into();
     api_key_header.auth_type = AuthType::ApiKey;
     api_key_header.api_key_name = "X-Api-Key".into();
-    api_key_header.api_key_value = "abc123".into();
+    api_key_header.api_key_value = "TEST_ONLY_HEADER_KEY".into();
     api_key_header.api_key_location = ApiKeyLocation::Header;
     api_key_header.body_type = BodyType::FormData;
     api_key_header.form_data_fields = form_fields();
@@ -354,7 +354,7 @@ pub fn request_variants() -> Vec<SavedRequest> {
     jwt.method = HttpMethod::Delete;
     jwt.url = "{{base_url}}/products/1".into();
     jwt.auth_type = AuthType::JwtUser;
-    jwt.jwt_secret = "secret".into();
+    jwt.jwt_secret = "TEST_ONLY_JWT_VALUE".into();
     jwt.jwt_subject = "admin".into();
     jwt.body_type = BodyType::GraphQL;
     jwt.body = "mutation { deleteProduct(id: 1) }".into();
@@ -372,7 +372,7 @@ pub fn request_variants() -> Vec<SavedRequest> {
     api_key_query.url = "{{base_url}}/products".into();
     api_key_query.auth_type = AuthType::ApiKey;
     api_key_query.api_key_name = "api_key".into();
-    api_key_query.api_key_value = "q-789".into();
+    api_key_query.api_key_value = "TEST_ONLY_QUERY_KEY".into();
     api_key_query.api_key_location = ApiKeyLocation::Query;
     api_key_query.body_type = BodyType::Json;
     api_key_query.body = "{}".into();

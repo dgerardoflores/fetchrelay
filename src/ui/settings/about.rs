@@ -1,14 +1,13 @@
-use iced::widget::{Space, column, container, row, svg, text};
-use iced::{Alignment, Background, Border, Element, Length};
+use iced::widget::{column, row, svg, text};
+use iced::{Alignment, Element};
 
 use crate::app::AppState;
-use crate::message::{AppMsg, Message, SettingsMsg};
+use crate::message::{AppMsg, Message};
+#[cfg(feature = "self-update")]
+use crate::message::SettingsMsg;
 use crate::ui::components::Surface;
 use crate::ui::components::button::{Size, Variant, button_on};
-use crate::ui::theme::{
-    CONTROL_LG, HAIRLINE, RADIUS_SM, SPACE_LG, SPACE_MD, SPACE_XL, SPACE_XS, TEXT_LG, TEXT_SM,
-    Tokens, UI_FONT_MEDIUM,
-};
+use crate::ui::theme::{CONTROL_LG, SPACE_LG, SPACE_MD, SPACE_XL, SPACE_XS, TEXT_LG, TEXT_SM, Tokens, UI_FONT_MEDIUM};
 
 const LOGO: &[u8] = include_bytes!("../../../public/rustman-logo.svg");
 const REPOSITORY: &str = "https://github.com/rust-man-org/rustman";
@@ -37,18 +36,12 @@ pub fn view<'a>(state: &'a AppState, t: &'static Tokens) -> Element<'a, Message>
             link("Open log folder", state.data_dir.to_string_lossy().into_owned()),
         ]
         .spacing(SPACE_MD),
-        iced::widget::button(text("Built in Rust with iced").size(TEXT_SM).color(t.text_subtle))
-            .on_press(Message::Settings(SettingsMsg::CreatorTapped))
-            .padding(0)
-            .style(|_, _| iced::widget::button::Style::default()),
+        text("Built in Rust with iced").size(TEXT_SM).color(t.text_subtle),
     ]
     .spacing(SPACE_XL);
     #[cfg(feature = "self-update")]
     {
         page = page.push(updates(state, t));
-    }
-    if state.creator_unlocked {
-        page = page.push(creator(t));
     }
     page.into()
 }
@@ -81,39 +74,4 @@ fn updates<'a>(state: &'a AppState, t: &'static Tokens) -> Element<'a, Message> 
             ),
         ],
     )
-}
-
-/// The card three taps on the footer reveal.
-fn creator<'a>(t: &'static Tokens) -> Element<'a, Message> {
-    let link = |label: &'static str, url: &'static str| {
-        iced::widget::button(text(label).size(TEXT_SM).color(t.accent_text))
-            .on_press(Message::App(AppMsg::OpenUrl(url.to_owned())))
-            .padding(0)
-            .style(|_, _| iced::widget::button::Style::default())
-    };
-    container(
-        column![
-            text("Built by Animesh, open to work and freelance gigs.").size(TEXT_SM).color(t.text),
-            row![
-                link("github.com/animeshchaudhri", "https://github.com/animeshchaudhri"),
-                link("ac04@duck.com", "mailto:ac04@duck.com"),
-                link("animesh.us", "https://animesh.us"),
-                Space::new().width(Length::Fill),
-            ]
-            .spacing(SPACE_LG),
-        ]
-        .spacing(SPACE_MD),
-    )
-    .padding(SPACE_LG)
-    .width(Length::Fill)
-    .style(move |_| container::Style {
-        background: Some(Background::Color(t.surface)),
-        border: Border {
-            color: t.on_raised.border,
-            width: HAIRLINE,
-            radius: RADIUS_SM.into(),
-        },
-        ..Default::default()
-    })
-    .into()
 }

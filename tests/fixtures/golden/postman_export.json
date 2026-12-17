@@ -24,7 +24,7 @@
                     },
                     {
                       "key": "secret",
-                      "value": "jwt-signing-secret",
+                      "value": "TEST_ONLY_JWT_VALUE",
                       "type": "string"
                     },
                     {
@@ -104,7 +104,7 @@
                     },
                     {
                       "key": "value",
-                      "value": "abc123",
+                      "value": "TEST_ONLY_HEADER_KEY",
                       "type": "string"
                     },
                     {
@@ -155,7 +155,7 @@
                 },
                 {
                   "key": "password",
-                  "value": "hunter2",
+                  "value": "TEST_ONLY_PASSWORD_VALUE",
                   "type": "string"
                 }
               ]

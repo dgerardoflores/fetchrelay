@@ -301,8 +301,8 @@ fn pulled_files_without_secrets_keep_the_local_ones() {
         .iter()
         .find(|r| r.id == "req-full")
         .unwrap();
-    assert_eq!(full.bearer_token, "bearer-token-123");
-    assert_eq!(full.jwt_secret, "jwt-signing-secret");
+    assert_eq!(full.bearer_token, "TEST_ONLY_BEARER_VALUE");
+    assert_eq!(full.jwt_secret, "TEST_ONLY_JWT_VALUE");
     assert_eq!(full.cookie_string, "session=abc; theme=dark");
     let cookies: Vec<&str> = full.cookies.iter().map(|c| c.value.as_str()).collect();
     assert_eq!(
@@ -332,8 +332,8 @@ fn a_legacy_repository_with_secrets_fills_an_empty_workspace() {
         .iter()
         .find(|r| r.id == "req-full")
         .unwrap();
-    assert_eq!(full.bearer_token, "bearer-token-123");
-    assert_eq!(full.basic_pass, "s3cret: with spaces");
+    assert_eq!(full.bearer_token, "TEST_ONLY_BEARER_VALUE");
+    assert_eq!(full.basic_pass, "TEST_ONLY_PASSWORD: with spaces");
 }
 
 // ── Branch switches (bug 4) ───────────────────────────────────────────────────

@@ -55,7 +55,7 @@
       "auth_type": "Basic",
       "bearer_token": "",
       "basic_user": "admin",
-      "basic_pass": "hunter2",
+      "basic_pass": "TEST_ONLY_PASSWORD_VALUE",
       "api_key_name": "",
       "api_key_value": "",
       "api_key_location": "Query",

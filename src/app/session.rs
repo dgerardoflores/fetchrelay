@@ -193,7 +193,7 @@ mod round_trip_tests {
         );
         send(
             &mut state,
-            Message::Settings(SettingsMsg::GitNameChanged("Ada Lovelace".into())),
+            Message::Settings(SettingsMsg::GitNameChanged("Example User".into())),
         );
         send(
             &mut state,
@@ -235,7 +235,7 @@ mod round_trip_tests {
         assert_eq!(restored.horizontal_layout, !fresh_layout, "layout direction, toggled once");
         assert_eq!(restored.default_timeout_ms, 4500);
         assert_eq!(restored.default_timeout_text, "4500");
-        assert_eq!(restored.git_user_name, "Ada Lovelace");
+        assert_eq!(restored.git_user_name, "Example User");
         assert!(restored.tls_options.accept_invalid_certs);
         assert!(restored.tls_options.http1_only);
         assert_eq!(restored.tls_options.pin, TlsPin::Tls13);

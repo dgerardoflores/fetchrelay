@@ -43,6 +43,8 @@ For breaking changes, add `!` before the colon and a `BREAKING CHANGE:` footer e
 4. Check for credentials, private collections, local databases, generated build output, and personal configuration. Keep them out of commits.
 5. Preserve unrelated changes. Coordinate before rewriting shared history or force-pushing.
 
+Keep the product independent of individual identities. Use generic examples and project-level links. Preserve required copyright and license notices for third-party code and assets.
+
 ## Guía en español
 
 Usa Conventional Commits en inglés, con un verbo en imperativo y un alcance opcional. Por ejemplo, `fix(ui): align request tabs`. Mantén el asunto cerca de 72 caracteres o menos, sin punto final.

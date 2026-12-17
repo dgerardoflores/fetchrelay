@@ -280,10 +280,10 @@ fn saved_request_full_golden_reads_back() {
     assert!(r.body.starts_with("query Product"));
     assert_eq!(r.graphql_variables, "{\n  \"id\": \"42\"\n}");
     assert_eq!(r.auth_type, AuthType::JwtUser);
-    assert_eq!(r.bearer_token, "bearer-token-123");
+    assert_eq!(r.bearer_token, "TEST_ONLY_BEARER_VALUE");
     assert_eq!(
         (r.basic_user.as_str(), r.basic_pass.as_str()),
-        ("alice", "s3cret: with spaces")
+        ("alice", "TEST_ONLY_PASSWORD: with spaces")
     );
     assert_eq!(r.api_key_location, ApiKeyLocation::Query);
     assert_eq!(r.form_data_fields[0].field_type, FormFieldType::Text);
@@ -297,7 +297,7 @@ fn saved_request_full_golden_reads_back() {
     assert_eq!(r.cookies.len(), 2);
     assert_eq!(
         (r.jwt_secret.as_str(), r.jwt_subject.as_str()),
-        ("jwt-signing-secret", "user-42")
+        ("TEST_ONLY_JWT_VALUE", "user-42")
     );
     assert_eq!(r.jwt_algo, "HS256");
     assert!(r.pre_request_script.contains("env.set"));
@@ -338,7 +338,7 @@ fn saved_request_variants_golden_reads_back() {
         .unwrap();
     assert_eq!(
         (basic.basic_user.as_str(), basic.basic_pass.as_str()),
-        ("admin", "hunter2")
+        ("admin", "TEST_ONLY_PASSWORD_VALUE")
     );
     let bearer = reqs
         .iter()
@@ -515,7 +515,7 @@ fn session_full_golden_reads_back() {
     assert_eq!(s.default_timeout_ms, 45_000);
     assert_eq!(s.global_pre_request_script, GLOBAL_PRE_REQUEST_SCRIPT);
     assert_eq!(s.global_test_script, GLOBAL_TEST_SCRIPT);
-    assert_eq!(s.git_user_name.as_deref(), Some("Ada Lovelace"));
+    assert_eq!(s.git_user_name.as_deref(), Some("Example User"));
     assert_eq!(s.git_user_email.as_deref(), Some("ada@example.invalid"));
     assert!(s.tls_accept_invalid_certs && s.tls_http1_only);
     assert!(s.tls_force_tls12 && s.tls_force_tls13);

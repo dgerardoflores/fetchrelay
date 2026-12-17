@@ -65,11 +65,11 @@
         }
       ],
       "auth_type": "JwtUser",
-      "bearer_token": "bearer-token-123",
+      "bearer_token": "TEST_ONLY_BEARER_VALUE",
       "basic_user": "alice",
-      "basic_pass": "s3cret: with spaces",
+      "basic_pass": "TEST_ONLY_PASSWORD: with spaces",
       "api_key_name": "X-Api-Key",
-      "api_key_value": "key-456",
+      "api_key_value": "TEST_ONLY_API_KEY",
       "api_key_location": "Query",
       "cookie_string": "session=abc; theme=dark",
       "cookies": [
@@ -86,7 +86,7 @@
           "enabled": false
         }
       ],
-      "jwt_secret": "jwt-signing-secret",
+      "jwt_secret": "TEST_ONLY_JWT_VALUE",
       "jwt_subject": "user-42",
       "jwt_algo": "HS256",
       "pre_request_script": "env.set(\"started\", now())\n",
@@ -140,7 +140,7 @@
   "default_timeout_ms": 45000,
   "global_pre_request_script": "env.set(\"run_id\", uuid())\n",
   "global_test_script": "test(\"fast\", duration < 2000)\n",
-  "git_user_name": "Ada Lovelace",
+  "git_user_name": "Example User",
   "git_user_email": "ada@example.invalid",
   "tls_accept_invalid_certs": true,
   "tls_http1_only": true,

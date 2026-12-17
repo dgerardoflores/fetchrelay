@@ -147,7 +147,7 @@ jobs:
           mkdir -p dist/rustman
           cp target/release/rustman dist/rustman/
           cp public/icon.png dist/rustman/
-          cp packaging/linux/io.github.animeshchaudhri.rustman.desktop dist/rustman/
+          cp packaging/linux/org.rustman.Rustman.desktop dist/rustman/
           cp packaging/linux/install-desktop-entry.sh dist/rustman/
           chmod +x dist/rustman/install-desktop-entry.sh dist/rustman/rustman
           tar czf rustman-linux-${{ matrix.arch }}.tar.gz -C dist rustman
@@ -237,7 +237,7 @@ jobs:
             <key>CFBundleExecutable</key>
             <string>rustman</string>
             <key>CFBundleIdentifier</key>
-            <string>com.animeshchaudhri.rustman</string>
+            <string>org.rustman.Rustman</string>
             <key>CFBundleName</key>
             <string>Rustman</string>
             <key>CFBundleDisplayName</key>

@@ -18,7 +18,7 @@
 
 <p align="center">
   <a href="#español">Español</a> · <a href="#english">English</a> ·
-  <a href="https://github.com/dgerardoflores/rustman">Repositorio</a> ·
+  <a href="./">Repositorio</a> ·
   <a href="docs/POSTMAN_COMPATIBILITY.md">Postman compatibility</a>
 </p>
 
@@ -49,7 +49,7 @@ Este fork de Rustman se centra en una experiencia de trabajo familiar para quien
 - En Linux, consulta las [dependencias del sistema](docs/DEVELOPMENT.md#toolchain).
 
 ```bash
-git clone https://github.com/dgerardoflores/rustman.git
+git clone <repository-url>
 cd rustman
 cargo run
 ```
@@ -162,7 +162,7 @@ This Rustman fork focuses on a familiar Postman-style workflow. It includes inte
 - On Linux, see the [system dependencies](docs/DEVELOPMENT.md#toolchain).
 
 ```bash
-git clone https://github.com/dgerardoflores/rustman.git
+git clone <repository-url>
 cd rustman
 cargo run
 ```
@@ -252,6 +252,6 @@ Data is stored locally. Review imported scripts before running them because they
 
 ## Proyecto original / Upstream
 
-Basado en [Rustman](https://github.com/rust-man-org/rustman), creado por Animesh Chaudhri y colaboradores. Este fork mantiene la licencia [MIT](LICENSE).
+Basado en [Rustman](https://github.com/rust-man-org/rustman). Este fork mantiene la licencia [MIT](LICENSE).
 
-Based on [Rustman](https://github.com/rust-man-org/rustman), created by Animesh Chaudhri and contributors. This fork retains the [MIT license](LICENSE).
+Based on [Rustman](https://github.com/rust-man-org/rustman). This fork retains the [MIT license](LICENSE).

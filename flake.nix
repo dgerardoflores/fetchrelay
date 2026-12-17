@@ -37,8 +37,8 @@
             # The upstream test suite includes network and desktop integration tests.
             doCheck = false;
             postInstall = lib.optionalString pkgs.stdenv.isLinux ''
-              install -Dm644 public/icon.png "$out/share/icons/hicolor/256x256/apps/io.github.animeshchaudhri.rustman.png"
-              install -Dm644 packaging/linux/io.github.animeshchaudhri.rustman.desktop "$out/share/applications/io.github.animeshchaudhri.rustman.desktop"
+              install -Dm644 public/icon.png "$out/share/icons/hicolor/256x256/apps/org.rustman.Rustman.png"
+              install -Dm644 packaging/linux/org.rustman.Rustman.desktop "$out/share/applications/org.rustman.Rustman.desktop"
             '';
             postFixup = lib.optionalString pkgs.stdenv.isLinux ''
               wrapProgram "$out/bin/rustman" --prefix LD_LIBRARY_PATH : "${lib.makeLibraryPath linuxLibraries}"
