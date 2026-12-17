@@ -25,7 +25,10 @@ const DOT: &str = "·";
 
 /// `None` until there is a response to describe.
 pub fn trailing<'a>(tab: &'a RequestTabState, t: &'a Tokens) -> Option<Element<'a, Message>> {
-    let resp = tab.response.as_ref().filter(|r| r.error.is_none())?;
+    let resp = tab
+        .response
+        .as_ref()
+        .filter(|r| r.status != 0 || r.error.is_none())?;
     let view = tab.response_view.as_ref()?;
     Some(
         row![

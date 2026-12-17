@@ -67,7 +67,10 @@ impl ResponseView {
     /// `elapsed` is how long the request was out, used when the transport
     /// failed before it could time the exchange.
     pub fn of(resp: &HttpResponse, sent: Option<&Sent>, elapsed: Duration, timeout_ms: u64) -> Self {
-        match resp.error.as_deref() {
+        // A nonzero HTTP status means headers arrived, even when an error
+        // value was also recorded. Keep the response viewer for HTTP errors
+        // such as 401 and reserve the failure card for requests with no status.
+        match resp.error.as_deref().filter(|_| resp.status == 0) {
             Some(raw) => {
                 let failure = Failure::new(raw, sent, elapsed, timeout_ms);
                 ResponseView {
