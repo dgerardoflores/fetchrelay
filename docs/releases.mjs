@@ -1,12 +1,14 @@
 // Only offer application packages from the repository's published release.
 export function releasePackages(release, repository) {
-  const result = { windows: [], android: [] };
+  const result = { windows: [], macos: [], android: [] };
   if (!release || !Array.isArray(release.assets) || !/^[\w.-]+\/[\w.-]+$/.test(repository)) return result;
   const prefix = `https://github.com/${repository}/releases/download/`;
   for (const asset of release.assets) {
     if (typeof asset.name !== "string" || typeof asset.browser_download_url !== "string" ||
         !asset.browser_download_url.toLowerCase().startsWith(prefix.toLowerCase())) continue;
     const name = asset.name.toLowerCase();
+    if (name === "reqflow.exe") result.windows.push({ label: "Windows x64 (.exe)", url: asset.browser_download_url });
+    if (name === "reqflow-macos-universal.dmg") result.macos.push({ label: "macOS (.dmg)", url: asset.browser_download_url });
     const match = /^reqflow-windows-(x86_64|aarch64)\.zip$/.exec(name);
     if (match) result.windows.push({ label: match[1] === "x86_64" ? "Windows x64 (ZIP)" : "Windows ARM64 (ZIP)", url: asset.browser_download_url });
     if (/^reqflow[-_].*\.apk$/.test(name)) result.android.push({ label: "Android (APK)", url: asset.browser_download_url });
@@ -48,7 +50,7 @@ async function initialize() {
     const release = await response.json();
     const packages = releasePackages(release, repository);
     translated(status, `Última versión: ${release.tag_name}`, `Latest release: ${release.tag_name}`);
-    for (const platform of ["windows", "android"]) {
+    for (const platform of ["windows", "macos", "android"]) {
       const container = document.querySelector(`#${platform}-downloads`);
       for (const asset of packages[platform]) {
         const link = document.createElement("a");
