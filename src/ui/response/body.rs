@@ -62,7 +62,7 @@ fn text_body<'a>(tab: &'a RequestTabState, resp: &'a HttpResponse) -> Element<'a
             .view()
             .map(|m| Message::Response(ResponseMsg::ViewerEdited(m)))
     };
-    let mut panel = column![].height(Length::Fill);
+    let mut panel = column![viewer_toolbar(tab)].height(Length::Fill);
     if let Some(bar) = paging_bar(tab, resp) {
         panel = panel.push(bar);
     }
@@ -72,6 +72,49 @@ fn text_body<'a>(tab: &'a RequestTabState, resp: &'a HttpResponse) -> Element<'a
     panel
         .push(container(body).width(Length::Fill).height(Length::Fill))
         .into()
+}
+
+/// Compact controls above the response editor.
+fn viewer_toolbar(tab: &RequestTabState) -> Element<'_, Message> {
+    use crate::ui::components::button::{self, Size, Variant};
+    use crate::ui::components::vsep;
+    use crate::ui::theme::{CONTROL_MD, INLINE_SEPARATOR, SPACE_MD};
+    let t = Palette::tokens();
+    let json = tab.viewer_full_is_json || tab.viewer_pretty.is_some();
+    let raw = tab.viewer_pretty.is_some();
+    let mut bar = row![].spacing(SPACE_MD).align_y(Alignment::Center);
+    if json {
+        for (label, selected) in [("Pretty", !raw), ("Raw", raw)] {
+            let action = button::button(t, label, Variant::Ghost, Size::Compact)
+                .on_press_maybe((!selected).then_some(Message::Response(ResponseMsg::ToggleViewerFormat)))
+                .style(move |_, status| {
+                    let mut style = button::style(t, Variant::Ghost, status);
+                    style.text_color = if selected { t.text } else { t.text_muted };
+                    if selected {
+                        style.background = Some(Background::Color(t.hover));
+                    }
+                    style
+                });
+            bar = bar.push(action);
+        }
+        bar = bar.push(vsep(t, INLINE_SEPARATOR));
+    }
+    bar = bar.push(text(if json && !raw { "JSON" } else { "Text" }).size(TEXT_SM).color(t.text_muted));
+    let wrap = button::button(t, "Wrap lines", Variant::Ghost, Size::Compact)
+        .on_press(Message::Response(ResponseMsg::ToggleViewerWrap))
+        .style(move |_, status| {
+            let mut style = button::style(t, Variant::Ghost, status);
+            if tab.viewer_wrap {
+                style.background = Some(Background::Color(t.hover));
+                style.text_color = t.text;
+            }
+            style
+        });
+    bar = bar.push(Space::new().width(Length::Fill)).push(wrap);
+    column![
+        container(bar).height(CONTROL_MD + 4.0).padding([0.0, SPACE_LG]).align_y(Alignment::Center),
+        crate::ui::components::hairline(t),
+    ].into()
 }
 
 /// Shown only for a body too large for one viewer page: which page this

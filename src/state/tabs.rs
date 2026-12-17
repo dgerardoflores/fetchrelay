@@ -201,6 +201,9 @@ pub struct RequestTabState {
     /// Rescanned in `set_viewer_content`; driven by `ResponseMsg::Search*`.
     pub viewer_search: crate::services::format::BodySearch,
     pub viewer_full_is_json: bool,
+    /// Pretty JSON retained while viewing the original response.
+    pub viewer_pretty: Option<String>,
+    pub viewer_wrap: bool,
     pub viewer_processing: bool,
     pub response_preview: ResponsePreview,
     /// Results of the last test-script run against this tab's response.
@@ -505,6 +508,8 @@ impl RequestTabState {
             viewer_page: 0,
             viewer_search: crate::services::format::BodySearch::default(),
             viewer_full_is_json: false,
+            viewer_pretty: None,
+            viewer_wrap: true,
             viewer_processing: false,
             response_preview: ResponsePreview::default(),
             test_results: Vec::new(),
@@ -696,12 +701,30 @@ impl RequestTabState {
         // text is kept in `viewer_full` and the editor holds one page at a
         // time; page navigation (not a bigger limit) is what makes the whole
         // body inspectable.
+        self.viewer_pretty = None;
         self.viewer_full = text;
         self.viewer_full_is_json = is_json;
         self.viewer_page_starts = page_starts(&self.viewer_full);
         self.viewer_page = 0;
         self.viewer_search.content_changed(&self.viewer_full);
         self.show_viewer_page(0);
+    }
+
+    /// Switch between the formatted JSON and the exact response text.
+    pub fn toggle_viewer_format(&mut self) {
+        if let Some(pretty) = self.viewer_pretty.take() {
+            self.set_viewer_content(pretty, true);
+        } else if self.viewer_full_is_json {
+            let Some(raw) = self.response.as_ref().map(|r| r.body.clone()) else { return };
+            let pretty = std::mem::take(&mut self.viewer_full);
+            self.set_viewer_content(raw, false);
+            self.viewer_pretty = Some(pretty);
+        }
+    }
+
+    pub fn toggle_viewer_wrap(&mut self) {
+        self.viewer_wrap = !self.viewer_wrap;
+        self.response_editor.set_wrap_enabled(self.viewer_wrap);
     }
 
     /// Number of viewer pages for the current body (1 when it fits a page).
@@ -748,6 +771,13 @@ impl RequestTabState {
             "txt"
         };
         self.response_editor = make_code_editor(&display, syntax);
+        self.response_editor.set_theme(response_editor_style());
+        self.response_editor.set_gutter_layout(iced_code_editor::GutterLayout {
+            width: 42.0,
+            number_size: 13.0,
+            number_right_padding: 10.0,
+        });
+        self.response_editor.set_wrap_enabled(self.viewer_wrap);
     }
 
     /// Toggle the expanded editor for form field `id`. Expanding computes
@@ -861,6 +891,7 @@ impl RequestTabState {
         ] {
             editor.set_theme(style);
         }
+        self.response_editor.set_theme(response_editor_style());
         for viewer in self.form_viewers.values_mut() {
             viewer.apply_theme(style);
         }
@@ -929,6 +960,8 @@ impl RequestTabState {
         self.viewer_page = old.viewer_page;
         self.viewer_search = old.viewer_search;
         self.viewer_full_is_json = old.viewer_full_is_json;
+        self.viewer_pretty = old.viewer_pretty;
+        self.viewer_wrap = old.viewer_wrap;
         self.viewer_processing = old.viewer_processing;
         self.response_preview = old.response_preview;
         self.test_results = old.test_results;
@@ -1291,6 +1324,16 @@ pub fn has_json_shape(content: &str) -> bool {
         (trimmed.as_bytes().first(), trimmed.as_bytes().last()),
         (Some(b'{'), Some(b'}')) | (Some(b'['), Some(b']'))
     )
+}
+
+/// Response text and line numbers share the work area background.
+fn response_editor_style() -> iced_code_editor::Style {
+    let mut style = crate::ui::theme::Palette::code_editor_style();
+    let canvas = crate::ui::theme::Palette::tokens().canvas;
+    style.background = canvas;
+    style.gutter_background = canvas;
+    style.gutter_border = iced::Color::TRANSPARENT;
+    style
 }
 
 /// Create a themed CodeEditor for the given content and syntax.
@@ -1908,5 +1951,46 @@ mod session_round_trip_tests {
     fn crlf_body_survives_session_round_trip() {
         let raw = "{\r\n  \"a\": 1\r\n}";
         assert_eq!(restore(raw), raw);
+    }
+}
+
+#[cfg(test)]
+mod response_display_tests {
+    use super::*;
+
+    #[test]
+    fn json_viewer_switches_between_original_and_formatted_text() {
+        let mut tab = RequestTabState::new();
+        let raw = r#"{"value":1}"#;
+        let pretty = "{\n  \"value\": 1\n}";
+        tab.response = Some(crate::domain::response::HttpResponse {
+            body: raw.to_owned(),
+            ..Default::default()
+        });
+        tab.set_viewer_content(pretty.to_owned(), true);
+        tab.toggle_viewer_format();
+        assert_eq!(tab.viewer_full, raw);
+        assert!(tab.viewer_pretty.is_some());
+        tab.toggle_viewer_format();
+        assert_eq!(tab.viewer_full, pretty);
+        assert!(tab.viewer_full_is_json);
+        tab.toggle_viewer_wrap();
+        tab.show_viewer_page(0);
+        assert!(!tab.response_editor.wrap_enabled());
+    }
+
+    #[test]
+    fn a_new_response_clears_the_previous_raw_mode() {
+        let mut tab = RequestTabState::new();
+        tab.response = Some(crate::domain::response::HttpResponse {
+            body: "{}".into(),
+            ..Default::default()
+        });
+        tab.set_viewer_content("{}".into(), true);
+        tab.toggle_viewer_format();
+        tab.set_viewer_content("plain text".into(), false);
+        assert!(tab.viewer_pretty.is_none());
+        tab.toggle_viewer_format();
+        assert_eq!(tab.viewer_full, "plain text");
     }
 }

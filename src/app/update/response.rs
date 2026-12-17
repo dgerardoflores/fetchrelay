@@ -8,6 +8,8 @@ use crate::state::tabs::{RequestTabState, editor_message_edits_content};
 
 pub(super) fn handle(state: &mut AppState, msg: ResponseMsg) -> Task<Message> {
     match msg {
+        ResponseMsg::ToggleViewerFormat => state.tabs.active_tab_mut().toggle_viewer_format(),
+        ResponseMsg::ToggleViewerWrap => state.tabs.active_tab_mut().toggle_viewer_wrap(),
         ResponseMsg::TabSelected(t) => {
             state.tabs.active_tab_mut().active_response_tab = t;
         }

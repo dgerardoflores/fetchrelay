@@ -19,7 +19,7 @@ pub mod tabs;
 pub mod tests;
 
 /// The whole pane: response tabs only once there is a response to show.
-pub fn pane<'a>(tab: &'a RequestTabState, t: &'a Tokens) -> Element<'a, Message> {
+pub fn pane<'a>(tab: &'a RequestTabState, t: &'a Tokens, side_by_side: bool) -> Element<'a, Message> {
     if tab.is_loading {
         return states::loading(tab, t);
     }
@@ -31,15 +31,25 @@ pub fn pane<'a>(tab: &'a RequestTabState, t: &'a Tokens) -> Element<'a, Message>
     {
         return states::failed(tab, failure, &view.status, t);
     }
-    let heading = section_header(t, header::trailing(tab, t));
-    let bar = tabs::bar(tab, t);
-    let content = match tab.active_response_tab {
-        ResponseTab::Body => body::view(tab),
-        ResponseTab::Headers => headers::view(tab),
-        ResponseTab::Cookies => cookies::view(tab),
-        ResponseTab::Tests => tests::view(tab, t),
-    };
-    column![heading, bar, content].into()
+    iced::widget::responsive(move |size| {
+        let content = match tab.active_response_tab {
+            ResponseTab::Body => body::view(tab),
+            ResponseTab::Headers => headers::view(tab),
+            ResponseTab::Cookies => cookies::view(tab),
+            ResponseTab::Tests => tests::view(tab, t),
+        };
+        // A wide stacked pane can put response metadata beside the tabs.
+        // Split and narrow panes keep a separate heading to avoid clipping.
+        if !side_by_side && size.width >= 760.0 {
+            let bar = match header::trailing(tab, t) {
+                Some(trailing) => tabs::bar(tab, t).trailing(trailing),
+                None => tabs::bar(tab, t),
+            };
+            column![Element::from(bar), content].into()
+        } else {
+            column![section_header(t, header::trailing(tab, t)), Element::from(tabs::bar(tab, t)), content].into()
+        }
+    }).into()
 }
 
 /// Response metadata stays visible above the response tabs.

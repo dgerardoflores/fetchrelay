@@ -348,6 +348,8 @@ pub enum ResponseMsg {
     /// Result of `OpenBodyInBrowser`.
     BodyOpened(Result<(), String>),
     ViewerEdited(iced_code_editor::Message),
+    ToggleViewerFormat,
+    ToggleViewerWrap,
     ConsoleEdited(iced::widget::text_editor::Action),
     /// Copy the whole script log, past what the console shows.
     CopyConsole,
