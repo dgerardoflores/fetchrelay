@@ -11,7 +11,7 @@ on:
       - "crates/**"
       - "src/**"
   push:
-    branches: [master, "codex/**"]
+    branches: [main, dev, "codex/**"]
     paths:
       - "flake.nix"
       - "flake.lock"

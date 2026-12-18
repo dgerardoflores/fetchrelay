@@ -2,7 +2,7 @@ name: CI — FetchRelay iced
 
 on:
   push:
-    branches: [master]
+    branches: [main, dev]
     paths:
       - "src/**"
       - "crates/**"
