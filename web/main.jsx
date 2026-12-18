@@ -160,7 +160,7 @@ function App(){
   const sections=[['Parámetros','params'],['Encabezados','headers'],['Cuerpo','body'],['Autorización','auth'],['Scripts','scripts']];
   const requestName=r=>r.name==='New Request'&&!ws.requests.some(x=>x.id===r.id)?t('newRequest'):r.name;
   return <div className="shell">
-    <header><div className="brand"><img src="/fetchrelay-web-icon.png"/>FetchRelay</div><div className="headerTitle">API Workspace</div></header>
+    <header><div className="brand"><img src="/fetchrelay-logo.svg"/>FetchRelay</div><div className="headerTitle">API Workspace</div></header>
     <div className="workspace">
       <nav className="rail"><button className="railActive" title={t('collections')}><Glyph name="folder"/></button><button title={t('environments')} onClick={()=>setModal('env')}><Glyph name="layers"/></button><button title={t('globals')} onClick={()=>editVars('globals')}><span>◇</span></button></nav>
       <aside><div className="sideHead"><strong>{t('collections')}</strong><button className="outline" aria-label={t('newCollection')} title={t('newCollection')} onClick={()=>{setModal('collection');setName('')}}><Glyph name="plus"/></button></div>

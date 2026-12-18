@@ -412,12 +412,12 @@ fn view(state: &AppState) -> Element<'_, Message> {
 }
 
 fn app_icon() -> Option<iced::window::Icon> {
-    const ICON_BYTES: &[u8] = include_bytes!("../../public/icon.png");
+    const ICON_BYTES: &[u8] = include_bytes!("../../public/fetchrelay-icon.png");
 
     match iced::window::icon::from_file_data(ICON_BYTES, Some(image::ImageFormat::Png)) {
         Ok(icon) => Some(icon),
         Err(err) => {
-            log::warn!("could not build the app icon from public/icon.png: {err}");
+            log::warn!("could not build the app icon from public/fetchrelay-icon.png: {err}");
             None
         }
     }

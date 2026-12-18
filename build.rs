@@ -9,18 +9,18 @@
 //! This is a no-op on every other platform.
 
 fn main() {
-    println!("cargo:rerun-if-changed=public/icon.ico");
+    println!("cargo:rerun-if-changed=public/fetchrelay-icon.ico");
     println!("cargo:rerun-if-changed=build.rs");
 
     #[cfg(windows)]
     {
-        let icon = std::path::Path::new("public/icon.ico");
+        let icon = std::path::Path::new("public/fetchrelay-icon.ico");
         if !icon.exists() {
-            println!("cargo:warning=public/icon.ico missing; the executable will have no icon");
+            println!("cargo:warning=public/fetchrelay-icon.ico missing; the executable will have no icon");
             return;
         }
         let mut res = winresource::WindowsResource::new();
-        res.set_icon("public/icon.ico");
+        res.set_icon("public/fetchrelay-icon.ico");
         res.set("ProductName", "FetchRelay");
         res.set("FileDescription", "FetchRelay — native API testing tool");
         res.set("LegalCopyright", "MIT licensed");

@@ -78,7 +78,10 @@ fn saved_data(data_dir: &Path) -> Result<(Workspace, Scripts), String> {
         #[serde(default)]
         global_test_script: String,
     }
-    if !data_dir.join("fetchrelay.db").is_file() && !data_dir.join("rustman.db").is_file() {
+    if !["fetchrelay.db", "reqflow.db", "rustman.db"]
+        .iter()
+        .any(|name| data_dir.join(name).is_file())
+    {
         return Err(format!(
             "no saved FetchRelay data in {}; pass --data-dir, or a collection file",
             data_dir.display()

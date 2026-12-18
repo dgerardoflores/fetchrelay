@@ -149,7 +149,7 @@ jobs:
         run: |
           mkdir -p dist/fetchrelay
           cp target/release/fetchrelay dist/fetchrelay/
-          cp public/icon.png dist/fetchrelay/
+          cp public/fetchrelay-icon.png dist/fetchrelay/icon.png
           cp packaging/linux/io.fetchrelay.FetchRelay.desktop dist/fetchrelay/
           cp packaging/linux/install-desktop-entry.sh dist/fetchrelay/
           chmod +x dist/fetchrelay/install-desktop-entry.sh dist/fetchrelay/fetchrelay
@@ -264,16 +264,16 @@ jobs:
       - name: Convert icon to .icns
         run: |
           mkdir -p AppIcon.iconset
-          sips -z 16   16   public/icon.png --out AppIcon.iconset/icon_16x16.png
-          sips -z 32   32   public/icon.png --out AppIcon.iconset/icon_16x16@2x.png
-          sips -z 32   32   public/icon.png --out AppIcon.iconset/icon_32x32.png
-          sips -z 64   64   public/icon.png --out AppIcon.iconset/icon_32x32@2x.png
-          sips -z 128  128  public/icon.png --out AppIcon.iconset/icon_128x128.png
-          sips -z 256  256  public/icon.png --out AppIcon.iconset/icon_128x128@2x.png
-          sips -z 256  256  public/icon.png --out AppIcon.iconset/icon_256x256.png
-          sips -z 512  512  public/icon.png --out AppIcon.iconset/icon_256x256@2x.png
-          sips -z 512  512  public/icon.png --out AppIcon.iconset/icon_512x512.png
-          sips -z 1024 1024 public/icon.png --out AppIcon.iconset/icon_512x512@2x.png
+          sips -z 16   16   public/fetchrelay-icon.png --out AppIcon.iconset/icon_16x16.png
+          sips -z 32   32   public/fetchrelay-icon.png --out AppIcon.iconset/icon_16x16@2x.png
+          sips -z 32   32   public/fetchrelay-icon.png --out AppIcon.iconset/icon_32x32.png
+          sips -z 64   64   public/fetchrelay-icon.png --out AppIcon.iconset/icon_32x32@2x.png
+          sips -z 128  128  public/fetchrelay-icon.png --out AppIcon.iconset/icon_128x128.png
+          sips -z 256  256  public/fetchrelay-icon.png --out AppIcon.iconset/icon_128x128@2x.png
+          sips -z 256  256  public/fetchrelay-icon.png --out AppIcon.iconset/icon_256x256.png
+          sips -z 512  512  public/fetchrelay-icon.png --out AppIcon.iconset/icon_256x256@2x.png
+          sips -z 512  512  public/fetchrelay-icon.png --out AppIcon.iconset/icon_512x512.png
+          sips -z 1024 1024 public/fetchrelay-icon.png --out AppIcon.iconset/icon_512x512@2x.png
           iconutil -c icns AppIcon.iconset -o FetchRelay.app/Contents/Resources/AppIcon.icns
 
       - name: Create DMG

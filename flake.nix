@@ -37,7 +37,7 @@
             # The upstream test suite includes network and desktop integration tests.
             doCheck = false;
             postInstall = lib.optionalString pkgs.stdenv.isLinux ''
-              install -Dm644 public/icon.png "$out/share/icons/hicolor/256x256/apps/io.fetchrelay.FetchRelay.png"
+              install -Dm644 public/fetchrelay-icon.png "$out/share/icons/hicolor/256x256/apps/io.fetchrelay.FetchRelay.png"
               install -Dm644 packaging/linux/io.fetchrelay.FetchRelay.desktop "$out/share/applications/io.fetchrelay.FetchRelay.desktop"
             '';
             postFixup = lib.optionalString pkgs.stdenv.isLinux ''

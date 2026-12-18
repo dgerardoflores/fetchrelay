@@ -287,7 +287,7 @@ struct PostmanBody {
     formdata: Option<Vec<PostmanFormField>>,
     urlencoded: Option<Vec<PostmanParam>>,
     graphql: Option<PostmanGraphQl>,
-    #[serde(rename = "x-fetchrelay-base64", alias = "x-rustman-base64")]
+    #[serde(rename = "x-fetchrelay-base64", alias = "x-reqflow-base64", alias = "x-rustman-base64")]
     binary_base64: Option<String>,
 }
 
@@ -1987,8 +1987,10 @@ mod import_export_tests {
 
     #[test]
     fn reads_legacy_binary_extension() {
-        let body: PostmanBody = serde_json::from_value(json!({"mode": "file", "x-rustman-base64": "YWJj"})).unwrap();
-        assert_eq!(body.binary_base64.as_deref(), Some("YWJj"));
+        for key in ["x-reqflow-base64", "x-rustman-base64"] {
+            let body: PostmanBody = serde_json::from_value(json!({"mode": "file", (key): "YWJj"})).unwrap();
+            assert_eq!(body.binary_base64.as_deref(), Some("YWJj"));
+        }
     }
 
     #[test]

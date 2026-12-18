@@ -6,7 +6,8 @@
   "scripts": {
     "dev": "vite --host 127.0.0.1 --port 1420 --strictPort",
     "build": "vite build",
-    "tauri": "tauri"
+    "tauri": "tauri",
+    "brand:icons": "node assets/generate-icons.mjs"
   },
   "dependencies": {
     "@tauri-apps/api": "^2",
