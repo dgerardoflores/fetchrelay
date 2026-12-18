@@ -38,6 +38,11 @@ async function initialize() {
     new MutationObserver(updateTranslations).observe(document.documentElement, { attributes: true, attributeFilter: ["lang"] });
     return;
   }
+  const cloneUrl = document.querySelector("#clone-url");
+  if (cloneUrl) cloneUrl.textContent = `https://github.com/${repository}.git`;
+  document.querySelectorAll("[data-repository]").forEach(link => {
+    link.href = `https://github.com/${repository}`;
+  });
   const releaseUrl = `https://github.com/${repository}/releases`;
   document.querySelector("[data-release-link]").href = releaseUrl;
   const status = document.querySelector("#release-status");

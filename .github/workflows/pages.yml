@@ -37,6 +37,7 @@ jobs:
           links = {
               "../readme.md": repository + "#readme",
               "../../releases": repository + "/releases",
+              "tauri-desktop.md": repository + "/blob/HEAD/docs/tauri-desktop.md",
               "DEVELOPMENT.md": repository + "/blob/HEAD/docs/DEVELOPMENT.md",
               "POSTMAN_COMPATIBILITY.md": repository + "/blob/HEAD/docs/POSTMAN_COMPATIBILITY.md",
           }
